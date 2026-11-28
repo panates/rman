@@ -1,6 +1,24 @@
 # Changelog
 
-<!-- rman:documented-up-to 1d77b72e3974602ed0fc13714d2927ccd756fe2f -->
+<!-- rman:documented-up-to 5a3734d7bd4d4a83ad462b9f3645ccbc2e381b8a -->
+
+## v2.47.0 (2026-11-28)
+
+### ✨ Features
+
+- **cargo:** a Cargo workspace on the repository's version line, and rman deps against crates.io (db76542)
+
+### 🤖 Continuous Integration
+
+- write the coverage condition the way the template does (a7e3526)
+
+### 🧹 Chores
+
+- keep a session's local files in .claude/local/ and name the handoff note (a9658e8)
+- **deps:** @types/node 26.6.11 (b9cf0b1)
+- **deps:** eslint 10.16.0 (b1a45b4)
+
+---
 
 ## v2.46.2 (2026-11-26)
 
