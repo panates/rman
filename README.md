@@ -21,13 +21,14 @@ what is true of any repository, and everything npm- or `package.json`-specific b
 That built-in ships *inside* `rman` rather than as a second package to install, and it is **laid
 under every repository by default** - so a fresh clone with no `.rmanrc` at all already has the
 `node` technology, `clean`, `ci` and the npm publish target, and a repository declaring another
-technology (`extends: 'rman:cargo'`) has its own asked about each directory first. It was its own
+technology (`extends: ['rman:node', 'rman:cargo']`) has its own asked about each directory too. It was its own
 package, `rman-node`, through the 2.0 betas; the `1.x` line of that name stays on npm and nothing
 2.x was ever published under it.
 
 The cost of a default is stated rather than hidden: a repository of some other technology carries
-node's `clean` and `ci` in `rman --help` whether or not they mean anything to it. rman ships one
-preset, so nothing else is visible today. The thing this replaced was *detection* - asking each
+node's `clean` and `ci` in `rman --help` whether or not they mean anything to it. The second preset
+rman ships, `rman:cargo` (a Cargo workspace on the same version line), is named with `extends` and
+costs nothing to a repository that does not. The thing this replaced was *detection* - asking each
 built-in "is this directory yours?" before turning anything on - which cost a catalogue, a memo, a
 symbol and a three-condition gate, and answered the same question the platform registry answers now.
 
@@ -38,7 +39,7 @@ Reference docs follow the same split as the code:
 | --- | --- |
 | [`docs/cli-rman.md`](docs/cli-rman.md) | every command, plus global options, the shared option groups, and where a command can come from |
 | [`docs/cli/`](docs/cli) | one page per command |
-| [`docs/rman.md`](docs/rman.md) | the programmatic API, the config reference, and the `node` built-in |
+| [`docs/rman.md`](docs/rman.md) | the programmatic API, the config reference, and the `node` and `cargo` built-ins |
 
 **There were four files, two per package, and there is one package now.** `rman-node` was folded
 into rman, so `docs/node.md` and `docs/cli-node.md` are gone rather than stale - what was true of

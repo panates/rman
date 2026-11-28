@@ -118,9 +118,12 @@ export class VersionService extends Service {
       if (pkg.config?.version?.dependentRanges === 'keep') VersionService.raiseKeptFloors(pkg, bumpedVersions);
       else Manifest.updateDependencyVersions(pkg, bumpedVersions);
       await hook('exec');
-      pkg.writeManifest();
+      /** Files the provider changed beside the manifest (a Cargo workspace's members and lockfile)
+       *  ride the same commit as the stamped ones. */
+      const alongside = pkg.writeManifest();
       // Before the `after` hook, so a script reacting to the bump sees the whole new state.
       const stamped = [
+        ...alongside,
         VersionService.stampDockerfile(pkg, entry.to!),
         ...VersionService.stampSourceFiles(pkg, entry.to!),
       ].filter((f): f is string => !!f);
@@ -151,15 +154,16 @@ export class VersionService extends Service {
         }
       }
       if (changed) {
-        pkg.writeManifest();
-        movedOnly.push(path.relative(repository.dirname, pkg.manifestFileName));
+        const alongside = pkg.writeManifest();
+        movedOnly.push(...[pkg.manifestFileName, ...alongside].map(f => path.relative(repository.dirname, f)));
       }
     }
 
     const rootEntry = repository.monorepo ? plan.find(e => e.package === repository.rootPackage) : undefined;
+    const rootAlongside: string[] = [];
     if (rootEntry?.status === 'bump') {
       repository.rootPackage.manifest.version = rootEntry.to!;
-      repository.rootPackage.writeManifest();
+      rootAlongside.push(...repository.rootPackage.writeManifest().map(f => path.relative(repository.dirname, f)));
     }
 
     /** Written before the per-group commits below so each group's changelog file lands in the
@@ -243,7 +247,11 @@ export class VersionService extends Service {
       /** The root's own `CHANGELOG.md` rides along here, for the same reason its manifest does:
        *  it belongs to no group, so no group commit would carry it and it would be left behind as
        *  an uncommitted edit that `publish` then reads as a dirty tree. */
-      const files = [path.relative(repository.dirname, repository.rootPackage.manifestFileName), ...movedOnly];
+      const files = [
+        path.relative(repository.dirname, repository.rootPackage.manifestFileName),
+        ...rootAlongside,
+        ...movedOnly,
+      ];
       const rootChangelog = changelogFileByPackage.get(repository.rootPackage.name);
       /** **Unless a group commit below is already carrying it**, which is the ordinary case under
        *  `changelog.groupBy: 'group'`: the root is a member of the default group, so its file *is*

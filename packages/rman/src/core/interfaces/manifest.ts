@@ -53,8 +53,15 @@ export interface ManifestProvider {
   /** `undefined` when this directory holds no package of this kind, so another provider gets a
    *  turn rather than this one having to throw. */
   read(dir: string): Manifest | undefined;
-  /** Writes `manifest` back. Only ever called with a manifest this provider produced. */
-  write(dir: string, manifest: Manifest): void;
+  /**
+   * Writes `manifest` back. Only ever called with a manifest this provider produced.
+   *
+   * Returns the absolute paths of any **other** files it changed to keep the ecosystem consistent
+   * with the new version - a Cargo workspace's member `Cargo.toml`s and its `Cargo.lock` - so
+   * `version` commits them with the manifest. Nothing, or an empty list, when it wrote the manifest
+   * alone.
+   */
+  write(dir: string, manifest: Manifest): string[] | void;
   /** How this ecosystem numbers versions. Defaults to semver when a provider has no opinion -
    *  which is right for Cargo and Go, and wrong for PEP 440, whose provider should say so. */
   readonly versionScheme?: VersionScheme;

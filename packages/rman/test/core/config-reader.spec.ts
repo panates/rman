@@ -386,7 +386,7 @@ describe('core/ConfigReader', () => {
     it('names the presets it ships when the name is not one', async () => {
       const dir = tmp();
       fs.writeFileSync(path.join(dir, '.rmanrc.yml'), `extends: 'rman:nope'\n`);
-      await expect(reader().resolve(dir)).rejects.toThrow(/has no preset "nope". rman ships: node/);
+      await expect(reader().resolve(dir)).rejects.toThrow(/has no preset "nope". rman ships: cargo, node/);
     });
 
     it('refuses a preset name that is not a name', async () => {

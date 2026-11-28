@@ -187,6 +187,37 @@ they installed. That install also takes the ranges `-u` just wrote. yarn and bun
 and a note says so. With no such row, `-u` installs nothing and leaves the lockfile alone; run your
 usual install afterwards.
 
+## Cargo packages
+
+A `cargo` package (see [`rman:cargo`](../cli-rman.md)) gets the same table, answered by crates.io's
+sparse index (`index.crates.io`, what Cargo itself reads - no token, no extra tool):
+
+- **Every crate directory of the package is read**: the workspace root's `[workspace.dependencies]`
+  and each member's `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]` and their
+  `[target.'cfg(..)'.*]` forms. One crate is one row, and all its declarations move together. A
+  renamed dependency (`pg = { package = "tokio-postgres", ... }`) is asked about under the crate.
+- **A caret or tilde requirement moves, keeping its operator** - `1.2.3` (a caret in Cargo), `^1.2`,
+  `~0.7.10`. `=1.2.3`, `>=1, <2` and `*` are left as written and listed as `skipped` when the newest
+  release falls outside them. A path, git, `workspace = true` or other-registry dependency has no
+  crates.io version and gets no row.
+- **Yanked releases are never offered**, nor a prerelease unless the requirement is on one.
+  `deps.target`, `deps.targets` and `deps.reject` work as for npm; `deps.types` takes `dependencies`,
+  `dev-dependencies`, `build-dependencies`, `workspace.dependencies` (or `prod`/`dev`/`build`).
+- **`deps.minAge` refuses every move**: the index carries no publish dates, so the age cannot be
+  checked, and ignoring the setting would be the silent answer.
+- **Installed** is the version in the workspace's `Cargo.lock`. A lock behind a requirement it
+  already meets is brought up under `-u` with `cargo update -p <crate>...`.
+- **`-u` asks Cargo's resolver** with `cargo update --dry-run` in each workspace, which resolves
+  against crates.io and writes no lockfile. A refusal puts every written requirement back and prints
+  Cargo's answer; `--no-verify` skips the check. Without `cargo` installed it prints
+  `Not verified: "cargo" is not installed` and keeps the writes. `Cargo.lock` itself follows on the
+  next `cargo build`.
+- **Version constants**: read the version with `env!("CARGO_PKG_VERSION")` rather than listing a
+  `.rs` file in `version.stamp` - Cargo fills it from the `Cargo.toml` rman wrote.
+- **Assets for `github-release`** (`githubRelease.assets: [dist/*]` in the workspace's `.rmanrc`):
+  keep that directory in `.gitignore`. `github-release` refuses a tree with untracked files, and
+  binaries downloaded there in CI are untracked.
+
 ## Speed
 
 The registry is asked **once per dependency name**, however many packages declare it, and the

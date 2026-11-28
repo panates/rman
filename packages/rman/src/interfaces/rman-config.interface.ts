@@ -220,6 +220,31 @@ export interface RmanConfigKeys {
   platform?: string;
 
   /**
+   * **More package directories below this one**, beyond what its own technology lists - globs,
+   * relative to the directory whose config says it.
+   *
+   * ```yaml
+   * # .rmanrc.yml - a pnpm workspace with a Rust workspace beside it
+   * extends: [rman:node, rman:cargo]
+   * packages: [gateway]
+   * ```
+   *
+   * Each matched directory is then claimed like any other: by its own `platform`, or by the first
+   * loaded technology that recognizes it. One that no technology recognizes is an error naming the
+   * directory, since listing it here says it is a package.
+   *
+   * Read from this directory's own config only, never cascaded: a glob is relative to the file that
+   * wrote it, and a parent's list re-read in every child would look for `gateway/gateway`.
+   */
+  /* **Why a key, and not a scan for manifests.** A directory is a package only when the technology
+   * of the directory above lists it (`Workspace._discover`), so a Rust workspace beside a pnpm one
+   * was never reached: node lists only `pnpm-workspace.yaml`'s members, and no Cargo.toml detection
+   * can see a directory the walk never visits. Scanning the tree for manifests was set aside - it
+   * picks up test fixtures and vendored crates. Asked for by panates/postgrejs (a `gateway/` Rust
+   * workspace outside `pnpm-workspace.yaml`). */
+  packages?: string | string[];
+
+  /**
    * **The selector this package answers to** - what a `"[glob]"` block and `--scope`/`--ignore`
    * match against, overriding whatever its platform said.
    *

@@ -111,6 +111,21 @@ another technology:
 extends: ['rman:node', 'rman:cargo']
 ```
 
+**`rman:cargo` ships with rman.** It reads a `Cargo.toml`: a workspace root is one package whose
+version is `[workspace.package] version`, and `version` writes it together with the `version` of the
+workspace's own path dependencies and the members' entries in `Cargo.lock`, all in the release
+commit. A Cargo workspace beside a pnpm one is outside `pnpm-workspace.yaml`, so the root lists it
+with `packages`:
+
+```yaml
+# .rmanrc.yml
+extends: [rman:node, rman:cargo]
+packages: [gateway]   # gateway/Cargo.toml - versioned with the pnpm packages under group: true
+```
+
+Lint, build and the rest are the directory's own `run` scripts (`gateway/.rmanrc.yml`:
+`run: { lint: 'cargo clippy --all-targets -- -D warnings', build: 'cargo build --release' }`).
+
 `plugins: ['node']` is **not** that spelling and is refused - see above. The key that names a
 technology for a *directory* is `platform:`, and it loads nothing on its own:
 

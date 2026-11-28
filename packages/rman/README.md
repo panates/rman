@@ -275,7 +275,8 @@ rman deps '@types/*'            # only the dependencies matching this glob
 **A dependency may cross a major by default** (`deps.target: major`), as long as every other rule
 allows it. To keep majors a decision: `--target minor` for one run, `.rmanrc "deps.target": minor`
 for a standing answer, or `deps.targets` for one dependency. Only a caret or tilde range is rewritten; a version is
-offered only when every rule rman can see allows it. See
+offered only when every rule rman can see allows it. A Cargo workspace is checked against crates.io
+the same way. See
 [docs/cli/deps.md](https://github.com/panates/rman/blob/main/docs/cli/deps.md).
 
 ### `rman version [bump]`
@@ -387,6 +388,31 @@ See [docs/rman.md](https://github.com/panates/rman/blob/main/docs/rman.md#inheri
 
 There was a `+key` prefix for this and it is gone; one still in a config is refused, naming what to
 write instead.
+
+## A Rust workspace beside the Node packages (`rman:cargo`)
+
+A Cargo workspace can share the Node packages' version line. The root names the `cargo` preset and
+lists the workspace, which sits outside `pnpm-workspace.yaml`:
+
+```yaml
+# .rmanrc.yml
+extends: [rman:node, rman:cargo]
+packages: [gateway]
+group: true
+```
+
+```yaml
+# gateway/.rmanrc.yml
+run:
+  lint: cargo fmt --check && cargo clippy --all-targets -- -D warnings
+  build: cargo build --release
+```
+
+The workspace is one package, versioned by `[workspace.package] version`. `rman version` writes it
+together with the path dependencies between its crates and `Cargo.lock`, in the release commit.
+`rman deps` checks the crates against crates.io and `-u` rewrites the requirements. See
+[docs/cli-rman.md](https://github.com/panates/rman/blob/main/docs/cli-rman.md) and
+[docs/cli/deps.md](https://github.com/panates/rman/blob/main/docs/cli/deps.md#cargo-packages).
 
 ## Your own commands
 
