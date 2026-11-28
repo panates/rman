@@ -204,6 +204,46 @@ ask **that** platform where its children are; repeat. `Repository.packages` is t
   `undefined` that the later `defineProperty` only replaces where there is a parent. Measured:
   `Object.keys(rootPackage)` listed `parent` while `Object.keys(pkg-a)` did not.
 
+## `cargo`: a Rust workspace beside a pnpm one, and `packages`
+
+Asked for by panates/postgrejs: a `gateway/` Cargo workspace (a few crates, two binaries) outside
+`pnpm-workspace.yaml`, released in lockstep with the pnpm packages under one `v*` tag. The first
+step shipped discovery and the version line, the second `rman deps` against crates.io; per-target
+binaries come later.
+
+- **`packages` is a key, not a scan.** A directory is a package only when the technology above it
+  lists it, and node lists only `pnpm-workspace.yaml`'s members, so no Cargo.toml detection could
+  ever see `gateway/`. Scanning the tree for manifests was set aside: it finds test fixtures and
+  vendored crates. The key is read from a level's own config and never cascaded - a glob is
+  relative to the file that wrote it, and a parent's list re-read in every child would look for
+  `gateway/gateway`. A listed directory no technology claims is an error (`_discover`), the same
+  silent `0.0.0` package `_platformFor` refuses for a declared platform.
+  - `cargo: { workspace: gateway }` was the alternative and puts one technology into the core's
+    discovery; `packages` says nothing about which.
+- **A Cargo workspace is one rman package**, version `[workspace.package] version`. The members
+  inherit it (`version.workspace = true`), so a package per crate would mean tags per crate and
+  writes to files that only say "inherit". `CargoPlatform` has no `getWorkspace` for that reason.
+  A virtual workspace is named after its directory and is `private` (nothing to publish as a crate).
+- **Written by editing lines, read with a TOML parser** (`smol-toml`): a parse-and-stringify round
+  trip rewrites a `Cargo.toml`'s comments and layout. The edits are the version line, the `version`
+  of every path dependency pointing at a crate that moves (inline and dotted tables, operator kept),
+  and those crates' `[[package]]` entries in `Cargo.lock` that carry no `source`. No `cargo` binary
+  is run, so `version` needs no Rust toolchain and the specs reach no real tool.
+- **`ManifestProvider.write` returns the other files it changed**, and `version` commits them with
+  the manifest. The commit took the manifest, the changelog and stamped files only, so a member's
+  `Cargo.toml` and `Cargo.lock` were left dirty after the release commit (control run: the spec's
+  clean-tree check fails with the return ignored).
+- **`rman deps` reads crates.io's sparse index over HTTP** (`CargoDependencyUpdater`): what Cargo
+  itself reads, no token, no extra tool. `cargo search` gives one version, and `cargo-edit`'s
+  `cargo upgrade` is a separate install. The index has no publish dates, so `deps.minAge` refuses
+  every move rather than being ignored. Requirements are rewritten by line like the version, all
+  declarations of a crate together; `verify` is `cargo update --dry-run` (resolves, writes no
+  lockfile; it passes with a "Not verified" line where `cargo` is not installed, as npm's does), and
+  `refresh` is `cargo update -p`. Measured against the real index with the built
+  CLI: `serde = "1.0.100"` -> `1.0.229`, `anyhow = "=1.0.50"` listed and left alone.
+- **`extends: cargo` is not the preset** - a bare name is a package, reported missing. The spelling
+  is `rman:cargo`, as for `rman:node`.
+
 ## A selector addresses a package; a name is what it calls itself
 
 `Package.selector` is what `"[glob]"` and `--scope`/`--ignore` match. A name is an *ecosystem's*

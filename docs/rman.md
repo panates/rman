@@ -75,6 +75,8 @@ utilities (`ChangeHashService`, `Logger`). For the CLI itself (commands, flags,
 - [The `node` built-in](#the-node-built-in)
   - [What it contributes](#what-it-contributes)
   - [`"workspace:"` ranges](#workspace-ranges)
+- [The `cargo` built-in](#the-cargo-built-in)
+  - [What it contributes](#what-it-contributes-1)
 - [The `logged` error convention](#the-logged-error-convention)
 - [Package filtering (`scope`/`ignore`/`platform`/`deps`/`dependents`)](#package-filtering-scopeignoreplatformdepsdependents)
 
@@ -561,7 +563,7 @@ class Package {
 
   platformSelector(): string; // what its platform says addresses it, before any config is consulted
   reloadManifest(): Manifest; // re-reads from disk through its own technology's provider
-  writeManifest(): void; // writes the manifest back to its own file
+  writeManifest(): string[]; // writes the manifest back; returns the other files its provider changed (a Cargo workspace's members, Cargo.lock)
 }
 ```
 
@@ -1599,6 +1601,7 @@ step there is mistaken for a value.
 | `commands` | a command, or a glob naming modules that export one | `['.rman/*.mjs', ...]` | Always appends. A *relative glob* is anchored to the file that declared it. Declaring a glob anywhere replaces the `.rman/` default, so a config meant to be inherited lists its commands individually. |
 | `publishTargets` | a publish target | none | Always appends. Where a package's artifact can ship - see [`PublishTarget`](#publishtarget). |
 | `platform` | `string` | the first loaded platform that recognizes the directory | Per-directory cascaded. Which technology claims this directory, by `Platform.name`. **It loads nothing** - a name no loaded technology provides is an error naming the file, and the fix is `platforms` or `extends`. A declaration is held to the directory: a platform that does not recognize it is an error naming the file it looked for. Never an expression; refused inside a `"[glob]"` block and inside a nested `"[/]"`. |
+| `packages` | `string \| string[]` (globs) | none | That directory's own config only, never cascaded. More package directories below it, beyond what its technology lists - relative to the file. `packages: [gateway]` reaches a Cargo workspace outside `pnpm-workspace.yaml`. A listed directory no loaded technology recognizes is an error. |
 | `name` | `string` | the platform's answer, else the manifest's name | Per-package cascaded. The selector this package answers to - what `"[glob]"` and `--scope` match. Does **not** rename the package: `pkg.name` stays what the manifest says. Must be unique; refused inside a `"[glob]"` block. |
 | `packageManager` | `{ [platform]: string }` | none | Which package manager each technology uses, keyed by `Platform.name`; cascades per package. The `node` built-in reads `packageManager.node` - `'npm' \| 'yarn' \| 'pnpm' \| 'bun'`; unset, the nearest lockfile decides (`CiService.detectPackageManager`), and with none it is `'npm'` - for `ci` (the root's), `publish` (each package's own) and `info`; `--package-manager` wins when given. An entry for a technology the repository does not load is ignored, so a shared preset can name several. The old bare string (`packageManager: pnpm`) is refused with the spelling to use instead. |
 | `logLevel` | `'silent'\|'error'\|'info'\|'verbose'` | `'info'` | Root-level only. Invalid values fall back to `'info'`. CLI `--log-level` wins when given. |
@@ -3060,7 +3063,8 @@ cost was a catalogue module, a `Builtin` type, a per-directory memo, a symbol an
 conditions. The platform answers the same question now, from the ordinary registry, once loaded.
 The cost, stated rather than hidden: a repository of another technology carries node's `clean` and
 `ci` in `rman --help`, `rman info` reports npm's tooling, and every package's `rman config` shows
-the preset's contribution keys. rman ships one preset, so none of that is visible today.
+the preset's contribution keys. Only `node` is laid down by default, so a second preset (`cargo`) is
+named with `extends` and costs nothing to a repository that does not.
 
 ### What it contributes
 
@@ -3150,6 +3154,31 @@ run: {
 - **A list of formats rather than "everything that is not TypeScript"**: what is copied ships to
   every consumer, and a list leaves out what nobody named - a stray `.md`, a `.DS_Store`, a test's
   data. A repository that needs more passes `patterns`.
+
+## The `cargo` built-in
+
+**`rman:cargo` ships with rman, and is named rather than laid down.** A Node repository holding a
+Rust workspace writes:
+
+```yaml
+# .rmanrc.yml
+extends: [rman:node, rman:cargo]   # `cargo` alone is read as an npm package, not the preset
+packages: [gateway]                # the workspace sits outside pnpm-workspace.yaml
+group: true                        # one version line for both
+```
+
+`packages` lists directories below the one whose config says it, beyond what its technology lists
+(read from that config only, never cascaded). A listed directory no loaded technology claims is an
+error. Lint, build and clean are the workspace's own `run` scripts (`gateway/.rmanrc.yml`) - a
+platform invents none.
+
+### What it contributes
+
+| | |
+| --- | --- |
+| **Platform** | `manifestProvider` (`CargoManifestProvider`): a `Cargo.toml` is one package - a workspace root with `[workspace.package] version`, which its members inherit (`version.workspace = true`), or a crate with a version of its own. A virtual workspace is named after its directory and is `private`. `write` edits lines in place (comments and layout kept) and also moves the `version` of path dependencies on the crates that move, and their `[[package]]` entries in `Cargo.lock`; it returns those files so `version` commits them. No `getWorkspace` - the members are not packages of their own. `dependencyUpdater` (`CargoDependencyUpdater`, what [`deps`](cli/deps.md#cargo-packages) asks): crates.io's sparse index, every crate directory's dependency tables, `^`/`~`/bare requirements rewritten with their operator, `cargo update --dry-run` as `verify` and `cargo update -p` as `refresh`. |
+| **Commands** | none |
+| **Publish targets** | none - per-target binaries reach a GitHub Release through `githubRelease.assets` |
 
 ## The `logged` error convention
 

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import fastGlob from 'fast-glob';
 import { DEFAULT_PRESETS } from '../../builtins/presets/index.js';
 import type { RmanConfig } from '../../interfaces/rman-config.interface.js';
 import type { RmanApplication } from '../application.js';
@@ -141,11 +142,22 @@ export class Workspace {
    * hang with nothing printed. */
   protected async _discover(): Promise<void> {
     const visited = new Set<string>();
-    const descend = async (dir: string, parent: Package | undefined, remaining: number) => {
+    const descend = async (dir: string, parent: Package | undefined, remaining: number, listedBy?: RmanConfig) => {
       const dirname = path.resolve(dir);
       visited.add(dirname);
       const level = await this._readLevel(dirname);
       const platform = this._platformFor(dirname, level.config);
+      /** **A directory `packages` lists is held to being a package.** Claimed by no technology it
+       *  would be named after its directory at `0.0.0` and look fine - the silent failure
+       *  `_platformFor` refuses for a declared platform. */
+      if (listedBy && platform === basePlatform) {
+        const have = this.platforms.map(p => `${p.name} (${p.manifestProvider.fileName})`).join(', ');
+        throw new Error(
+          `"packages" lists "${path.relative(this.rootDir, dirname)}" (${this._originOf(listedBy, 'packages')}), ` +
+            `and no technology this repository has recognizes it. Registered: ${have || 'none'}. ` +
+            `Load the one it needs with "extends" (e.g. \`extends: [rman:node, rman:cargo]\`).`,
+        );
+      }
       /** The platform is handed over rather than searched for: the walk that found this directory
        *  is what established it, and `Package` re-guessing would be a second answer that can
        *  disagree with the first. */
@@ -169,6 +181,12 @@ export class Workspace {
         const childDir = path.resolve(child);
         if (visited.has(childDir)) continue;
         await descend(childDir, pkg, remaining - 1);
+      }
+      /** Then the directories the config lists itself (`packages`), after the platform's own so a
+       *  directory both name keeps the place its technology gave it. */
+      for (const childDir of this._declaredPackageDirs(dirname, level.config)) {
+        if (visited.has(childDir)) continue;
+        await descend(childDir, pkg, remaining - 1, level.config);
       }
     };
     await descend(this.rootDir, undefined, this.options.deep ?? 10);
@@ -496,6 +514,30 @@ export class Workspace {
       );
     }
     return named;
+  }
+
+  /**
+   * The directories a level's own `packages` key lists, absolute and sorted. Throws for a value
+   * that is not a glob or a list of them; `_discover` refuses a listed directory no technology
+   * claims.
+   */
+  /* Sorted so the package order does not depend on the filesystem's. A glob matching nothing is not
+   * an error: `packages: ['crates/*']` in a repository with no crates yet is an ordinary state. */
+  protected _declaredPackageDirs(dirname: string, config: RmanConfig): string[] {
+    const declared = config.packages;
+    if (declared === undefined) return [];
+    const list = Array.isArray(declared) ? declared : [declared];
+    if (list.some(entry => typeof entry !== 'string' || !entry.trim())) {
+      throw new Error(`"packages" takes a glob or a list of them (${this._originOf(config, 'packages')}).`);
+    }
+    const dirs = fastGlob
+      .sync(
+        list.map(entry => entry.split(path.sep).join('/')),
+        { cwd: dirname, absolute: true, onlyDirectories: true, ignore: ['**/node_modules/**'] },
+      )
+      .map(d => path.resolve(d))
+      .sort();
+    return dirs;
   }
 
   /** A platform named unmarked or under `"[/]"` - both are the directory saying what it is. */

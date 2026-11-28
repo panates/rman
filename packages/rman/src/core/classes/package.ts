@@ -260,8 +260,10 @@ export class Package {
   }
 
   /** Writes the current manifest back through its provider. */
-  writeManifest(): void {
-    this.platform.manifestProvider.write(this.dirname, this.manifest);
+  /** Writes the manifest back through its platform, and returns the absolute paths of any other
+   *  files that wrote alongside it (see `ManifestProvider.write`). */
+  writeManifest(): string[] {
+    return this.platform.manifestProvider.write(this.dirname, this.manifest) ?? [];
   }
 
   /** The three fields a manifest read sets, in one place - so construction and `reloadManifest`
