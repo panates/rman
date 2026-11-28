@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 1d77b72e3974602ed0fc13714d2927ccd756fe2f -->
+<!-- rman:documented-up-to 5a3734d7bd4d4a83ad462b9f3645ccbc2e381b8a -->
+
+## v2.47.0 (2026-11-28)
+
+### ✨ Features
+
+- **cargo:** a Cargo workspace on the repository's version line, and rman deps against crates.io (db76542)
+
+---
 
 ## v2.46.2 (2026-11-26)
 
