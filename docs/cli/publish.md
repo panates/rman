@@ -1,4 +1,4 @@
-<!-- verified against commit 8430603 (2.14.0) - see ../cli-rman.md for the baseline convention -->
+<!-- verified against commit 97c4ef1 (2.47.1) - see ../cli-rman.md for the baseline convention -->
 
 # `rman publish`
 
@@ -111,7 +111,8 @@ rman publish --scope '@myorg/*'
 If stdout isn't a TTY and `--yes` wasn't passed, `rman` refuses to prompt: `Not a TTY - refusing to
 prompt. Pass --yes to publish non-interactively.` (important for CI - always pass `--yes` there).
 Any dirty package aborts the whole plan (`N package(s) have uncommitted local changes...`) unless
-`--ignore-dirty` is given. With nothing to publish, prints `Nothing to publish.`.
+`--ignore-dirty` is given. Each such row names up to three of the files that make it dirty
+(`uncommitted local changes: Dockerfile, src/a.ts (+2 more)`). With nothing to publish, prints `Nothing to publish.`.
 
 A failure line - an aborted plan, a publish that did not go through - is written to **stderr**, so
 under `--json` stdout stays one JSON document that `jq` or `JSON.parse` can read even when the run

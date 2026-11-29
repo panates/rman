@@ -250,7 +250,7 @@ Rules:
   whole arc that made services classes, merged the plugin seams into one `Plugin` and introduced
   `RmanApplication` left the page describing none of it, because nothing looked - mocha transpiles
   without type-checking and no spec imported what the page claims.
-- **Check anchors after any heading change.** The last full pass: **243 links, 1 broken** - and that
+- **Check anchors after any heading change.** The last full pass (2026-11-29, 2.47.1 baseline): **366 links, 1 broken** - and that
   one is `packages/rman/README.md -> LICENSE`, which resolves in the *published* package, where
   postbuild copies the root LICENSE beside the README. A link to a missing anchor lands silently at
   the top of the page, so nothing else reports it.

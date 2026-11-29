@@ -1,4 +1,4 @@
-<!-- verified against commit 8430603 (2.14.0) - see ../cli-rman.md for the baseline convention -->
+<!-- verified against commit 97c4ef1 (2.47.1) - see ../cli-rman.md for the baseline convention -->
 
 # `rman info`
 

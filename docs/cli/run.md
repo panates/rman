@@ -1,4 +1,4 @@
-<!-- verified against commit 8430603 (2.14.0) - see ../cli-rman.md for the baseline convention -->
+<!-- verified against commit 97c4ef1 (2.47.1) - see ../cli-rman.md for the baseline convention -->
 
 # `rman run <script>`
 
@@ -264,6 +264,15 @@ run:
 
 An unrecognized atom name prints a one-time warning and evaluates to `true` (the package still
 runs) rather than failing the whole command over a typo in the expression.
+
+### A script that runs itself is refused
+
+A script whose own command calls rman to run that same script again - a package's `build` that is
+`rman build`, a root `before` hook calling the command it hooks - would start a new nested rman
+forever. Each run hands its children the scripts it is running (`RMAN_RUN_STACK`), and a nested
+run asked for one of them fails before anything starts:
+`"build" of pkg-a is already running in a parent rman - its script calls rman to run itself, which
+would never end.`
 
 ### Root pre/post hooks
 

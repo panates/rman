@@ -1,4 +1,4 @@
-<!-- verified against commit 8430603 (2.14.0) - see ../cli-rman.md for the baseline convention -->
+<!-- verified against commit 97c4ef1 (2.47.1) - see ../cli-rman.md for the baseline convention -->
 
 # `rman deps`
 
@@ -130,8 +130,10 @@ In this order:
 5. **A sibling package's peer range**, for a package that depends on that sibling.
 
 Rules 4 and 5 are solved together: everything starts at its newest allowed version, and while a
-rule is broken the side the rule is *about* steps down to the newest version it allows. Only when
-none is left does the side stating the range step down instead. Nothing moves below what is declared
+rule is broken the side the rule is *about* steps down to the newest version it allows. When no
+version of it keeps the rule - not even the one declared today - it is left where it is and the side
+stating the range steps down instead, and the note says why the first side could not follow
+(`common@0.14.0: major - deps.target is "minor"`). Nothing moves below what is declared
 today, and a rule that the declared versions already break is left alone - it is the repository's
 current state, not something this run introduced.
 

@@ -1,13 +1,13 @@
 <!--
 docs-baseline
-git-commit: 8430603
-package-version: 2.14.0
-date: 2026-10-06
+git-commit: 97c4ef1
+package-version: 2.47.1
+date: 2026-11-29
 
 Verified against `src/` (and `test/**/*.spec.ts` for usage examples) as of the commit above.
 Before trusting/updating this file in a later session, run:
 
-  git diff 8430603..HEAD -- packages/rman/src/
+  git diff 97c4ef1..HEAD -- packages/rman/src/
 
 and update only the sections touched by what that diff actually shows - don't regenerate the
 whole file unless the diff is broad enough to warrant it. Once verified again, bump `git-commit`/
@@ -876,6 +876,10 @@ wins. A bare name resolves through *that file's* own `node_modules`, which is wh
 shared config lives - so a subpath works too (`"@panates/rman-monorepo/strict"`). The target may be
 YAML, JSON, or a module exporting a config through `defineConfig`, and may itself `extends` another;
 a cycle is reported rather than recursed into.
+
+**A key with nothing after it keeps what it inherited.** YAML reads `run:` alone as `null`, and a
+`null` (or `undefined`) value is skipped by the merge rather than replacing the layers below - an
+empty `run:` under `"[*]"` used to wipe a shared preset's whole `run` block.
 
 A module base may be ESM or CommonJS - `.mjs`, `.cjs`, or a `.js` read as whichever its nearest
 `package.json` says. (Through 2.0.0-beta.2 a CommonJS base came back as an empty object under an
