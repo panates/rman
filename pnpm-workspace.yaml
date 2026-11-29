@@ -11,3 +11,10 @@ allowBuilds:
 # user's call: `rman deps` already decides what this repository moves to, and a second, silent
 # floor under it made a fresh install resolve something other than what `deps` reported.
 minimumReleaseAge: 0
+
+# **minimatch 11 under glob 13**, for GHSA-g3hv-75wg-m249 (Dependabot #2: denial of service via
+# globparts amplification, `>=7.0.0 <11.0.1`). glob 13 - what mocha 12, c8 12 and dpdm 4 pin - still
+# asks for `minimatch ^10`; glob 14 has moved to `^11`. Development only. Narrowed to the vulnerable
+# range so minimatch 3.x stays where its users want it. Drop it once mocha, c8 and dpdm reach glob 14.
+overrides:
+  'minimatch@>=7.0.0 <11.0.1': ^11.0.9
