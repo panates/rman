@@ -120,9 +120,8 @@ export class GithubReleaseService extends Service {
     const entry = plan.find(e => e.status === 'publish');
     if (!entry) return plan;
 
-    const git = new GitHelper({ cwd: repository.dirname });
     try {
-      const body = await buildReleaseNotes(repository, git, entry.tag!);
+      const body = await this.releaseNotes(entry.tag!);
       const release = await createOrUpdateRelease(entry.repository!, entry.tag!, {
         name: entry.tag!,
         body,
@@ -134,6 +133,43 @@ export class GithubReleaseService extends Service {
     } catch (e: any) {
       return plan.map(e2 => (e2 === entry ? { ...e2, status: 'error' as const, reason: e.message } : e2));
     }
+  }
+
+  /**
+   * The release body for `releaseTag`: one changelog section per package that shipped since the
+   * previous repository release, each package once - the root included.
+   */
+  /* Generated per package rather than in one call, because each carries its own version - under
+   * independent versioning they differ, and a single shared label would misname all but one.
+   *
+   * The boundary is deliberately the previous *release*, not `changelog`'s own auto-detection: the
+   * tag being released already exists by the time `publish` runs, so auto-detection would resolve to
+   * it and correctly report nothing at all.
+   *
+   * **Each package once, and a single-package repository is why.** There `Repository.packages` is
+   * `[rootPackage]`, so the list `[...getPackages(), root]` named the root twice and every release
+   * body carried its entry twice. Reported from panates/postgrejs-kysely v1.2.4; valgen v7.0.14,
+   * ts-gems v4.0.5 and lightning-pool v4.15.0 had the same doubled body, while the postgrejs
+   * monorepo (root not in `packages`) was right. */
+  protected async releaseNotes(releaseTag: string): Promise<string> {
+    const repository = this.repository;
+    const git = new GitHelper({ cwd: repository.dirname });
+    const root = repository.rootPackage;
+    const previous = (await git.describeTag(releaseTagGlob(root), `${releaseTag}^`)) ?? (await git.rootCommit());
+    if (!previous) return '';
+
+    const sections: string[] = [];
+    for (const pkg of new Set([...repository.getPackages(), root])) {
+      const entries = await repository.app.getService('changelog').getEntries({
+        from: previous,
+        fromRoot: true,
+        includeSkipped: true,
+        scope: pkg.name,
+        version: pkg.version,
+      });
+      for (const entry of entries) sections.push(entry.content.trim());
+    }
+    return sections.join('\n\n');
   }
 }
 
@@ -188,34 +224,6 @@ async function defaultReleaseExists(repository: string, tag: string): Promise<bo
   if (res.ok) return true;
   if (res.status === 404) return false;
   throw new Error(`GitHub release lookup for "${tag}" failed: ${res.status} ${res.statusText}`);
-}
-
-/**
- * The release body: one changelog section per package that shipped since the previous repository
- * release. Generated per package rather than in one call, because each carries its own version -
- * under independent versioning they differ, and a single shared label would misname all but one.
- *
- * The boundary is deliberately the previous *release*, not `changelog`'s own auto-detection: the
- * tag being released already exists by the time `publish` runs, so auto-detection would resolve to
- * it and correctly report nothing at all.
- */
-async function buildReleaseNotes(repository: Repository, git: GitHelper, releaseTag: string): Promise<string> {
-  const root = repository.rootPackage;
-  const previous = (await git.describeTag(releaseTagGlob(root), `${releaseTag}^`)) ?? (await git.rootCommit());
-  if (!previous) return '';
-
-  const sections: string[] = [];
-  for (const pkg of [...repository.getPackages(), root]) {
-    const entries = await repository.app.getService('changelog').getEntries({
-      from: previous,
-      fromRoot: true,
-      includeSkipped: true,
-      scope: pkg.name,
-      version: pkg.version,
-    });
-    for (const entry of entries) sections.push(entry.content.trim());
-  }
-  return sections.join('\n\n');
 }
 
 async function createOrUpdateRelease(

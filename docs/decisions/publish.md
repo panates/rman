@@ -346,6 +346,12 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
 - **Question B, at the repository level**: does a GitHub Release already exist for the repository's
   release tag? Plus one A-flavored part - `applyPlan` builds the body via `ChangelogService`. The
   split stays clean: B decides *whether it is cut*, A decides *what the notes say*.
+- **The body names each package once** (`releaseNotes`, a `protected` step now so a spec can read
+  it without GitHub). It iterated `[...getPackages(), root]`, and in a single-package repository
+  `packages` is `[rootPackage]` - so every such release carried its entry twice: postgrejs-kysely
+  v1.2.3/v1.2.4, valgen v7.0.14, ts-gems v4.0.5, lightning-pool v4.15.0 (reported 2026-11-29). A
+  monorepo was right, its root not being in `packages`. Fixed in 2.47.1; the existing bodies were
+  left as they are.
 - **Not a `publish` target and not opt-in**, and neither of those is a style choice:
   - A target says where a *package's artifact* ships (npm, Docker Hub, GitHub Packages). A release
     is the *repository's* record that a version shipped; its tag covers the whole source tree, so a

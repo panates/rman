@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect } from 'expect';
+import type { RmanApplication } from '../../src/core/application.js';
 import { GithubReleaseService } from '../../src/services/github-release.service.js';
 import { createRepository, planner, service, useTestEcosystem } from '../_fixture.js';
 
@@ -240,6 +241,53 @@ describe('services/github-release', () => {
       expect((await service('githubRelease').getPlan({ ignoreDirty: true }, releases(false)))[0]).toMatchObject({
         status: 'skip',
       });
+    });
+  });
+
+  /**
+   * **The release body names each package once.** A single-package repository's `packages` is
+   * `[rootPackage]`, and the body was built from `[...getPackages(), root]` - so every release body
+   * carried its changelog entry twice. Reported from panates/postgrejs-kysely v1.2.4.
+   */
+  describe('the release body', () => {
+    /** `releaseNotes` is the step `applyPlan` writes the body from; reached here without GitHub. */
+    class Notes extends GithubReleaseService {
+      constructor(app: RmanApplication) {
+        super(app);
+      }
+      read(tag: string): Promise<string> {
+        return this.releaseNotes(tag);
+      }
+    }
+
+    const headings = (body: string) => body.split('\n').filter(l => l.startsWith('## ')).length;
+
+    async function released(dir: string, file = 'x.txt'): Promise<string> {
+      fs.appendFileSync(path.join(dir, file), 'x');
+      git(dir, 'add', '-A');
+      git(dir, 'commit', '-q', '-m', 'fix: a bug');
+      const repo = await createRepository(dir);
+      await service('version').applyPlan(await planner().getPlan(repo));
+      const after = await createRepository(dir);
+      return new Notes(after.app).read(`v${after.rootPackage.version}`);
+    }
+
+    it('carries the entry once in a single-package repository', async () => {
+      const dir = tmp();
+      writeJson(dir, 'package.json', { name: 'app', version: '1.0.0' });
+      initGit(dir);
+      git(dir, 'tag', 'v1.0.0');
+      const body = await released(dir);
+      expect(body).toContain('a bug');
+      expect(headings(body)).toBe(1);
+    });
+
+    it('carries one entry per package that shipped in a monorepo', async () => {
+      const dir = fixture();
+      const body = await released(dir, 'packages/a/x.txt');
+      expect(body).toContain('a bug');
+      expect(headings(body)).toBeGreaterThan(0);
+      expect(new Set(body.split('\n\n## ')).size).toBe(body.split('\n\n## ').length);
     });
   });
 });
