@@ -3182,7 +3182,7 @@ platform invents none.
 | --- | --- |
 | **Platform** | `manifestProvider` (`CargoManifestProvider`): a `Cargo.toml` is one package - a workspace root with `[workspace.package] version`, which its members inherit (`version.workspace = true`), or a crate with a version of its own. A virtual workspace is named after its directory and is `private`. `write` edits lines in place (comments and layout kept) and also moves the `version` of path dependencies on the crates that move, and their `[[package]]` entries in `Cargo.lock`; it returns those files so `version` commits them. No `getWorkspace` - the members are not packages of their own. `dependencyUpdater` (`CargoDependencyUpdater`, what [`deps`](cli/deps.md#cargo-packages) asks): crates.io's sparse index, every crate directory's dependency tables, `^`/`~`/bare requirements rewritten with their operator, `cargo update --dry-run` as `verify` and `cargo update -p` as `refresh`. |
 | **Commands** | none |
-| **Publish targets** | none - per-target binaries reach a GitHub Release through `githubRelease.assets` |
+| **Publish targets** | none - per-target binaries are built from the release commit and attached to its GitHub Release by panates/github-actions' `rust-binaries.yaml` |
 
 ## The `logged` error convention
 

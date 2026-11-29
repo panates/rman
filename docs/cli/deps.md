@@ -216,9 +216,12 @@ sparse index (`index.crates.io`, what Cargo itself reads - no token, no extra to
   next `cargo build`.
 - **Version constants**: read the version with `env!("CARGO_PKG_VERSION")` rather than listing a
   `.rs` file in `version.stamp` - Cargo fills it from the `Cargo.toml` rman wrote.
-- **Assets for `github-release`** (`githubRelease.assets: [dist/*]` in the workspace's `.rmanrc`):
-  keep that directory in `.gitignore`. `github-release` refuses a tree with untracked files, and
-  binaries downloaded there in CI are untracked.
+- **Binaries per target** are built and attached to the GitHub Release after it is created, by
+  panates/github-actions'
+  [`rust-binaries.yaml`](https://github.com/panates/github-actions/blob/v3/docs/rust-binaries.md),
+  from the release commit - not through `githubRelease.assets`, which uploads files that already
+  exist when `github-release` runs. Keep `target/` in `.gitignore`: `github-release` refuses a tree
+  with untracked files.
 
 ## Speed
 
