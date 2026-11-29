@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 5a3734d7bd4d4a83ad462b9f3645ccbc2e381b8a -->
+<!-- rman:documented-up-to c82b612a6455090edcf0c1460a8a5f3beda8c490 -->
+
+## v2.47.1 (2026-11-29)
+
+### 🐛 Bug Fixes
+
+- **github-release:** name each package once in the release body (e62bf37)
+
+---
 
 ## v2.47.0 (2026-11-28)
 
