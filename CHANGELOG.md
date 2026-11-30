@@ -1,6 +1,23 @@
 # Changelog
 
-<!-- rman:documented-up-to c82b612a6455090edcf0c1460a8a5f3beda8c490 -->
+<!-- rman:documented-up-to 568a766473171bd34ad47fc9362381cdcf1e1d53 -->
+
+## v2.47.2 (2026-11-30)
+
+### 🐛 Bug Fixes
+
+- **github-release:** quote @names in the release body so GitHub notifies nobody (f5bef6c)
+
+### 📚 Documentation
+
+- bring the reference docs' baselines from 2.14.0 to 2.47.1 (0471155)
+- **cargo:** binaries per target come from github-actions' rust-binaries.yaml, not githubRelease.assets (f1bbd06)
+
+### 🧹 Chores
+
+- **deps:** lift minimatch to 11 under glob 13 (GHSA-g3hv-75wg-m249) (97c4ef1)
+
+---
 
 ## v2.47.1 (2026-11-29)
 
