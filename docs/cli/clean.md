@@ -1,4 +1,4 @@
-<!-- verified against commit 8430603 (2.14.0) - see ../cli-rman.md for the baseline convention -->
+<!-- verified against commit 97c4ef1 (2.47.1) - see ../cli-rman.md for the baseline convention -->
 
 # `rman clean`
 
@@ -32,6 +32,10 @@ For every package not opted out via its own (cascaded) `clean.skip: true`:
   - directories left empty are pruned under `src`/`test` only;
 - deletes any `*.tsbuildinfo` incremental-build cache file anywhere in it (skips `node_modules`);
 - deletes anything matching its own `clean.include` glob(s), minus `clean.exclude`.
+
+**A symbolic link is removed as a link and never followed.** A build directory holding
+`build/node_modules/@scope/sibling` - a link into another package's build - used to have that other
+package's output deleted through it.
 
 ## Options
 

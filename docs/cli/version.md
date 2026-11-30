@@ -1,4 +1,4 @@
-<!-- verified against commit 8430603 (2.14.0) - see ../cli-rman.md for the baseline convention -->
+<!-- verified against commit 97c4ef1 (2.47.1) - see ../cli-rman.md for the baseline convention -->
 
 # `rman version [bump]`
 
@@ -148,7 +148,8 @@ publish:
 
 Any package with uncommitted local changes aborts the whole run (`N package(s) have uncommitted
 local changes (pass --ignore-dirty to exclude them instead of aborting)`) unless `--ignore-dirty`
-is given. With nothing to bump at all, prints `Nothing to version.`.
+is given. Each such row names up to three of the files that make it dirty, as `publish` and
+`github-release` do. With nothing to bump at all, prints `Nothing to version.`.
 
 **The aborted row still names the version**, because the package being worked on is the one you
 wanted the preview for. Nothing is written - the run stops before `version` touches a manifest -

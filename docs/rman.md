@@ -1,13 +1,13 @@
 <!--
 docs-baseline
-git-commit: 8430603
-package-version: 2.14.0
-date: 2026-10-06
+git-commit: 97c4ef1
+package-version: 2.47.1
+date: 2026-11-29
 
 Verified against `src/` (and `test/**/*.spec.ts` for usage examples) as of the commit above.
 Before trusting/updating this file in a later session, run:
 
-  git diff 8430603..HEAD -- packages/rman/src/
+  git diff 97c4ef1..HEAD -- packages/rman/src/
 
 and update only the sections touched by what that diff actually shows - don't regenerate the
 whole file unless the diff is broad enough to warrant it. Once verified again, bump `git-commit`/
@@ -876,6 +876,10 @@ wins. A bare name resolves through *that file's* own `node_modules`, which is wh
 shared config lives - so a subpath works too (`"@panates/rman-monorepo/strict"`). The target may be
 YAML, JSON, or a module exporting a config through `defineConfig`, and may itself `extends` another;
 a cycle is reported rather than recursed into.
+
+**A key with nothing after it keeps what it inherited.** YAML reads `run:` alone as `null`, and a
+`null` (or `undefined`) value is skipped by the merge rather than replacing the layers below - an
+empty `run:` under `"[*]"` used to wipe a shared preset's whole `run` block.
 
 A module base may be ESM or CommonJS - `.mjs`, `.cjs`, or a `.js` read as whichever its nearest
 `package.json` says. (Through 2.0.0-beta.2 a CommonJS base came back as an empty object under an
@@ -2393,7 +2397,9 @@ rather than as a publish that fails much later.
 sit on different version lines still reads correctly. A package with nothing in that range
 contributes no section, which is also how a package that didn't ship this time is left out. The
 boundary is deliberately not `ChangeHashService.detect`'s auto-detection, which would resolve to the very
-tag being released and correctly find nothing. An existing release for the tag (HTTP 422) is updated
+tag being released and correctly find nothing. Every `@name` outside code in the body is wrapped in
+backticks before it is sent (`quoteMentions`), because a bare `@scope` in a release body notifies
+the GitHub user or org of that name. An existing release for the tag (HTTP 422) is updated
 rather than failed, so a re-run after a partial failure converges. Every package's
 `githubRelease.assets` globs (resolved against its own directory) are uploaded onto the one
 release.
@@ -3178,7 +3184,7 @@ platform invents none.
 | --- | --- |
 | **Platform** | `manifestProvider` (`CargoManifestProvider`): a `Cargo.toml` is one package - a workspace root with `[workspace.package] version`, which its members inherit (`version.workspace = true`), or a crate with a version of its own. A virtual workspace is named after its directory and is `private`. `write` edits lines in place (comments and layout kept) and also moves the `version` of path dependencies on the crates that move, and their `[[package]]` entries in `Cargo.lock`; it returns those files so `version` commits them. No `getWorkspace` - the members are not packages of their own. `dependencyUpdater` (`CargoDependencyUpdater`, what [`deps`](cli/deps.md#cargo-packages) asks): crates.io's sparse index, every crate directory's dependency tables, `^`/`~`/bare requirements rewritten with their operator, `cargo update --dry-run` as `verify` and `cargo update -p` as `refresh`. |
 | **Commands** | none |
-| **Publish targets** | none - per-target binaries reach a GitHub Release through `githubRelease.assets` |
+| **Publish targets** | none - per-target binaries are built from the release commit and attached to its GitHub Release by panates/github-actions' `rust-binaries.yaml` |
 
 ## The `logged` error convention
 

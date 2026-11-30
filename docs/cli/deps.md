@@ -1,4 +1,4 @@
-<!-- verified against commit 8430603 (2.14.0) - see ../cli-rman.md for the baseline convention -->
+<!-- verified against commit 97c4ef1 (2.47.1) - see ../cli-rman.md for the baseline convention -->
 
 # `rman deps`
 
@@ -130,8 +130,10 @@ In this order:
 5. **A sibling package's peer range**, for a package that depends on that sibling.
 
 Rules 4 and 5 are solved together: everything starts at its newest allowed version, and while a
-rule is broken the side the rule is *about* steps down to the newest version it allows. Only when
-none is left does the side stating the range step down instead. Nothing moves below what is declared
+rule is broken the side the rule is *about* steps down to the newest version it allows. When no
+version of it keeps the rule - not even the one declared today - it is left where it is and the side
+stating the range steps down instead, and the note says why the first side could not follow
+(`common@0.14.0: major - deps.target is "minor"`). Nothing moves below what is declared
 today, and a rule that the declared versions already break is left alone - it is the repository's
 current state, not something this run introduced.
 
@@ -214,9 +216,12 @@ sparse index (`index.crates.io`, what Cargo itself reads - no token, no extra to
   next `cargo build`.
 - **Version constants**: read the version with `env!("CARGO_PKG_VERSION")` rather than listing a
   `.rs` file in `version.stamp` - Cargo fills it from the `Cargo.toml` rman wrote.
-- **Assets for `github-release`** (`githubRelease.assets: [dist/*]` in the workspace's `.rmanrc`):
-  keep that directory in `.gitignore`. `github-release` refuses a tree with untracked files, and
-  binaries downloaded there in CI are untracked.
+- **Binaries per target** are built and attached to the GitHub Release after it is created, by
+  panates/github-actions'
+  [`rust-binaries.yaml`](https://github.com/panates/github-actions/blob/v3/docs/rust-binaries.md),
+  from the release commit - not through `githubRelease.assets`, which uploads files that already
+  exist when `github-release` runs. Keep `target/` in `.gitignore`: `github-release` refuses a tree
+  with untracked files.
 
 ## Speed
 

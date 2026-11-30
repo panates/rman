@@ -208,8 +208,12 @@ ask **that** platform where its children are; repeat. `Repository.packages` is t
 
 Asked for by panates/postgrejs: a `gateway/` Cargo workspace (a few crates, two binaries) outside
 `pnpm-workspace.yaml`, released in lockstep with the pnpm packages under one `v*` tag. The first
-step shipped discovery and the version line, the second `rman deps` against crates.io; per-target
-binaries come later.
+step shipped discovery and the version line, the second `rman deps` against crates.io. Per-target
+binaries are not rman's: panates/github-actions' `rust-binaries.yaml` builds them after the release
+job, from the release commit (a binary reads its version from the bumped `Cargo.toml`), one runner
+per target, and attaches them to the GitHub Release rman created. `githubRelease.assets` was the
+first plan and does not fit - it uploads files that exist when `github-release` runs, inside the one
+release job, before five runners could have built anything.
 
 - **`packages` is a key, not a scan.** A directory is a package only when the technology above it
   lists it, and node lists only `pnpm-workspace.yaml`'s members, so no Cargo.toml detection could

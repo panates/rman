@@ -16,6 +16,11 @@ command; older sections still saying `npm run x` mean `pnpm run x`.
   build scripts (`ERR_PNPM_IGNORED_BUILDS`), and both are napi postinstalls npm ran unasked.
 - **`minimumReleaseAge: 0`, the user's call**: pnpm's default holds back anything younger than a
   day, a second floor under what `rman deps` reports.
+- **A pnpm override lifts minimatch to 11 under glob 13** (`pnpm-workspace.yaml`), for
+  GHSA-g3hv-75wg-m249 (Dependabot #2, `>=7.0.0 <11.0.1`, development only). mocha 12, c8 12 and
+  dpdm 4 pin glob 13, which asks for `minimatch ^10`; glob 14 has `^11`. Narrowed to the vulnerable
+  range so minimatch 3.x is untouched. Measured with 11.0.9: the suite, the c8 run (`citest`) and
+  `smoke` pass. Drop it when those three reach glob 14.
 - **The release publishes with pnpm too**, the lockfile's manager. It was `--package-manager npm`
   while Trusted Publishing had been measured with npm alone; pnpm 12 does the OIDC exchange and signs
   provenance itself (measured on `panates/sqb` 6.3.2), and rman passes it `--no-git-checks`.
@@ -245,7 +250,7 @@ Rules:
   whole arc that made services classes, merged the plugin seams into one `Plugin` and introduced
   `RmanApplication` left the page describing none of it, because nothing looked - mocha transpiles
   without type-checking and no spec imported what the page claims.
-- **Check anchors after any heading change.** The last full pass: **243 links, 1 broken** - and that
+- **Check anchors after any heading change.** The last full pass (2026-11-29, 2.47.1 baseline): **366 links, 1 broken** - and that
   one is `packages/rman/README.md -> LICENSE`, which resolves in the *published* package, where
   postbuild copies the root LICENSE beside the README. A link to a missing anchor lands silently at
   the top of the page, so nothing else reports it.

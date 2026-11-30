@@ -13,6 +13,11 @@ import { ChangeHashService } from './change-hash.service.js';
  * consequences a namespace had. `repository` left the signature because the application carries it.
  */
 export class GithubReleaseService extends Service {
+  /** What `quoteMentions` wraps: an `@name` (optionally `/pkg` and `@version`) not preceded by a
+   *  word character, a path separator or a backtick. A trailing `.` stays outside the quote. */
+  protected readonly mentionPattern: RegExp =
+    /(^|[^\w`/.@-])(@[A-Za-z0-9][\w.-]*?(?:\/[\w.-]*?[\w-])?(?:@[\w.+-]*?[\w+-])?)(\.*(?=[^\w/@.-]|$))/g;
+
   /**
    * Computes what `github-release` *would* do - **one** release per run.
    *
@@ -121,7 +126,7 @@ export class GithubReleaseService extends Service {
     if (!entry) return plan;
 
     try {
-      const body = await this.releaseNotes(entry.tag!);
+      const body = this.quoteMentions(await this.releaseNotes(entry.tag!));
       const release = await createOrUpdateRelease(entry.repository!, entry.tag!, {
         name: entry.tag!,
         body,
@@ -170,6 +175,39 @@ export class GithubReleaseService extends Service {
       for (const entry of entries) sections.push(entry.content.trim());
     }
     return sections.join('\n\n');
+  }
+
+  /**
+   * `text` with every `@name` outside code wrapped in backticks, so GitHub renders it as code and
+   * notifies nobody: `@scope/pkg@1.2.3`, `@scope/pkg`, `@name`. Fenced blocks and inline code spans
+   * are left alone, as is an `@` inside a word or a path (`a@b.com`, `github.com/@x`).
+   */
+  /* **A release body is the one place a bare `@` costs something.** GitHub turns `@name` in a release
+   * body into a mention and notifies that user or organization; the same text committed in
+   * `CHANGELOG.md` notifies nobody. The changelog heading is the package name
+   * (`## @syncbridge/builtins@2.5.0 (2026-11-29)`, syncbridge-io/extensions
+   * release-2026.11.29-1155), and commit subjects carry scoped names too (`bump @types/node`). An
+   * opra PR once notified the unrelated user `sqb` this way. So the body is quoted here, on its way
+   * to GitHub, rather than in the changelog: the file keeps reading as written. */
+  protected quoteMentions(text: string): string {
+    let fenced = false;
+    return text
+      .split('\n')
+      .map(line => {
+        if (/^\s*(```|~~~)/.test(line)) {
+          fenced = !fenced;
+          return line;
+        }
+        if (fenced) return line;
+        // Odd-indexed parts are inline code spans (the backtick runs kept by the capture group).
+        return line
+          .split(/(`+[^`]*`+)/)
+          .map((part, i) =>
+            i % 2 ? part : part.replace(this.mentionPattern, (_m, lead, name, tail) => `${lead}\`${name}\`${tail}`),
+          )
+          .join('');
+      })
+      .join('\n');
   }
 }
 

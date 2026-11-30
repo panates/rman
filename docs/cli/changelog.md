@@ -1,4 +1,4 @@
-<!-- verified against commit 8430603 (2.14.0) - see ../cli-rman.md for the baseline convention -->
+<!-- verified against commit 97c4ef1 (2.47.1) - see ../cli-rman.md for the baseline convention -->
 
 # `rman changelog`
 
@@ -104,6 +104,11 @@ rman records where it stopped in the file itself, as an HTML comment that render
 ```
 
 There is **one** marker per file, rewritten on each write rather than accumulated.
+
+**A marker naming a commit this history does not have counts as none** - a `CHANGELOG.md` brought
+from another repository without its history. The package's release boundary is used instead, a
+warning names the file, and the next write leaves a marker that exists. It used to fail `version` at
+apply time with `fatal: Invalid revision range` while the plan looked fine.
 
 A **print** run (no `--write`) ignores all of this deliberately: nothing is being appended, so
 "the notes for this release" is the question, not "what is still undocumented". `--from` overrides

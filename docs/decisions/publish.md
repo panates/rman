@@ -350,8 +350,16 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
   it without GitHub). It iterated `[...getPackages(), root]`, and in a single-package repository
   `packages` is `[rootPackage]` - so every such release carried its entry twice: postgrejs-kysely
   v1.2.3/v1.2.4, valgen v7.0.14, ts-gems v4.0.5, lightning-pool v4.15.0 (reported 2026-11-29). A
-  monorepo was right, its root not being in `packages`. Fixed in 2.47.1; the existing bodies were
-  left as they are.
+  monorepo was right, its root not being in `packages`. Fixed in 2.47.1; the five doubled bodies
+  were cut to one copy by hand with `gh release edit` the same day.
+- **No `@name` reaches GitHub bare** (`quoteMentions`, 2.47.2). In a release body GitHub turns
+  `@name` into a mention and notifies that user or org - an opra PR once notified the unrelated
+  user `sqb`. The changelog heading of a scoped package is its name
+  (`## @syncbridge/builtins@2.5.0 (...)`, syncbridge-io/extensions release-2026.11.29-1155), and
+  commit subjects carry scoped names too. So the body is quoted on its way to GitHub: every `@name`
+  outside code goes in backticks, while `a@b.com`, `github.com/@x` and code are left alone. The
+  changelog file is not touched - a committed `CHANGELOG.md` notifies nobody, and it keeps reading
+  as written.
 - **Not a `publish` target and not opt-in**, and neither of those is a style choice:
   - A target says where a *package's artifact* ships (npm, Docker Hub, GitHub Packages). A release
     is the *repository's* record that a version shipped; its tag covers the whole source tree, so a
