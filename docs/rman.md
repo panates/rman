@@ -2397,7 +2397,9 @@ rather than as a publish that fails much later.
 sit on different version lines still reads correctly. A package with nothing in that range
 contributes no section, which is also how a package that didn't ship this time is left out. The
 boundary is deliberately not `ChangeHashService.detect`'s auto-detection, which would resolve to the very
-tag being released and correctly find nothing. An existing release for the tag (HTTP 422) is updated
+tag being released and correctly find nothing. Every `@name` outside code in the body is wrapped in
+backticks before it is sent (`quoteMentions`), because a bare `@scope` in a release body notifies
+the GitHub user or org of that name. An existing release for the tag (HTTP 422) is updated
 rather than failed, so a re-run after a partial failure converges. Every package's
 `githubRelease.assets` globs (resolved against its own directory) are uploaded onto the one
 release.

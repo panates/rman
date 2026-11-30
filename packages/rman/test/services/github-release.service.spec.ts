@@ -5,7 +5,7 @@ import path from 'node:path';
 import { expect } from 'expect';
 import type { RmanApplication } from '../../src/core/application.js';
 import { GithubReleaseService } from '../../src/services/github-release.service.js';
-import { createRepository, planner, service, useTestEcosystem } from '../_fixture.js';
+import { createApp, createRepository, planner, service, useTestEcosystem } from '../_fixture.js';
 
 function mkTmp(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'rman-github-release-test-'));
@@ -258,6 +258,9 @@ describe('services/github-release', () => {
       read(tag: string): Promise<string> {
         return this.releaseNotes(tag);
       }
+      quote(text: string): string {
+        return this.quoteMentions(text);
+      }
     }
 
     const headings = (body: string) => body.split('\n').filter(l => l.startsWith('## ')).length;
@@ -288,6 +291,50 @@ describe('services/github-release', () => {
       expect(body).toContain('a bug');
       expect(headings(body)).toBeGreaterThan(0);
       expect(new Set(body.split('\n\n## ')).size).toBe(body.split('\n\n## ').length);
+    });
+
+    /**
+     * **No `@name` reaches GitHub bare.** A bare `@scope` in a release body is a mention and
+     * notifies that user or org. Reported from syncbridge-io/extensions release-2026.11.29-1155,
+     * whose heading read `## @syncbridge/builtins@2.5.0 (2026-11-29)`.
+     */
+    it('wraps every @name outside code in backticks', () => {
+      const notes = new Notes(createApp());
+      const body = [
+        '## @syncbridge/builtins@2.5.0 (2026-11-29)',
+        '- bump @types/node and @sqb, then (@opra/common@1.0.0-beta.1).',
+        '- mail a@b.com, see github.com/@x, keep `@done/already`',
+        '```',
+        'npm i @scope/pkg',
+        '```',
+      ].join('\n');
+      expect(notes.quote(body)).toBe(
+        [
+          '## `@syncbridge/builtins@2.5.0` (2026-11-29)',
+          '- bump `@types/node` and `@sqb`, then (`@opra/common@1.0.0-beta.1`).',
+          '- mail a@b.com, see github.com/@x, keep `@done/already`',
+          '```',
+          'npm i @scope/pkg',
+          '```',
+        ].join('\n'),
+      );
+    });
+
+    it('quotes a scoped name a commit subject carries into the body', async () => {
+      const dir = tmp();
+      writeJson(dir, 'package.json', { name: 'app', version: '1.0.0' });
+      initGit(dir);
+      git(dir, 'tag', 'v1.0.0');
+      fs.appendFileSync(path.join(dir, 'x.txt'), 'x');
+      git(dir, 'add', '-A');
+      git(dir, 'commit', '-q', '-m', 'fix: work around @acme/lib');
+      const repo = await createRepository(dir);
+      await service('version').applyPlan(await planner().getPlan(repo));
+      const after = await createRepository(dir);
+      const notes = new Notes(after.app);
+      const body = notes.quote(await notes.read(`v${after.rootPackage.version}`));
+      expect(body).not.toMatch(/(^|[^`])@acme/m);
+      expect(body).toContain('work around `@acme/lib`');
     });
   });
 });
