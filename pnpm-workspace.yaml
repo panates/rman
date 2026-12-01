@@ -16,5 +16,10 @@ minimumReleaseAge: 0
 # globparts amplification, `>=7.0.0 <11.0.1`). glob 13 - what mocha 12, c8 12 and dpdm 4 pin - still
 # asks for `minimatch ^10`; glob 14 has moved to `^11`. Development only. Narrowed to the vulnerable
 # range so minimatch 3.x stays where its users want it. Drop it once mocha, c8 and dpdm reach glob 14.
+#
+# **glob 14 under mocha, c8 and dpdm**, for GHSA-qxr8-q827-836c (Dependabot #3: `ignore` patterns
+# lack the braceExpandMax limit, `>=13.0.5 <=14.0.5`). No glob 13 release is patched, so they get 14,
+# whose `glob()` / `globSync()` API is unchanged. Development only. Drop it with the minimatch one.
 overrides:
   'minimatch@>=7.0.0 <11.0.1': ^11.0.9
+  'glob@>=13.0.5 <14.0.6': ^14.0.7
