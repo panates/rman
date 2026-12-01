@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 568a766473171bd34ad47fc9362381cdcf1e1d53 -->
+<!-- rman:documented-up-to 9745c7470636b9ad5220d77884fbf2e456e33661 -->
+
+## v2.47.3 (2026-12-01)
+
+### 🐛 Bug Fixes
+
+- **git:** a release sorts above its own prereleases in tag lists (0597755)
+
+---
 
 ## v2.47.2 (2026-11-30)
 
