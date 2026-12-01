@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import semver from 'semver';
 
 export interface GitOptions {
   cwd?: string;
@@ -135,6 +136,43 @@ export class GitHelper {
    * a time - measured on `panates/sqb`, 156 invocations at peak concurrency 1 for a four-release
    * range, and 1825 commits for a full rebuild. Everything around it is either concurrent across
    * targets or in memory, which is why `onProgress` is here and nowhere else. */
+  /**
+   * `tags` (in git's version-sort order) re-sorted newest version first by semver, where the part of
+   * the tag `pattern`'s `*` stands for is a semver version. Tags whose version is not semver follow,
+   * in the order git gave them.
+   */
+  /* **git's version sort puts a prerelease above its own release.** Without `versionsort.suffix`,
+   * `--sort=-v:refname` lists `pkg@2.0.0-beta.32` before `pkg@2.0.0` (and `v2.0.0-rc.1` before
+   * `v2.0.0`), so the first tag - which `findLatestTag` and `findLastReleaseVersion` take as the
+   * last release - was the beta. A repository graduating from a prerelease line then measured its
+   * changes from the beta and planned a needless bump. Reported from panates/rx-peacox-ui
+   * (`@panates-prv/peacox-icons@2.0.0` vs `@2.0.0-beta.32`, rman 2.47.2).
+   *
+   * Not `-c versionsort.suffix=-`: the same lists hold calendar release tags
+   * (`release-2026.11.29-1155`), whose `-` is the time, not a prerelease, and that setting would sort
+   * every one of them below a bare date. A calendar version is valid semver with the time as a
+   * numeric prerelease, so semver orders those correctly too. */
+  protected sortByVersion<T>(tags: T[], pattern: string, nameOf: (tag: T) => string): T[] {
+    const star = pattern.indexOf('*');
+    if (star < 0) return tags;
+    const prefix = pattern.slice(0, star);
+    const suffix = pattern.slice(pattern.lastIndexOf('*') + 1);
+    const versionOf = (tag: T): string | null => {
+      const name = nameOf(tag);
+      if (!name.startsWith(prefix) || !name.endsWith(suffix)) return null;
+      return semver.valid(name.slice(prefix.length, name.length - suffix.length));
+    };
+    const versioned: { tag: T; version: string }[] = [];
+    const rest: T[] = [];
+    for (const tag of tags) {
+      const version = versionOf(tag);
+      if (version) versioned.push({ tag, version });
+      else rest.push(tag);
+    }
+    versioned.sort((a, b) => semver.rcompare(a.version, b.version));
+    return [...versioned.map(v => v.tag), ...rest];
+  }
+
   private async _commitInfoFor(shas: string[], onProgress?: GitHelper.CommitProgress): Promise<CommitInfo[]> {
     const commits: CommitInfo[] = [];
     /** Reported before the first commit, so a caller knows the total while the count is still 0 -
@@ -168,7 +206,8 @@ export class GitHelper {
       const { stdout } = await execFileAsync('git', ['tag', '--list', pattern, '--sort=-v:refname'], {
         cwd: this.cwd,
       });
-      return stdout.trim() ? stdout.trim().split(/\r?\n/) : [];
+      const tags = stdout.trim() ? stdout.trim().split(/\r?\n/) : [];
+      return this.sortByVersion(tags, pattern, t => t);
     } catch {
       return [];
     }
@@ -191,7 +230,7 @@ export class GitHelper {
         ['tag', '--list', pattern, '--sort=-v:refname', '--format=%(refname:short)%09%(objectname)%09%(*objectname)'],
         { cwd: this.cwd },
       );
-      return stdout
+      const tags = stdout
         .trim()
         .split(/\r?\n/)
         .filter(Boolean)
@@ -200,6 +239,7 @@ export class GitHelper {
           return { tag, sha: deref || objectname };
         })
         .filter(t => t.tag && t.sha);
+      return this.sortByVersion(tags, pattern, t => t.tag);
     } catch {
       return [];
     }

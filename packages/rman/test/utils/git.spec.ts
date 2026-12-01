@@ -303,6 +303,50 @@ describe('utils/GitHelper', () => {
       const git = new GitHelper({ cwd: dir });
       expect(await git.listTags('@sqb/builder@*')).toEqual(['@sqb/builder@1.2.0', '@sqb/builder@1.0.0']);
     });
+
+    /**
+     * **A release sorts above its own prereleases.** git's version sort (without
+     * `versionsort.suffix`) put `@panates-prv/peacox-icons@2.0.0-beta.32` above `@2.0.0`, so rman
+     * took the beta as the last release and planned a needless bump. Reported from
+     * panates/rx-peacox-ui on rman 2.47.2.
+     */
+    describe('a release and its prereleases', () => {
+      function tagged(tags: string[]): GitHelper {
+        const dir = tmp();
+        const run = (...args: string[]) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' });
+        run('init', '-q');
+        run('config', 'user.email', 't@t.com');
+        run('config', 'user.name', 't');
+        run('commit', '-q', '--allow-empty', '-m', 'init');
+        for (const t of tags) run('tag', t);
+        return new GitHelper({ cwd: dir });
+      }
+
+      it('puts the release first under a {name}@* pattern', async () => {
+        const git = tagged(['@s/icons@1.9.0', '@s/icons@2.0.0-beta.32', '@s/icons@2.0.0-beta.4', '@s/icons@2.0.0']);
+        expect(await git.listTags('@s/icons@*')).toEqual([
+          '@s/icons@2.0.0',
+          '@s/icons@2.0.0-beta.32',
+          '@s/icons@2.0.0-beta.4',
+          '@s/icons@1.9.0',
+        ]);
+        expect((await git.listTagCommits('@s/icons@*')).map(t => t.tag)[0]).toBe('@s/icons@2.0.0');
+      });
+
+      it('puts the release first under v*, and leaves a non-semver tag last', async () => {
+        const git = tagged(['v2.0.0-rc.1', 'v2.0.0', 'v2.0.0-beta.10', 'v1.0.0', 'vintage']);
+        expect(await git.listTags('v*')).toEqual(['v2.0.0', 'v2.0.0-rc.1', 'v2.0.0-beta.10', 'v1.0.0', 'vintage']);
+      });
+
+      it('keeps calendar release tags in clock order', async () => {
+        const git = tagged(['release-2026.11.29-930', 'release-2026.11.29-1430', 'release-2026.11.30-15']);
+        expect(await git.listTags('release-*')).toEqual([
+          'release-2026.11.30-15',
+          'release-2026.11.29-1430',
+          'release-2026.11.29-930',
+        ]);
+      });
+    });
   });
 
   describe('describeTag()', () => {

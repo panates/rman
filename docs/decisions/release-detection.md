@@ -34,6 +34,15 @@ wins:
    "changelog.tagPattern"`:
    - Pattern contains `{name}` (e.g. `{name}@*`, independent versioning) → `git tag --list`, highest
      by version. Reachability is irrelevant; the tag already belongs to that package.
+     - **"Highest" is semver's answer, not git's.** `git tag --sort=-v:refname` without
+       `versionsort.suffix` lists `pkg@2.0.0-beta.32` above `pkg@2.0.0`, so a package that had just
+       graduated from a prerelease line measured its changes from the beta and planned a needless
+       bump (panates/rx-peacox-ui, `@panates-prv/peacox-icons`, rman 2.47.2). `GitHelper.listTags`
+       and `listTagCommits` re-sort by the semver version the pattern's `*` covers (2.47.3); a tag
+       whose version is not semver follows in git's order. Not `-c versionsort.suffix=-`: the same
+       lists hold calendar release tags (`release-2026.11.29-1155`), whose `-` is the time, and that
+       setting would sort them below a bare date. semver reads the time as a numeric prerelease and
+       keeps them in clock order.
    - Pattern has no `{name}` (the default `v*`, one repo-wide tag) → `git describe`, i.e. the nearest
      tag **reachable from HEAD**. No single package owns a repo-wide tag, so ancestry is the right
      criterion.
