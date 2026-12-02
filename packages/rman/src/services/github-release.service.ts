@@ -13,6 +13,9 @@ import { ChangeHashService } from './change-hash.service.js';
  * consequences a namespace had. `repository` left the signature because the application carries it.
  */
 export class GithubReleaseService extends Service {
+  /** The longest release body GitHub accepts; `fitBody` cuts to it. */
+  protected readonly bodyLimit: number = 125_000;
+
   /** What `quoteMentions` wraps: an `@name` (optionally `/pkg` and `@version`) not preceded by a
    *  word character, a path separator or a backtick. A trailing `.` stays outside the quote. */
   protected readonly mentionPattern: RegExp =
@@ -126,7 +129,7 @@ export class GithubReleaseService extends Service {
     if (!entry) return plan;
 
     try {
-      const body = this.quoteMentions(await this.releaseNotes(entry.tag!));
+      const body = this.fitBody(this.quoteMentions(await this.releaseNotes(entry.tag!)));
       const release = await createOrUpdateRelease(entry.repository!, entry.tag!, {
         name: entry.tag!,
         body,
@@ -160,13 +163,15 @@ export class GithubReleaseService extends Service {
     const repository = this.repository;
     const git = new GitHelper({ cwd: repository.dirname });
     const root = repository.rootPackage;
-    const previous = (await git.describeTag(releaseTagGlob(root), `${releaseTag}^`)) ?? (await git.rootCommit());
-    if (!previous) return '';
+    const previousRelease = await git.describeTag(releaseTagGlob(root), `${releaseTag}^`);
+    const firstCommit = await git.rootCommit();
+    if (!previousRelease && !firstCommit) return '';
 
     const sections: string[] = [];
     for (const pkg of new Set([...repository.getPackages(), root])) {
+      const from = previousRelease ?? (await this.previousPackageTag(git, pkg, releaseTag)) ?? firstCommit;
       const entries = await repository.app.getService('changelog').getEntries({
-        from: previous,
+        from,
         fromRoot: true,
         includeSkipped: true,
         scope: pkg.name,
@@ -175,6 +180,48 @@ export class GithubReleaseService extends Service {
       for (const entry of entries) sections.push(entry.content.trim());
     }
     return sections.join('\n\n');
+  }
+
+  /**
+   * The release tag `pkg` had before the one `releaseTag` carries: the package's nearest tag
+   * reachable from `releaseTag`, then the nearest one before that, under any of the package's tag
+   * patterns. `undefined` when the package has no earlier tag.
+   */
+  /* **The boundary when the repository has no earlier release.** `releaseNotes` bounds every
+   * package by the previous *repository* release, and fell back to the first commit when there was
+   * none - every package's whole history. A repository that moves to calendar releases has
+   * no `release-*` tag yet, though each package has tags of its own: panates/rx-peacox-ui's first
+   * `release-2026.12.2-751` carried `packages/ui`'s history back to 0.1.x, 200,858 characters, and
+   * GitHub refused the body with 422 (measured on a clone at that tag). Each package's own previous
+   * tag is the boundary that release really had; the first commit stays the answer for a package
+   * that was never released.
+   *
+   * **Two steps back, not one from `releaseTag^`.** `version` tags the packages on its version
+   * commit and the repository release can sit on a later commit, so searching from `releaseTag^`
+   * found the package's *new* tag and an empty range - measured on the same clone: icons 2.0.1 had
+   * no section. Without an earlier repository release there is no telling whether a package
+   * shipped this time, so each one reports its latest release. */
+  protected async previousPackageTag(git: GitHelper, pkg: Package, releaseTag: string): Promise<string | undefined> {
+    for (const pattern of ChangeHashService.releaseTagPatterns(pkg)) {
+      const current = await git.describeTag(pattern, releaseTag);
+      if (current) return git.describeTag(pattern, `${current}^`);
+    }
+    return undefined;
+  }
+
+  /**
+   * `body` cut to `bodyLimit` characters at a line break, with a closing line pointing at the
+   * changelog files, when it is longer; unchanged otherwise.
+   */
+  /* GitHub refuses a release body over 125,000 characters with 422, and the release is then not
+   * created at all - the tags and packages are already out by that point. A shortened body with a
+   * pointer is better than no release. */
+  protected fitBody(body: string): string {
+    if (body.length <= this.bodyLimit) return body;
+    const note = `\n\n_The notes were cut to fit GitHub's ${this.bodyLimit.toLocaleString('en-US')}-character limit. Each package's CHANGELOG.md has the rest._\n`;
+    const room = this.bodyLimit - note.length;
+    const cut = body.lastIndexOf('\n', room);
+    return body.slice(0, cut > 0 ? cut : room).trimEnd() + note;
   }
 
   /**
