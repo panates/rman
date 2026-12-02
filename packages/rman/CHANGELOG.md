@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 9745c7470636b9ad5220d77884fbf2e456e33661 -->
+<!-- rman:documented-up-to 369e2e8b9b5fa139216f09d7cedb4f5d41dc560d -->
+
+## v2.47.4 (2026-12-02)
+
+### 🐛 Bug Fixes
+
+- **github-release:** bound a first repository release by each package's own tags, and cut an oversized body (61792c4)
+
+---
 
 ## v2.47.3 (2026-12-01)
 
