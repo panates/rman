@@ -261,6 +261,9 @@ describe('services/github-release', () => {
       quote(text: string): string {
         return this.quoteMentions(text);
       }
+      fit(text: string): string {
+        return this.fitBody(text);
+      }
     }
 
     const headings = (body: string) => body.split('\n').filter(l => l.startsWith('## ')).length;
@@ -291,6 +294,63 @@ describe('services/github-release', () => {
       expect(body).toContain('a bug');
       expect(headings(body)).toBeGreaterThan(0);
       expect(new Set(body.split('\n\n## ')).size).toBe(body.split('\n\n## ').length);
+    });
+
+    /**
+     * **No earlier repository release: each package from its own previous tag.** The fallback was
+     * the first commit, so a repository's first `release-*` carried every package's whole history:
+     * panates/rx-peacox-ui's came to 178,744 characters and GitHub refused it with 422. The package
+     * tags sit on the version commit, one before the release tag, so the boundary is the tag before
+     * the package's current one.
+     */
+    it('bounds each package by its own previous tag when the repository has no earlier release', async () => {
+      const dir = fixture({ rootVersion: '2026.12.1-900', rootRman: { group: false }, tagged: false });
+      const commit = (file: string, message: string) => {
+        fs.appendFileSync(path.join(dir, file), 'x');
+        git(dir, 'add', '-A');
+        git(dir, 'commit', '-q', '-m', message);
+      };
+      git(dir, 'tag', 'pkg-a@1.0.0');
+      git(dir, 'tag', 'pkg-b@1.0.0');
+      commit('packages/a/x.txt', 'fix: ancient bug in a');
+      git(dir, 'tag', 'pkg-a@1.1.0');
+      commit('packages/a/x.txt', 'fix: recent bug in a');
+      commit('packages/b/x.txt', 'fix: recent bug in b');
+      git(dir, 'tag', 'pkg-a@1.2.0');
+      git(dir, 'tag', 'pkg-b@1.2.0');
+      commit('x.txt', 'chore: sync root version');
+      git(dir, 'tag', 'release-2026.12.1-900');
+
+      const repo = await createRepository(dir);
+      const body = await new Notes(repo.app).read('release-2026.12.1-900');
+      expect(body).toContain('recent bug in a');
+      expect(body).toContain('recent bug in b');
+      expect(body).not.toContain('ancient bug in a');
+    });
+
+    describe('a body over the limit', () => {
+      class Small extends Notes {
+        protected readonly bodyLimit = 200;
+      }
+
+      it('is cut at a line break, with a pointer to the changelogs', () => {
+        const body = Array.from({ length: 40 }, (_, i) => `- change number ${i}`).join('\n');
+        const fitted = new Small(createApp()).fit(body);
+        expect(fitted.length).toBeLessThanOrEqual(200);
+        expect(fitted).toContain('- change number 0');
+        expect(fitted).not.toContain('- change number 39');
+        expect(fitted).toMatch(/CHANGELOG\.md has the rest\._\n$/);
+        expect(
+          fitted
+            .split('\n')
+            .filter(l => l.startsWith('- '))
+            .every(l => /^- change number \d+$/.test(l)),
+        ).toBe(true);
+      });
+
+      it('leaves a body within the limit alone', () => {
+        expect(new Small(createApp()).fit('- one\n- two')).toBe('- one\n- two');
+      });
     });
 
     /**

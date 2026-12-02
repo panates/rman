@@ -352,6 +352,19 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
   v1.2.3/v1.2.4, valgen v7.0.14, ts-gems v4.0.5, lightning-pool v4.15.0 (reported 2026-11-29). A
   monorepo was right, its root not being in `packages`. Fixed in 2.47.1; the five doubled bodies
   were cut to one copy by hand with `gh release edit` the same day.
+- **No earlier repository release: each package from its own previous tag** (`previousPackageTag`,
+  2.47.4). The body's boundary is the previous repository release, and with none it was the first
+  commit - every package's whole history. A repository moving to calendar releases has no `release-*`
+  tag yet while its packages have tags of their own: panates/rx-peacox-ui's first
+  `release-2026.12.2-751` came to 178,744 characters (measured with 2.47.3 on a clone at that tag)
+  and GitHub refused it with 422, after the packages and tags were already out. Now each package is
+  bounded by the tag before its current one - two steps back, because `version` tags the packages on
+  its version commit and the release tag can sit on a later one; one step back from `releaseTag^`
+  found the package's new tag and an empty range (icons 2.0.1 had no section). Same clone: 3,652
+  characters, one section per package. A package never tagged still starts at the first commit.
+- **A body over 125,000 characters is cut, not refused** (`fitBody`, `bodyLimit`): at a line break,
+  with a closing line pointing at the changelog files. GitHub answers 422 for a longer body and no
+  release is made at all; a shortened one is better.
 - **No `@name` reaches GitHub bare** (`quoteMentions`, 2.47.2). In a release body GitHub turns
   `@name` into a mention and notifies that user or org - an opra PR once notified the unrelated
   user `sqb`. The changelog heading of a scoped package is its name
