@@ -73,7 +73,7 @@ export function augmentSystemInfo(): void {
   (OrgSystemInfo as { getSystemInfo: OrgSystemInfo.GetSystemInfo }).getSystemInfo = wrapped;
 }
 
-/** `.rmanrc "packageManager"` value -> the `Binaries` key `envinfo` recognizes for it (`npm`/
+/** `.rmanrc "packageManager"` value → the `Binaries` key `envinfo` recognizes for it (`npm`/
  *  `pnpm`/`bun` are lowercase, `Yarn` isn't - envinfo's own naming, not ours). */
 const PACKAGE_MANAGER_BINARY: Record<OrgSystemInfo.PackageManager, string> = {
   npm: 'npm',

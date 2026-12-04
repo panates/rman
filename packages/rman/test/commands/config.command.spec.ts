@@ -177,10 +177,11 @@ describe('commands/config', () => {
    * A config may legitimately hold a function - a `run.<script>` step or an `if` written as
    * JavaScript - and a `plugins` entry given in its object form holds several.
    *
-   * This died rather than printed: js-yaml refuses one with `unacceptable kind of an object to
-   * dump [object Function]`, so `rman config` failed on a repository whose shared config did
-   * nothing more unusual than `extends` a plugin package. Printing the name is what makes the
-   * output answer the question being asked of it - *which* function is configured here.
+   * This died rather than printed: js-yaml refuses one with
+   * `unacceptable kind of an object to dump [object Function]`, so `rman config` failed on a
+   * repository whose shared config did nothing more unusual than `extends` a plugin package.
+   * Printing the name is what makes the output answer the question being asked of it - *which*
+   * function is configured here.
    */
   it('prints a function rather than failing to serialize it', async () => {
     const dir = tmp();

@@ -34,8 +34,8 @@ export interface CommandContext {
   /**
    * Runs one of the repository's locally installed binaries - `runBin` (see
    * `../utils/run-bin.ts`), already carrying **this run's** settings: `cwd` defaults to the
-   * repository root, and `logLevel` to the level resolved from `--log-level` and `.rmanrc
-   * logLevel`. Either can still be overridden per call.
+   * repository root, and `logLevel` to the level resolved from `--log-level` and
+   * `.rmanrc logLevel`. Either can still be overridden per call.
    *
    * Handed over here rather than left to be imported, because those settings are the whole point:
    * importing `runBin` straight from `'rman'` gets a helper that knows neither, so
@@ -159,9 +159,9 @@ declare module 'yargs' {
  * this run's `cwd` (the repository root) and log level.
  *
  * This is for **one repository-level operation with logic of its own** - branching, its own CLI
- * options, rman's services. Running a shell step across every package is what `.rmanrc
- * "run.<script>"` already does, with the scheduling, topological order, `bail` and progress panel
- * that come with it; reimplementing that loop here would only lose them.
+ * options, rman's services. Running a shell step across every package is what
+ * `.rmanrc "run.<script>"` already does, with the scheduling, topological order, `bail` and
+ * progress panel that come with it; reimplementing that loop here would only lose them.
  */
 export function defineCommand(command: CustomCommand): CustomCommand {
   return command;
@@ -276,7 +276,7 @@ export async function loadCustomCommands(
  * How to name a command's origin in a message: the file it came from, or the config key that
  * declared it.
  *
- * @param file a `LoadedCommand.file` - `''` for a command written into `.rmanrc "commands"`.
+ * @param file - a `LoadedCommand.file` - `''` for a command written into `.rmanrc "commands"`.
  */
 /* **A command loaded from a config key has no file, and saying so beats inventing one.** `file` was
  * `'"commands"'` for those - a string that is not a path, carrying its own quotes - and every

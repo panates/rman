@@ -454,8 +454,8 @@ export abstract class VersionPlanService {
    * and that range still accepts `version` - so the new version reaches it without a release of
    * its own. `undefined` means "release it as `rewrite` would": the key says `rewrite`, the range
    * no longer accepts the version (moved, or refused, by `checkKeptRanges`), or there is no range to
-   * judge - a reference that follows the dependency by itself, or an edge `.rmanrc
-   * "dependencies"` declared with no range at all.
+   * judge - a reference that follows the dependency by itself, or an edge
+   * `.rmanrc "dependencies"` declared with no range at all.
    *
    * A prerelease is accepted whatever the range says: a range written for stable releases is not
    * meant to take a beta, and the dependent keeps resolving the stable one it was built against.
@@ -481,7 +481,7 @@ export abstract class VersionPlanService {
   /**
    * The plan's last word on kept ranges: every package that keeps its ranges is checked against
    * the versions its in-repo dependencies are getting. A range that refuses one is moved to accept
-   * it where its shape allows (`^1.1.4` -> `^2.0.0`, noted in the reason) - the package is then
+   * it where its shape allows (`^1.1.4` → `^2.0.0`, noted in the reason) - the package is then
    * released as under `rewrite` - and makes the package an `'error'` naming the field, the range
    * and the version where it does not, so `version` writes nothing and the range is fixed by hand.
    * One left out of the release because its range still accepts says so in its reason, and one
@@ -566,8 +566,8 @@ export abstract class VersionPlanService {
     for (const c of commits) {
       const override = ConventionalCommitsService.parseReleaseAs(c.body);
       /**
-       * Honoured only when `scheme` actually declares it. Measured, because the obvious `if
-       * (override)` is wrong in a way that looks fine: a footer the scheme does not know would
+       * Honoured only when `scheme` actually declares it. Measured, because the obvious
+       * `if (override)` is wrong in a way that looks fine: a footer the scheme does not know would
        * *replace* what the commit itself said, so a `feat:` carrying release-please's own
        * `Release-As: 1.2.3` came out a patch instead of a minor. An unrecognized word means "no
        * override", exactly as it did when only three were ever recognized.
@@ -889,12 +889,12 @@ export namespace VersionPlanService {
     /** A package with uncommitted local changes is excluded from bumping (status `'skip'`)
      *  instead of aborting the whole plan (status `'error'`). Default false. */
     ignoreDirty?: boolean;
-    /** Makes every computed bump a prerelease (`1.2.3` -> `1.3.0-beta.0` for a `minor`, say)
-     *  tagged with this identifier, instead of a normal release - same idea as `npm version
-     *  <type> --preid <name>`. A group already sitting on a matching prerelease (same identifier)
-     *  just has its prerelease counter incremented instead of jumping to a new base version - see
-     *  `VersionScheme.next`. Has no effect when `bump` is an explicit semver version rather than a keyword
-     *  (there's no bump left to "pre-fix" at that point). */
+    /** Makes every computed bump a prerelease (`1.2.3` → `1.3.0-beta.0` for a `minor`, say)
+     *  tagged with this identifier, instead of a normal release - same idea as
+     *  `npm version <type> --preid <name>`. A group already sitting on a matching prerelease (same
+     *  identifier) just has its prerelease counter incremented instead of jumping to a new base
+     *  version - see `VersionScheme.next`. Has no effect when `bump` is an explicit semver version
+     *  rather than a keyword (there's no bump left to "pre-fix" at that point). */
     preid?: string;
     /** Clock behind a monorepo root's calendar release version - injectable so tests are
      *  deterministic. Default `() => new Date()`. */

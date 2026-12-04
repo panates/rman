@@ -8,16 +8,16 @@ import type { GitHelper } from './git.js';
  * identifiers, so a padded month or time makes the version invalid, and a monorepo root's
  * `package.json` has to hold a valid one. Unpadded still orders correctly: the date parts compare
  * numerically as major/minor/patch, and the time compares numerically as a prerelease identifier
- * (`930` < `1430`).
+ * (`930` before `1430`).
  */
 export const CALENDAR_VERSION_PATTERN = /^\d{4}\.\d{1,2}\.\d{1,2}-\d+$/;
 
 /** `.rmanrc version.releaseTagPattern` (root-level) - the tag naming the repository's own release,
  *  as opposed to the per-package/group tags `changelog.tagPattern` names. Deliberately a **separate**
- *  pattern with a non-`v` default: `findLatestTag` resolves a repo-wide package pattern with `git
- *  describe --match`, so a release tag that also matched `v*` would be picked up as some package's
- *  own last release - corrupting both its changelog boundary and the version its entry is headed
- *  with. */
+ *  pattern with a non-`v` default: `findLatestTag` resolves a repo-wide package pattern with
+ *  `git describe --match`, so a release tag that also matched `v*` would be picked up as some
+ *  package's own last release - corrupting both its changelog boundary and the version its entry is
+ *  headed with. */
 export function releaseTagPattern(root: Package): string {
   const cfg = root.config?.version?.releaseTagPattern;
   return typeof cfg === 'string' && cfg ? cfg : DEFAULT_RELEASE_TAG_PATTERN;
@@ -28,7 +28,7 @@ export function isCalendarVersion(version: string): boolean {
 }
 
 /** `date` as a calendar release version - see `CALENDAR_VERSION_PATTERN` for why nothing is padded.
- *  The time becomes a single number (`14:30` -> `1430`, `09:30` -> `930`), which is both unpadded
+ *  The time becomes a single number (`14:30` → `1430`, `09:30` → `930`), which is both unpadded
  *  by construction and ordered the way the clock is. */
 export function formatCalendarVersion(date: Date): string {
   const time = date.getHours() * 100 + date.getMinutes();
@@ -43,7 +43,7 @@ export function formatCalendarVersion(date: Date): string {
  *
  * `groupCount > 1` makes the first call: with several version lines there is no meaningful shared
  * number, so any semver-looking identity would claim something untrue. The other two make it
- * **sticky** - going back would *lower* the root version (`2026.9.15-1430` -> `1.4.0` compares as a
+ * **sticky** - going back would *lower* the root version (`2026.9.15-1430` → `1.4.0` compares as a
  * decrease), so once a calendar release exists the repo stays on calendar even if its groups later
  * collapse back to one. The last-release-tag check is the authoritative one (tags record what was
  * actually released); the root's own current version covers the case where tags aren't available

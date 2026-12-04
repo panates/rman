@@ -311,11 +311,12 @@ export class RunService extends Service {
           } catch (e) {
             /**
              * **Normalized to an `Error`, because a *falsy* throw was indistinguishable from no
-             * failure at all.** This was `let stepError: any` with `if (stepError) throw
-             * stepError` below, so a step doing `throw undefined` - legal JavaScript, and what a
-             * rejected promise carrying nothing gives you - left `stepError` falsy: the step
-             * line printed **success**, nothing was rethrown, and the run exited 0. A step that
-             * fails while reporting success is the one outcome this slot exists to rule out.
+             * failure at all.** This was `let stepError: any` with
+             * `if (stepError) throw stepError` below, so a step doing `throw undefined` - legal
+             * JavaScript, and what a rejected promise carrying nothing gives you - left `stepError`
+             * falsy: the step line printed **success**, nothing was rethrown, and the run exited 0.
+             * A step that fails while reporting success is the one outcome this slot exists to rule
+             * out.
              */
             stepError = e instanceof Error ? e : new Error(messageOf(e));
           }
@@ -496,8 +497,8 @@ export class RunService extends Service {
    * Runs `fn` once per package, under the same scheduler `run` uses - concurrency, `--bail`,
    * dependency order, the progress panel, and `console` routed to the right row.
    *
-   * **This is what a command reaches for instead of a `for` loop.** `check` was that loop: `await
-   * runBin(...)` per package, which ignores `--parallel` outright, draws no panel, and had
+   * **This is what a command reaches for instead of a `for` loop.** `check` was that loop:
+   * `await runBin(...)` per package, which ignores `--parallel` outright, draws no panel, and had
    * re-implemented `--bail`, the package filters, the two-endings rule and a summary line - about
    * sixty lines of this service, already drifted (its own tally counted packages a bail had skipped
    * as successes, a bug fixed here separately). Measured on `panates/opra`: nineteen packages at
@@ -742,8 +743,10 @@ export namespace RunService {
    *
    * A bare string is shorthand for `exec`, which is by far the common case - a script that is just
    * a command, with nothing to configure about how it runs:
-   *   run:
-   *     test: mocha          # same as   test: { exec: mocha }
+   * ```yaml
+   * run:
+   *   test: mocha          # same as   test: { exec: mocha }
+   * ```
    */
   /**
    * One step of a script - a shell command, or a function ([`RunStepFn`](../core/run-step.ts)).
@@ -1079,13 +1082,15 @@ export namespace RunService {
    * instead of a full expression language (less to get wrong, still covers what's asked for) -
    * atoms combined with `and`/`or` (`and` binds tighter, same as most languages) and `(...)`:
    *
-   *   run:
-   *     build:
-   *       if: changed                                    # touched but not pushed
-   *     test:
-   *       if: changed = a1b2c3d                           # changed since a specific commit
-   *       if: changed = {CHANGE_HASH}                     # {NAME} -> process.env.NAME first
-   *       if: (changed or dirty) and not committed
+   * ```yaml
+   * run:
+   *   build:
+   *     if: changed                                    # touched but not pushed
+   *   test:
+   *     if: changed = a1b2c3d                           # changed since a specific commit
+   *     if: changed = {CHANGE_HASH}                     # {NAME} -> process.env.NAME first
+   *     if: (changed or dirty) and not committed
+   * ```
    */
   export type IfNode =
     | { kind: 'atom'; name: string; value?: string }
@@ -1342,15 +1347,16 @@ async function passesIf(
  *
  * Precedence per slot, first match winning:
  *
- * 1. `run.<script>.override: true` -> the config, always. The escape hatch for "ignore what the
+ * 1. `run.<script>.override: true` → the config, always. The escape hatch for "ignore what the
  *    package says it does".
  * 2. for `exec`, a **contributed** source - `package.json#scripts` via `rman-node` - wins over a
  *    config the package inherited, because the two are one answer to one question and the more
  *    specific statement wins. An `exec` written in **the package's own config file** wins over the
  *    contributed one instead, with a warning - see `ownsConfiguredExec`.
  * 3. for `before`/`after`, the two **compose**: they are hooks at a point rather than answers, so
- *    the config's bracket the package's own (`config.before -> prebuild -> build -> postbuild ->
- *    config.after`). See `slotValues` for the measurement behind that.
+ *    the config's bracket the package's own (
+ *    `config.before -> prebuild -> build -> postbuild -> config.after`). See `slotValues` for the
+ *    measurement behind that.
  * 4. the config's own `before`/`exec`/`after` alone, letting a package run a script it never
  *    declared.
  * 5. nothing - and an empty result is what tells `runScript` this package defines no such script.
@@ -1556,7 +1562,7 @@ async function evaluateIfAtom(
   }
 }
 
-/** Resolution order: explicit CLI flag > the package's resolved `.rmanrc` > `fallback`. */
+/** Resolution order: the explicit CLI flag, then the package's resolved `.rmanrc`, then `fallback`. */
 export function resolveBool(
   cliValue: boolean | undefined,
   pkg: Package,

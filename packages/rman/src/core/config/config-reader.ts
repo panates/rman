@@ -38,10 +38,6 @@ const VARS_KEY = 'vars';
 const CONFIG_SHAPED = ['extends', PLUGINS_KEY, PLATFORMS_KEY, 'commands', 'publishTargets'] as const;
 
 export class ConfigReader {
-  /**
-   *
-   * @protected
-   */
   protected readonly configFiles: readonly string[] = [
     '.rmanrc',
     '.rmanrc.yml',
@@ -138,10 +134,6 @@ export class ConfigReader {
     return { config, plugins: context.plugins, platforms: context.platforms };
   }
 
-  /**
-   *
-   * @protected
-   */
   protected async _resolve(context: ConfigReader.Context, options?: ConfigReader.Options): Promise<RmanConfig> {
     const source = this._findConfigSource(context.dirname);
     const raw = source ? await this._readConfigFile(source) : {};
@@ -350,8 +342,8 @@ export class ConfigReader {
   /**
    * One walk, refusing a selector key under a *setting* and checking each legal one's contents.
    *
-   * @param at the key path to `node`.
-   * @param enclosing the selector keys `node` sits inside, outermost first.
+   * @param at - the key path to `node`.
+   * @param enclosing - the selector keys `node` sits inside, outermost first.
    */
   /* **A selector key is legal at the top level of a config and directly inside another selector
    * key, and nowhere else** - which is the whole of the placement rule, and `at.length >
@@ -456,8 +448,8 @@ export class ConfigReader {
   /**
    * Refuses a nested pair that could never match a package together.
    *
-   * @param outer the enclosing selector key.
-   * @param inner the key written inside it.
+   * @param outer - the enclosing selector key.
+   * @param inner - the key written inside it.
    */
   /* **Nesting is an AND, so a pair naming disjoint sets is a block that runs for nobody** - which is
    * the silence worth refusing. Two pairs are decidable and both are:
@@ -670,7 +662,7 @@ export class ConfigReader {
   /**
    * Refuses a plugin that did not come through `definePlatform`/`definePlugin`.
    *
-   * @param from where the entry came from, for the message - the config key for one written into
+   * @param from - where the entry came from, for the message - the config key for one written into
    *   the config, and the file for one a glob loaded.
    */
   /* No structural check could replace this: an rman **1.x plugin was `{ name, init }`**, and under
@@ -733,7 +725,7 @@ export class ConfigReader {
   /**
    * Refuses whatever a glob matched when it is not the kind the key takes, naming what it *is*.
    *
-   * @param want which key is being loaded, so the message can point at the other one.
+   * @param want - which key is being loaded, so the message can point at the other one.
    */
   /* **Two of the three answers are facts now, and that is what the declaration kind bought.** The
    * mark used to be a bare `true`, so the only question that could be asked was "declared at all?"
@@ -851,10 +843,6 @@ export class ConfigReader {
     return out;
   }
 
-  /**
-   *
-   * @protected
-   */
   protected _resolveExtendTarget(target: string, from: string, label: string): string {
     const dir = path.dirname(path.resolve(from));
     if (target.startsWith(PRESET_PREFIX)) return this._resolvePreset(target.slice(PRESET_PREFIX.length), label);

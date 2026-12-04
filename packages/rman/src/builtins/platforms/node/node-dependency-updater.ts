@@ -375,8 +375,8 @@ export class NodeDependencyUpdater implements DependencyUpdater {
   }
 
   /**
-   * The upgrades an `ERESOLVE` names at the version they move to - the one under `Could not resolve
-   * dependency:` when it is one of them, else every one the output mentions.
+   * The upgrades an `ERESOLVE` names at the version they move to - the one under
+   * `Could not resolve dependency:` when it is one of them, else every one the output mentions.
    */
   /* **The version is what makes the name evidence.** `@hookform/resolvers@6.0.0` appears in the
    * output only because this run moved it there; the name alone also appears on every line about the
@@ -696,11 +696,20 @@ export class NodeDependencyUpdater implements DependencyUpdater {
   }
 
   /** Whether the registry offers `release` as a move at all: newer than what is declared, not
-   *  deprecated, not above the `latest` tag, and not a prerelease unless the range is on one. */
+   *  deprecated unless what is declared is deprecated too, not above the `latest` tag, and not a
+   *  prerelease unless the range is on one. */
+  /* **A deprecated release is refused only when it is a step down.** npm deprecates a whole package
+   * by marking every release, so once a package is retired there is nothing undeprecated to move
+   * to, and refusing every release kept the dependency where it was for good. Measured on
+   * `panates/opra`: `@angular/platform-browser-dynamic` is deprecated from 21.x on, so it stayed at
+   * 22.3.0 while its five siblings were offered 22.3.2 - and since Angular pins its peers exactly,
+   * pnpm then refused all five, and `deps -u` upgraded nothing. When the declared version is
+   * deprecated as well, a newer deprecated release is no worse than staying. */
   protected offerable(d: NodeDependencyUpdater.Decision, release: NpmRelease): boolean {
     const v = semver.parse(release.version);
     const floor = semver.parse(d.floor!)!;
-    if (!v || release.deprecated || !semver.gt(v, floor)) return false;
+    if (!v || !semver.gt(v, floor)) return false;
+    if (release.deprecated && !d.releases?.get(floor.version)?.deprecated) return false;
     if (d.latestTag && semver.valid(d.latestTag) && semver.gt(v, d.latestTag)) return false;
     return !v.prerelease.length || floor.prerelease.length > 0;
   }

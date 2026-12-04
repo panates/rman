@@ -153,8 +153,9 @@ const carelessTarget: PublishTarget = {
  * It was `rman-node`'s until publish targets became contributions, which had the ownership
  * backwards: the plan/confirm/apply shape, the dependency order, `--dry-run` and the JSON a CI gate
  * reads are all facts about a repository, while "is this version on the registry, and how do I push
- * it" is the only part an ecosystem owns. The measured consequence was that `publish --target
- * docker` - implemented in the core all along - could only be reached by installing a Node plugin.
+ * it" is the only part an ecosystem owns. The measured consequence was that
+ * `publish --target docker` - implemented in the core all along - could only be reached by
+ * installing a Node plugin.
  *
  * So these specs never load `rman-node`. The npm half is exercised where it lives, in that
  * package's own tests.

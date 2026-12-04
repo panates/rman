@@ -52,13 +52,13 @@ export namespace ChangeHashService {
    * shared by every package (`v*`).
    *
    * **Undeclared, the default is derived from how many version lines the repository has**, not
-   * fixed at `v*`. A repo-wide pattern has no `{name}`, so `findLatestTag` resolves it with `git
-   * describe --match` - the nearest tag HEAD descends from, whichever package it belongs to. That
-   * is exactly right while every package shares one line and **silently wrong** the moment they do
-   * not: measured on a two-line repository, releasing `pkg-a` put `v1.1.0` on HEAD, and `pkg-b` -
-   * which had a committed, unreleased `fix:` of its own sitting behind that tag - reported
-   * `no-change` and shipped nothing. Under `{name}@*` the same repository answers `bump 1.0.0 ->
-   * 1.0.1, changed since pkg-b@1.0.0`.
+   * fixed at `v*`. A repo-wide pattern has no `{name}`, so `findLatestTag` resolves it with
+   * `git describe --match` - the nearest tag HEAD descends from, whichever package it belongs to.
+   * That is exactly right while every package shares one line and **silently wrong** the moment
+   * they do not: measured on a two-line repository, releasing `pkg-a` put `v1.1.0` on HEAD, and
+   * `pkg-b` - which had a committed, unreleased `fix:` of its own sitting behind that tag -
+   * reported `no-change` and shipped nothing. Under `{name}@*` the same repository answers
+   * `bump 1.0.0 -> 1.0.1, changed since pkg-b@1.0.0`.
    *
    * So the choice is not a preference and should never have been one to remember: a repo-wide tag
    * can only name a release that the whole repository shares. rman already decides the root's
@@ -125,9 +125,9 @@ export namespace ChangeHashService {
     return git.describeTag(SHARED_TAG_PATTERN);
   }
 
-  /** The forward direction of `findLatestTag`: expands `pkg`'s (cascaded) `.rmanrc
-   *  changelog.tagPattern` into the concrete tag name `version` belongs under - `{name}` becomes the
-   *  package's own name, `*` becomes `version`. Shared by `version` (creating the tag),
+  /** The forward direction of `findLatestTag`: expands `pkg`'s (cascaded)
+   *  `.rmanrc changelog.tagPattern` into the concrete tag name `version` belongs under - `{name}`
+   *  becomes the package's own name, `*` becomes `version`. Shared by `version` (creating the tag),
    *  `github-release` (finding the release that tag belongs to), and `detect`'s own registry
    *  fallback (mapping a published version back onto a tag), so all three name tags identically. */
   export function expandTag(pkg: Package, version: string): string {
@@ -144,7 +144,7 @@ export namespace ChangeHashService {
   }
 
   /** Strips the pattern's literal prefix (everything before its first `*`) from `tag` to get just
-   *  the version part - e.g. tag `@sqb/builder@1.2.3` against pattern `@sqb/builder@*` -> `1.2.3`.
+   *  the version part - e.g. tag `@sqb/builder@1.2.3` against pattern `@sqb/builder@*` → `1.2.3`.
    *  A pattern with no `*` is returned as its own "version" verbatim (an exact tag, nothing to
    *  strip). */
   export function extractVersion(tag: string, expandedPattern: string): string {

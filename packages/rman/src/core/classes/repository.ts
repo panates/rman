@@ -236,7 +236,7 @@ export class Repository extends Package {
 
   /**
    * Resolves the effective rman config for the repository root and every package, cascading
-   * root -> intermediate directories -> package directory, so a `.rmanrc` placed anywhere along
+   * root → intermediate directories → package directory, so a `.rmanrc` placed anywhere along
    * that path overrides the levels above it.
    *
    * Each package is resolved *by name* as well as by directory, since that is what a `"[selector]"`

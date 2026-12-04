@@ -259,6 +259,24 @@ describe('plugins/node/NodeDependencyUpdater', () => {
       expect(entry(entries, 'a')).toMatchObject({ status: 'update', target: '^1.2.0' });
     });
 
+    /** npm deprecates a retired package by marking every release - measured on `panates/opra`,
+     *  `@angular/platform-browser-dynamic` from 21.x on. Refusing them all kept it in place, and
+     *  its exact peers then held back every sibling. From a deprecated version, a newer one is no
+     *  worse. */
+    it('moves within a deprecated line when the declared version is deprecated too', async () => {
+      const dir = single({ dependencies: { retired: '^1.0.0', healthy: '^1.0.0' } });
+      const gone = 'use something else';
+      const updater = new FakeRegistryUpdater({
+        retired: {
+          releases: releases({ version: '1.0.0', deprecated: gone }, { version: '1.0.2', deprecated: gone }),
+        },
+        healthy: { releases: releases('1.0.0', { version: '1.0.2', deprecated: 'broken' }) },
+      });
+      const { entries } = await plan(dir, updater);
+      expect(entry(entries, 'retired')).toMatchObject({ status: 'update', target: '^1.0.2' });
+      expect(entry(entries, 'healthy')).toMatchObject({ status: 'up-to-date' });
+    });
+
     it('stays inside the major under target "minor", and inside the minor under "patch"', async () => {
       const dir = single({ dependencies: { a: '^1.2.0', b: '^1.2.0' } }, { '[*]': { deps: { target: 'patch' } } });
       const updater = new FakeRegistryUpdater({

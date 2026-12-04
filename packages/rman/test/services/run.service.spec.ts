@@ -1668,10 +1668,10 @@ describe('RunService.createStepContext() reports what a step spawns', () => {
  * step used to save "the original" and restore it, so with two running at once the second restored
  * the *first one's patch* and the real console never came back:
  *
- *     A patches  -> A's "original" is the real console
- *     B patches  -> B's "original" is A's patch
- *     A restores -> real console
- *     B restores -> A's patch, for the rest of the process
+ *     A patches  → A's "original" is the real console
+ *     B patches  → B's "original" is A's patch
+ *     A restores → real console
+ *     B restores → A's patch, for the rest of the process
  *
  * Measured on a twenty-package build with sixteen running at once: afterwards `printSummary`'s own
  * `console.log` calls went into a finished package's log array, so the run printed **no recap and

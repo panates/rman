@@ -50,7 +50,7 @@ export namespace RmanNodeConfig {
      * Per package like every other key here, so a repository can stage the one package that matters
      * and publish the rest directly.
      *
-     * Requires npm >= 11.15.0 and Node >= 22.14.0 on whatever runs the publish. rman does not check
+     * Requires npm 11.15.0 or later and Node 22.14.0 or later on whatever runs the publish. rman does not check
      * either: the version that matters is the runner's, not the one resolving the config, and npm's
      * own "Unknown command: stage" is a better message than a guess made somewhere else.
      */

@@ -36,7 +36,7 @@ describe('commands/info - the package-manager augmentation reaching a core comma
   });
 
   /**
-   * @param rmanrc written as an `.rmanrc`, not as `package.json`'s own `"rman"` key - a directory
+   * @param rmanrc - written as an `.rmanrc`, not as `package.json`'s own `"rman"` key - a directory
    *   may declare **one** config, and this fixture's `runCli` writes an `.rmanrc` of its own to
    *   declare the preset. Both is refused by the reader, which is the rule working rather than
    *   getting in the way: `declarePlugin` merges into whatever is already there.

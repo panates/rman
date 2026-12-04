@@ -283,9 +283,10 @@ function anchorContributions(value: unknown, origin: string | undefined): unknow
  * Such an entry is left unanchored, because it is not a relative path and turning it into one
  * destroys the only evidence of what the author meant. A package name is never valid in these keys
  * (a package's config arrives through `extends`), so the whole value of keeping it intact is the
- * error message: anchored, `plugins: ['rman-node']` failed with `glob ".../rman-node" matched no
- * file`, which sends the reader to check their paths. `loadPlugins` can now say what they actually
- * wrote and what to write instead - which two doc pages already promised it did.
+ * error message: anchored, `plugins: ['rman-node']` failed with
+ * `glob ".../rman-node" matched no file`, which sends the reader to check their paths.
+ * `loadPlugins` can now say what they actually wrote and what to write instead - which two doc
+ * pages already promised it did.
  *
  * Shape, not a resolver call: decidable without touching the disk, and a wrong guess only chooses
  * which of two error messages a failing entry gets. An extension is excluded so a bare `plugin.js`

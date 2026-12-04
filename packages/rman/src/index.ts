@@ -20,8 +20,8 @@
  * and the rest existed for rman itself and for nobody else.
  *
  * **Measured on a real consumer**, `@panates/rman-node`, a config package annotated with these
- * types: `Object literal may only specify known properties, and 'clean' does not exist in type
- * 'RmanConfig'`, plus `Property 'npm' does not exist` - ten errors across its config and its own
+ * types:
+ * `Object literal may only specify known properties, and 'clean' does not exist in type 'RmanConfig'`, plus `Property 'npm' does not exist` - ten errors across its config and its own
  * suite. It is the identical failure the core's command keys caused when they stopped being
  * hand-written centrally, and it reappeared the moment the plugin moved *inside* rman: until then
  * a consumer imported `rman-node` and got the augmentation with the package.

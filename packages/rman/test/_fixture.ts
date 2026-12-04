@@ -149,7 +149,7 @@ export const testWorkspace: Workspace.Provider = (dir: string): string[] | undef
  * manifest's `scripts`, mapped onto rman's three slots.
  *
  * The core has no step source either - `package.json#scripts` is `rman-node`'s. But
- * `getScriptSteps`' precedence (`override` -> contributed -> config, slot by slot) *is* core logic,
+ * `getScriptSteps`' precedence (`override` → contributed → config, slot by slot) *is* core logic,
  * and testing it needs *a* contribution. Deliberately simpler than the real one: no `&&` splitting,
  * no `parseNpmScript`. That npm's own lifecycle maps onto these slots correctly is
  * `rman-node`'s to prove, not this file's.

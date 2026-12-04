@@ -32,10 +32,10 @@ export namespace ConventionalCommitsService {
    * Covers the bare-version form other tools use (`VERSION_BUMP_PATTERN`) plus every message shape
    * `version` itself writes: its commit message (`commitMessageTemplate`, or the built-in
    * `"chore(release): v{version}"` when a repo doesn't override it), the multi-version form that
-   * template falls back to when one commit spans several versions (`chore(release): a@1.2.0,
-   * b@1.3.0`), and the monorepo root's own version-sync commit. Without this, rman's own release
-   * commits show up in the changelogs it generates - visible whenever the boundary reaches back past
-   * a previous release (see `ChangeHashService.detect`'s `catchUpFile`).
+   * template falls back to when one commit spans several versions (
+   * `chore(release): a@1.2.0, b@1.3.0`), and the monorepo root's own version-sync commit. Without
+   * this, rman's own release commits show up in the changelogs it generates - visible whenever the
+   * boundary reaches back past a previous release (see `ChangeHashService.detect`'s `catchUpFile`).
    */
   export function isReleaseCommit(subject: string, commitMessageTemplate?: string): boolean {
     if (VERSION_BUMP_PATTERN.test(subject)) return true;

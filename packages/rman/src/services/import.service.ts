@@ -16,13 +16,13 @@ export class ImportService extends Service {
    * the files over and making one "import" commit, `git blame`/`git log --follow` keep working on
    * the imported files afterward.
    *
-   * How: every commit reachable from `sourcePath`'s HEAD is turned into a patch (`git format-patch
-   * --root`, oldest first), each patch's file paths are rewritten to be prefixed with the new
-   * subdirectory, then replayed onto this repository via `git am` (preserving authorship). A
-   * source repo with merge commits or binary-file renames can still trip up a patch here or there -
-   * same caveat `lerna import` has, since both use this same replay approach rather than a real
-   * merge (which real `git subtree` would give, at the cost of far less predictable behavior
-   * across git versions - the reason this - and lerna - avoid it).
+   * How: every commit reachable from `sourcePath`'s HEAD is turned into a patch (
+   * `git format-patch --root`, oldest first), each patch's file paths are rewritten to be prefixed
+   * with the new subdirectory, then replayed onto this repository via `git am` (preserving
+   * authorship). A source repo with merge commits or binary-file renames can still trip up a patch
+   * here or there - same caveat `lerna import` has, since both use this same replay approach rather
+   * than a real merge (which real `git subtree` would give, at the cost of far less predictable
+   * behavior across git versions - the reason this - and lerna - avoid it).
    */
   async importRepo(sourcePath: string, options: ImportService.Options = {}): Promise<ImportService.Result> {
     const repository = this.repository;

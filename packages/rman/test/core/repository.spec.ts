@@ -334,7 +334,7 @@ describe('core/Repository', () => {
      * repository-relative directory - a name identifies a package only where the ecosystem
      * guarantees uniqueness, while a directory is unique by construction.
      *
-     * It used to also accept a `Record<string, string>`, documented as a "name -> range map". The
+     * It used to also accept a `Record<string, string>`, documented as a "name → range map". The
      * ranges went nowhere: the reader took `Object.keys` and dropped the values, and there was
      * nowhere for them to go - the cascade works from groups and severities, and a sibling's range
      * is rewritten in the *manifest*.
@@ -784,9 +784,9 @@ describe('core/Repository', () => {
      *
      * What it cost, measured on `panates/postgrejs`: `@panates/rman-preset` puts its whole package
      * block under `"[platform:node]" > "[*]"`, so `run.build`, `publish.npm.directory` and
-     * `version.stamp` reached that repository not at all - `rman build` answered `No package defines
-     * a "build" script.` and `rman config` simply lacked the keys, with nothing reporting that a
-     * block had matched nobody.
+     * `version.stamp` reached that repository not at all - `rman build` answered
+     * `No package defines a "build" script.` and `rman config` simply lacked the keys, with nothing
+     * reporting that a block had matched nobody.
      *
      * The control for it is two `it`s above ("keeps the root out of a `"[*]"` block even when it is
      * the only selector"), which is the same assertion in a monorepo and must stay red-if-reverted

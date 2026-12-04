@@ -190,8 +190,8 @@ export class NodeManifestProvider implements ManifestProvider {
   }
 
   /**
-   * `range` moved to accept a `version` it does not: `^1.1.4` -> `^2.0.0`, `~1.1.4` -> `~2.0.0`, a
-   * pinned `1.1.4` -> `2.0.0`, and `>=1.1.0 <2` -> `>=2.0.0 <3` - a window spanning one major moves
+   * `range` moved to accept a `version` it does not: `^1.1.4` → `^2.0.0`, `~1.1.4` → `~2.0.0`, a
+   * pinned `1.1.4` → `2.0.0`, and `>=1.1.0 <2` → `>=2.0.0 <3` - a window spanning one major moves
    * to the next. `undefined` for any other shape: `||`, a hyphen range, an upper bound that is not
    * the next major.
    */

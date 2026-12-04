@@ -46,9 +46,9 @@ export default nodePreset;
  * their own; anything this factory `new`s does not, and both of these have been that at some point.
  *
  * - **The target announced itself loudly.** Two of them reached `publish`, which refuses two
- *   targets declaring one option name, and it died with `Publish targets "npm" and "npm" both
- *   declare an option named "packageManager"` - the guard working exactly as intended, on a
- *   collision with itself.
+ *   targets declaring one option name, and it died with
+ *   `Publish targets "npm" and "npm" both declare an option named "packageManager"` - the guard
+ *   working exactly as intended, on a collision with itself.
  * - **The platform does not, and that is the one to watch.** `_addPlatform` dedups by *name*, so a
  *   second `node` platform never reaches `context.platforms` and nothing resolves differently. What
  *   it does is put the same technology in `config.platforms` twice - visible only in `rman config`
