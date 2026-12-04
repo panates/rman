@@ -400,7 +400,7 @@ export interface RmanConfigKeys {
    * rather than names.
    *
    * **A list, and only a list.** It used to accept a `Record<string, string>` too, documented as "an
-   * explicit name -> range map" - and the ranges went nowhere: the one reader took `Object.keys` and
+   * explicit name → range map" - and the ranges went nowhere: the one reader took `Object.keys` and
    * dropped the values. Nor could they ever mean anything here, since the cascade works from groups
    * and severities, and `Plugin.updateDependencyVersions` rewrites ranges in the
    * *manifest* - a range declared only in `.rmanrc` has no file to be written to. What this key
@@ -422,7 +422,10 @@ export interface RmanConfigKeys {
    * Each entry is a package **name, or a repository-relative directory**, as in `dependencies`. An
    * entry naming no package is an error.
    *
-   * @example { "carries": ["@acme/web-ui"] }
+   * @example
+   * ```json
+   * { "carries": ["@acme/web-ui"] }
+   * ```
    */
   /* **Declared, because nothing else says it.** A run-time dependency is found from the manifest
    * (`bundledPackages`); a build context is not a dependency, and reported on `syncbridge-io/
@@ -607,7 +610,7 @@ export namespace RmanConfig {
     config?: Record<string, CommandOption>;
     /**
      * Where `config` lands in a `.rmanrc`. Defaults to the first word of `command`, and a dotted
-     * path nests (`'run.build'` -> `{ run: { build: ... } }`).
+     * path nests (`'run.build'` → `{ run: { build: ... } }`).
      *
      * **Needed exactly once across the nine commands today**, which is why it is optional rather
      * than required: `github-release` writes `githubRelease`, since a config key is camelCase and a
@@ -692,8 +695,8 @@ export namespace RmanConfig {
      * yargs' `{ [argName: string]: unknown }`. An index signature does not make a property present,
      * so any required key put the declaration out of assignment - which is what forced `ArgsOf` to
      * mark **everything** optional, required positionals included. Measured when it stopped:
-     * `Property 'script' is missing in type '{ [argName: string]: unknown; ... }' but required in
-     * type '{ script: string; }'`, on `run` and `import` alone.
+     * `Property 'script' is missing in type '{ [argName: string]: unknown; ... }' but required in type '{ script: string; }'`
+     * , on `run` and `import` alone.
      *
      * `never` is the spelling for "any parameter type is acceptable" - it constrains the *shape*
      * (one argument, returning nothing a caller reads) and leaves the type to the annotation. It is
@@ -754,12 +757,12 @@ export namespace RmanConfig {
    *
    * **A `<required>` positional is required here too, and that is the one thing argv genuinely
    * guarantees.** yargs refuses the call before the handler runs - measured on both commands that
-   * declare one: `rman run` and `rman import` each exit 1 with `Not enough non-option arguments:
-   * got 0, need at least 1`. Typed optional, the two handlers had to say so themselves
-   * (`args.script as string`, `args.path!`), and an `as` in a handler is exactly what declaring
-   * commands exists to remove - it is also how a renamed positional would survive silently. The
-   * rule is purely syntactic (`<x>` vs `[x]`), so it needs nothing but the command string, which
-   * is already the only place that says whether a positional is variadic.
+   * declare one: `rman run` and `rman import` each exit 1 with
+   * `Not enough non-option arguments: got 0, need at least 1`. Typed optional, the two handlers had
+   * to say so themselves (`args.script as string`, `args.path!`), and an `as` in a handler is
+   * exactly what declaring commands exists to remove - it is also how a renamed positional would
+   * survive silently. The rule is purely syntactic (`<x>` vs `[x]`), so it needs nothing but the
+   * command string, which is already the only place that says whether a positional is variadic.
    *
    * **What had made everything optional was not a judgement about argv - it was `handler`'s own
    * parameter type**, which is where that story is written down. Worth knowing before adding a
@@ -847,8 +850,8 @@ export namespace RmanConfig {
    *
    * **One key, one declaration - which is what makes `Extra` necessary rather than convenient.**
    * Interface merging is not a deep merge, so a key that arrives from two places is
-   * `Interface 'RmanConfig' cannot simultaneously extend types ... Named property 'publish' of
-   * types ... are not identical` (measured). A command therefore contributes its key *whole*: the
+   * `Interface 'RmanConfig' cannot simultaneously extend types ... Named property 'publish' of types ... are not identical`
+   * (measured). A command therefore contributes its key *whole*: the
    * derived half intersected with the hand-written one, never one half here and the other in some
    * central interface.
    *
@@ -1009,9 +1012,9 @@ export namespace RmanConfig {
  * check beside it, so a misspelled key now errors on its own line and names itself.
  *
  * **A command's `command` string needs `as const`** for the config key to be derivable from it
- * (`'version [bump]' as const` -> `'version'`). `type: 'string'` survives inference on its own,
+ * (`'version [bump]' as const` → `'version'`). `type: 'string'` survives inference on its own,
  * since `yargs.Options['type']` is a union of literals and a union suppresses widening; `command`
- * is a plain `string`, so it widens without the assertion. Spelling it `` `${string}` `` does not
+ * is a plain `string`, so it widens without the assertion. Spelling it as the template literal type of `string` does not
  * help - measured; that trick only applies where the constraint sits on the generic parameter.
  */
 export function registerCommand<M extends RmanConfig.CommandMetadata>(
@@ -1059,7 +1062,7 @@ export function declareCommand<M extends RmanConfig.CommandMetadata>(
 type ConfigOnly<C> = { [K in keyof C as C[K] extends { target: 'config' | 'both' } ? K : never]: C[K] };
 
 /**
- * A dotted path into nested objects: `'run.build'` + shape -> `{ run?: { build?: shape } }`.
+ * A dotted path into nested objects: `'run.build'` + shape → `{ run?: { build?: shape } }`.
  *
  * **Optional at every level**, and that is not a detail: a required key would make the whole
  * contribution mandatory, so `defineConfig({})` stopped compiling with
@@ -1076,9 +1079,9 @@ type Excess<T, Shape> = Exclude<keyof T, keyof Shape>;
  * fails on the offending key and says which one it is.
  *
  * The failure payload is an **object** rather than a tuple or a string literal. Intersecting a
- * property's real type with an object leaves a real object type, so the error reads `Property
- * '__unknownKey' is missing`; with a string or a tuple the intersection collapses to `never` and the
- * message stops naming anything.
+ * property's real type with an object leaves a real object type, so the error reads
+ * `Property '__unknownKey' is missing`; with a string or a tuple the intersection collapses to
+ * `never` and the message stops naming anything.
  */
 type Exact<T, Shape> = [Excess<T, Shape>] extends [never] ? T : { [K in Excess<T, Shape>]: { __unknownKey: K } };
 
@@ -1125,13 +1128,15 @@ type PositionalValue<Cmd extends string, N extends string> = Cmd extends `${stri
  * unchanged; this exists purely so TypeScript can infer/check against `RmanConfig`, not for any
  * runtime behavior:
  *
- *   // .rmanrc.mjs
- *   import { defineConfig } from 'rman';
- *   export default defineConfig({ packageManager: 'pnpm' });
+ * ```js
+ * // .rmanrc.mjs
+ * import { defineConfig } from 'rman';
+ * export default defineConfig({ packageManager: 'pnpm' });
  *
- *   // .rmanrc.cjs
- *   const { defineConfig } = require('rman');
- *   module.exports = defineConfig({ packageManager: 'pnpm' });
+ * // .rmanrc.cjs
+ * const { defineConfig } = require('rman');
+ * module.exports = defineConfig({ packageManager: 'pnpm' });
+ * ```
  */
 export function defineConfig(config: RmanConfig): RmanConfig {
   return config;

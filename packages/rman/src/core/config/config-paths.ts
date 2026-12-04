@@ -82,8 +82,8 @@ export const STEP_PATHS = [
    *
    * **Measured on `@panates/rman-preset`**, whose build hook is a function under `command`: without
    * these entries every command in a repository extending it died with
-   * `Config function in "run.build.after.command" (node/config.js) failed: Cannot read properties
-   * of undefined (reading 'vars')` - the hook called with the config scope instead of a step
+   * `Config function in "run.build.after.command" (node/config.js) failed: Cannot read properties of undefined (reading 'vars')`
+   * - the hook called with the config scope instead of a step
    * context, while merely resolving the config.
    *
    * A string at these paths is interpolated either way, which is what keeps

@@ -22,8 +22,8 @@ export type ChangeKind = 'fix' | 'feature' | 'breaking';
  * `Plugin`'s manifest members answers "where is the version written", this answers "what does the next one
  * look like".
  *
- * **`bumpNames` and `bumpFor` are the interesting part.** `fix:` -> patch, `feat:` -> minor,
- * `feat!:` -> major is a sentence in *semver's* vocabulary from end to end, so a scheme that numbers
+ * **`bumpNames` and `bumpFor` are the interesting part.** `fix:` → patch, `feat:` → minor,
+ * `feat!:` → major is a sentence in *semver's* vocabulary from end to end, so a scheme that numbers
  * differently does not need a different `inc()` - it needs its own set of bump names and its own
  * answer to "what does a `feat:` mean for one of my version numbers". A CalVer scheme can
  * legitimately answer all three with the same name and return today's date; that is the scheme's
@@ -177,9 +177,9 @@ export class SemverScheme extends VersionScheme {
     if (!preid) return semver.inc(current, releaseType) ?? current;
     /**
      * Already on a prerelease under **this same identifier**: just advance its counter
-     * (`1.2.3-beta.0` -> `1.2.3-beta.1`), rather than jumping to a new base version every run of
+     * (`1.2.3-beta.0` → `1.2.3-beta.1`), rather than jumping to a new base version every run of
      * the same beta cycle. Anything else - a plain release, or a prerelease under a *different*
-     * identifier (`beta` -> `rc`) - starts a fresh prerelease of `bump`'s own type.
+     * identifier (`beta` → `rc`) - starts a fresh prerelease of `bump`'s own type.
      *
      * Comparing the identifier, not merely "is a prerelease": treating any prerelease as the same
      * line makes switching `beta` to `rc` silently continue the beta counter.
@@ -189,7 +189,7 @@ export class SemverScheme extends VersionScheme {
     if (sameLine) return semver.inc(current, 'prerelease', preid) ?? current;
     /**
      * **A prerelease moving to another identifier keeps its version when that version already
-     * holds the change** - `2.19.0-alpha.1` -> `2.19.0-beta.1` for a fix or a feature, since
+     * holds the change** - `2.19.0-alpha.1` → `2.19.0-beta.1` for a fix or a feature, since
      * `2.19.0` is a minor's target already. It moves on only when the change needs more than the
      * target gives: a breaking change on `2.19.0-alpha.1` is `3.0.0-beta.1`.
      */
@@ -204,7 +204,7 @@ export class SemverScheme extends VersionScheme {
   }
 
   /**
-   * semver's first prerelease identifier, when it is a word: `2.0.0-beta.1` -> `'beta'`.
+   * semver's first prerelease identifier, when it is a word: `2.0.0-beta.1` → `'beta'`.
    *
    * **`undefined` for a numeric-only prerelease** (`2.0.0-1`, whose identifiers are `[1]`), because
    * there is no name there to use - and a caller turning that into a dist-tag called `1` would be

@@ -89,8 +89,8 @@ export class ChangelogService extends Service {
    * (e.g. "sqb repository"), not its raw package.json name - which is often a private,
    * non-published placeholder (`"sqb.v4"`) that reads like a stray version marker rather than a
    * recognizable label. `{{version}}` comes from git tags, not package.json (which can drift out
-   * of sync with what's actually been released) - see `resolveVersion`/`.rmanrc
-   * changelog.tagPattern`.
+   * of sync with what's actually been released) - see `resolveVersion`/
+   * `.rmanrc changelog.tagPattern`.
    *
    * Run from inside a single package's own directory, it only covers that package unless
    * `options.fromRoot` says otherwise (see `Repository.currentPackage`).
@@ -153,7 +153,7 @@ export class ChangelogService extends Service {
     /** Every boundary resolves at once - `Promise.all` over the groups, and `GitHelper` spawns
      *  through `execFile`, so nothing below serializes them. Measured on `panates/sqb`: 18 targets,
      *  18 concurrent `git describe`, 1.2s wall against 1.8s of summed duration. Within one target
-     *  the steps are a chain (tag -> registry -> file -> merge-base) and cannot be. */
+     *  the steps are a chain (tag → registry → file → merge-base) and cannot be. */
     const commitsByTarget = await Promise.all(
       groups.map(async group => {
         progress?.step(group.label, 'detect');
@@ -192,8 +192,8 @@ export class ChangelogService extends Service {
        * in all of them landed under a single `v2.1.6` heading.
        *
        * Ordinary runs are unaffected by construction: the boundary is the last release, so no tag
-       * falls inside the range and there is exactly one segment - which is what `version
-       * --changelog` and `github-release` see too, since both pass an explicit boundary.
+       * falls inside the range and there is exactly one segment - which is what
+       * `version --changelog` and `github-release` see too, since both pass an explicit boundary.
        */
       const dirsAt = homesAt(homes, commitsByTarget[i]);
       /** A member's commits include those of the unversioned packages it carries - the same rule
@@ -553,8 +553,8 @@ const DEFAULT_CHANGELOG_FILE = 'CHANGELOG.md';
  *  every package and wins over `.rmanrc changelog.filePath` (cascaded, per-package overridable),
  *  which in turn wins over the default `'CHANGELOG.md'`. */
 /**
- * Whether the commits that are not released yet get an entry of their own - `.rmanrc
- * changelog.unreleased`, or the flag, **defaulting to `true`**.
+ * Whether the commits that are not released yet get an entry of their own -
+ * `.rmanrc changelog.unreleased`, or the flag, **defaulting to `true`**.
  *
  * `auto-changelog` defaults the equivalent off, and the opposite default here is not an oversight:
  * that tool documents a finished history, while `rman changelog` exists to answer what is *not*
@@ -758,7 +758,7 @@ function groupTargets(packages: Package[], grouping: 'package' | 'group'): Map<s
   return byKey;
 }
 
-/** `named:core` -> `core`; `undefined` for the default group and for a package that is its own. */
+/** `named:core` → `core`; `undefined` for the default group and for a package that is its own. */
 function namedGroupOf(key: string): string | undefined {
   return key.startsWith('named:') ? key.slice('named:'.length) : undefined;
 }
@@ -873,8 +873,8 @@ function assertGroupFiles(
   }
 }
 
-/** `CHANGELOG.md` + `core` -> `CHANGELOG-core.md`, keeping whatever directory and extension
- *  `changelog.filePath` chose (`docs/HISTORY.md` -> `docs/HISTORY-core.md`). */
+/** `CHANGELOG.md` + `core` → `CHANGELOG-core.md`, keeping whatever directory and extension
+ *  `changelog.filePath` chose (`docs/HISTORY.md` → `docs/HISTORY-core.md`). */
 function suffixFileName(filePath: string, suffix: string | undefined): string {
   if (!suffix) return filePath;
   const ext = path.extname(filePath);
@@ -1066,7 +1066,7 @@ function homesAt(homes: PackageHomes, commits: CommitInfo[]): (commit: CommitInf
 const BROAD_COMMIT_THRESHOLD = 0.5;
 
 /** ...but only once at least this many packages are actually touched - without a floor, a repo
- *  with only 1 or 2 packages would have *every* normal commit look "broad" (100% > 50% of a
+ *  with only 1 or 2 packages would have *every* normal commit look "broad" (100% is more than 50% of a
  *  1-package repo is trivially true), wrongly attributing ordinary changes to root alone. */
 const BROAD_COMMIT_MIN_PACKAGES = 3;
 

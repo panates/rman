@@ -388,11 +388,11 @@ export class ProgressPanel implements TerminalRegion {
 /**
  * `text` cut to `width`, with a `…` in place of what was dropped.
  *
- * **Cut from the end, not the middle.** A command's information is front-loaded - `tsc -b
- * packages/rman/tsconfig.json` says what it is in the first four characters, and a middle-ellipsis
- * spends them on a tail nobody is reading at a glance. The one thing it must never do is wrap: a
- * block taller than the terminal breaks the panel's cursor-up arithmetic, which is the same reason
- * the row budget above exists.
+ * **Cut from the end, not the middle.** A command's information is front-loaded -
+ * `tsc -b packages/rman/tsconfig.json` says what it is in the first four characters, and a
+ * middle-ellipsis spends them on a tail nobody is reading at a glance. The one thing it must never
+ * do is wrap: a block taller than the terminal breaks the panel's cursor-up arithmetic, which is
+ * the same reason the row budget above exists.
  */
 function truncate(text: string, width: number): string {
   if (!text || width <= 1) return '';

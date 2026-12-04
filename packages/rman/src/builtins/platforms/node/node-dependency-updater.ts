@@ -375,8 +375,8 @@ export class NodeDependencyUpdater implements DependencyUpdater {
   }
 
   /**
-   * The upgrades an `ERESOLVE` names at the version they move to - the one under `Could not resolve
-   * dependency:` when it is one of them, else every one the output mentions.
+   * The upgrades an `ERESOLVE` names at the version they move to - the one under
+   * `Could not resolve dependency:` when it is one of them, else every one the output mentions.
    */
   /* **The version is what makes the name evidence.** `@hookform/resolvers@6.0.0` appears in the
    * output only because this run moved it there; the name alone also appears on every line about the

@@ -479,9 +479,10 @@ function printPlan(entries: VersionPlanService.Entry[]): void {
  */
 function planBlocks(entries: VersionPlanService.Entry[]): PlanBlock[] {
   /**
-   * `package.isRoot` is by **directory**, which is the only reliable test - `Repository extends
-   * Package` while holding a separate `rootPackage` instance for the same directory, so an identity
-   * check answers `false` for one of the two objects that are both the root.
+   * `package.isRoot` is by **directory**, which is the only reliable test -
+   * `Repository extends Package` while holding a separate `rootPackage` instance for the same
+   * directory, so an identity check answers `false` for one of the two objects that are both the
+   * root.
    *
    * In a single-package repository that one package *is* the root and `getPlan` pushes no root
    * entry of its own, so it lands here and prints alone - one row, and no delimiter to draw.

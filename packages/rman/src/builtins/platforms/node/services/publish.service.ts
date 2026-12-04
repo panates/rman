@@ -6,8 +6,8 @@
  *
  * - **Publishing the package directory itself** - its own `package.json` is the manifest, rewritten
  *   in place: every `"workspace:"` range becomes a real, registry-consumable one (the same
- *   substitution pnpm/yarn's own publish performs - see `resolveWorkspaceRange`), since `npm
- *   publish` reads what is on disk rather than packing from a staging tarball.
+ *   substitution pnpm/yarn's own publish performs - see `resolveWorkspaceRange`), since
+ *   `npm publish` reads what is on disk rather than packing from a staging tarball.
  * - **Publishing a build directory** - there is no manifest there until something writes one, and
  *   that something is this: see `derivePublishManifest`.
  *
@@ -161,7 +161,7 @@ export namespace PublishService {
      * itself implies.
      *
      * **Usually unnecessary**: a prerelease is published under its own identifier (`2.0.0-beta.1`
-     * -> `beta`) and a release under npm's `latest`, neither needing to be asked for. Pass this to
+     * → `beta`) and a release under npm's `latest`, neither needing to be asked for. Pass this to
      * send a release somewhere other than `latest`, or a prerelease to a tag that is not its
      * identifier (`next` for every preview, say). See `distTagFor`.
      *
@@ -207,7 +207,7 @@ export namespace PublishService {
     registryVersion?: string;
     /**
      * The dist-tag this entry will publish under - `--tag` when given, otherwise the version's own
-     * prerelease identifier (`2.0.0-beta.1` -> `beta`), and `undefined` for an ordinary release,
+     * prerelease identifier (`2.0.0-beta.1` → `beta`), and `undefined` for an ordinary release,
      * which npm puts on `latest`.
      *
      * **Decided in the plan and read back by `applyPlan`, rather than recomputed there.** The plan
@@ -240,8 +240,8 @@ export namespace PublishService {
   /**
    * Computes what `publish` *would* do, across every non-private package (topological order,
    * dependencies before dependents) - never touches the registry to publish anything, just
-   * queries it to decide, so it's safe to call any time, including as the plan a bare `rman
-   * publish` shows before asking for confirmation.
+   * queries it to decide, so it's safe to call any time, including as the plan a bare
+   * `rman publish` shows before asking for confirmation.
    *
    * **Whether a package is private is decided from the manifest that would be published.** From a
    * build directory that is the one `publish` derives (see `derivePublishManifest`): `private` there

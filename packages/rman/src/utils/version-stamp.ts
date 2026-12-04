@@ -56,8 +56,8 @@ export function stampVersionLabel(content: string, version: string): string | un
  *
  * **A helper, not a policy**: which shape a language declares a version in is
  * `Plugin.stampVersion`'s answer, and this is the one most of them share, exported so
- * every provider need not re-derive the same regex. Measured, it reaches a Go `const version =
- * "…"`, a Gradle/TOML `version = "…"` and a JS/TS `const version = '…'`.
+ * every provider need not re-derive the same regex. Measured, it reaches a Go
+ * `const version = "…"`, a Gradle/TOML `version = "…"` and a JS/TS `const version = '…'`.
  *
  * **What it does not reach**, all measured, and the reason the decision is a seam: an identifier
  * with anything between it and the value (`pub const VERSION: &str = "…"`, and equally TypeScript's

@@ -217,7 +217,10 @@ export interface DepsExtraKeys {
    * releases a major every few weeks, or one that has stayed on `0.x` for years, where a `0.x`
    * minor counts as a major. The last glob matching a name wins.
    *
-   * @example { "@types/node": "major", "esbuild": "major" }
+   * @example
+   * ```json
+   * { "@types/node": "major", "esbuild": "major" }
+   * ```
    */
   targets?: Record<string, string>;
 }

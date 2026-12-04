@@ -111,8 +111,8 @@ describe('utils/package-filter', () => {
       /**
        * The other half of the rule, and the reason `/` is not merely a second spelling: a glob is
        * never offered a **monorepo's** root. `.rmanrc` already says this (`"[my-*]"` cannot pick up a
-       * root called `my-repo`; `"[*]"` means the members) and the CLI disagreed - measured, `clean
-       * --scope 'rman*'` selected this repository's own root, whose sweep recurses through
+       * root called `my-repo`; `"[*]"` means the members) and the CLI disagreed - measured,
+       * `clean --scope 'rman*'` selected this repository's own root, whose sweep recurses through
        * `packages/*`.
        */
       it("a glob never matches a monorepo's root, however well its name fits", () => {
@@ -130,10 +130,10 @@ describe('utils/package-filter', () => {
 
       /**
        * **In a single-package repository the root IS the package, so a glob reaches it** - the same
-       * clause `Workspace._speaksFor` carries for `"[*]"`, and they move together because `--scope
-       * '*'` and `"[*]"` are documented as the same set. `repository.packages` is `[rootPackage]`
-       * there, so this is the whole candidate list, and the old rule made `--scope '*'` select
-       * nothing at all in a repository with exactly one thing to select.
+       * clause `Workspace._speaksFor` carries for `"[*]"`, and they move together because
+       * `--scope '*'` and `"[*]"` are documented as the same set. `repository.packages` is
+       * `[rootPackage]` there, so this is the whole candidate list, and the old rule made
+       * `--scope '*'` select nothing at all in a repository with exactly one thing to select.
        *
        * `/` still selects it, so nothing that worked stops working - which is what the second
        * assertion is for.

@@ -30,9 +30,10 @@ export const DOCKER_TARGET = 'docker';
 export class DockerPublishService extends Service {
   /**
    * Computes what `publish --target docker` *would* do. Unlike the npm side (opt-out via
-   * `"private"`), the docker target is opt-in: only packages whose own (cascaded) `.rmanrc
-   * "publish.target"` includes `"docker"` are candidates at all - everything else is left out of
-   * the plan entirely, not shown as `'skip'`, since most packages in a repo aren't docker images.
+   * `"private"`), the docker target is opt-in: only packages whose own (cascaded)
+   * `.rmanrc "publish.target"` includes `"docker"` are candidates at all - everything else is left
+   * out of the plan entirely, not shown as `'skip'`, since most packages in a repo aren't docker
+   * images.
    *
    * A candidate missing the required `publish.docker.image` config is `'error'` - a clear, blocking
    * misconfiguration (opted into the target, forgot the config) rather than a silent no-op. A
@@ -115,11 +116,11 @@ export class DockerPublishService extends Service {
 
   /**
    * Publishes every `'publish'` entry in `plan`: one `docker login` and one `docker buildx create`
-   * up front (each package's own build reuses them), then per package a single `docker buildx
-   * build --push` using that package's `publish.docker` config (architectures, named build-contexts,
-   * build-args, an optional `cwd` override). A package's `publish.docker.readme` file (default
-   * `DOCKER_README.md`), if present, updates the DockerHub repo description afterward. A package's
-   * own failure doesn't stop unrelated packages elsewhere in the plan.
+   * up front (each package's own build reuses them), then per package a single
+   * `docker buildx build --push` using that package's `publish.docker` config (architectures, named
+   * build-contexts, build-args, an optional `cwd` override). A package's `publish.docker.readme`
+   * file (default `DOCKER_README.md`), if present, updates the DockerHub repo description
+   * afterward. A package's own failure doesn't stop unrelated packages elsewhere in the plan.
    */
   async applyPlan(plan: DockerPublishService.Entry[]): Promise<DockerPublishService.Entry[]> {
     const repository = this.repository;

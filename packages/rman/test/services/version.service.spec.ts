@@ -369,7 +369,7 @@ describe('services/version', () => {
     });
 
     /**
-     * **`alpha` -> `beta` -> release, the order a release channel takes.** Measured with the release
+     * **`alpha` → `beta` → release, the order a release channel takes.** Measured with the release
      * workflow's own branches: switching identifier used to bump again, so `2.19.0-alpha.1` became
      * `2.19.1-beta.0` and the release that followed `2.19.1`, with no `2.19.0` ever published.
      */
@@ -1122,7 +1122,7 @@ describe('services/version', () => {
 
   describe('applyPlan()', () => {
     /**
-     * @param rmanrcJs a root config written as `.rmanrc.cjs` **instead of** the plain marker. A
+     * @param rmanrcJs - a root config written as `.rmanrc.cjs` **instead of** the plain marker. A
      *   directory may declare a single config, so a case wanting a function at the root cannot add
      *   one beside the marker - and does not need to, since `findRoot` accepts any `.rmanrc*`.
      */

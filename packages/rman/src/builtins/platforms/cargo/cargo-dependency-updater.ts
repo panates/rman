@@ -329,7 +329,7 @@ export class CargoDependencyUpdater implements DependencyUpdater {
     return req.replace(/,/g, ' ');
   }
 
-  /** The version a target requirement names - `^1.4.0` -> `1.4.0`. */
+  /** The version a target requirement names - `^1.4.0` → `1.4.0`. */
   protected versionFromTarget(target: string): string {
     return target.replace(/^[\^~]/, '');
   }

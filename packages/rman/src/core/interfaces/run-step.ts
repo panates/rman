@@ -133,8 +133,10 @@ export interface RunStepObject {
    * run.
    *
    * @example
+   * ```ts
    * // lint the package only when the build was started inside it
    * { if: ({ scopedTo }) => !!scopedTo, command: 'rman lint' }
+   * ```
    */
   if?: string | RunConditionFn;
 }

@@ -200,10 +200,10 @@ export interface PublishHookKeys {
  */
 export interface PublishFilesKeys {
   /**
-   * Destination -> source, both relative to the package: `{ "dist/config.json":
-   * "deploy/cloudflare/config.json" }`. A source may be a file of any kind or a directory. What a
-   * destination held is moved aside and put back once the target is done, so each target sees only
-   * its own files.
+   * Destination → source, both relative to the package:
+   * `{ "dist/config.json": "deploy/cloudflare/config.json" }`. A source may be a file of any kind
+   * or a directory. What a destination held is moved aside and put back once the target is done, so
+   * each target sees only its own files.
    */
   files?: ConfigValue<Record<string, string>>;
 }
@@ -255,8 +255,8 @@ export function targetsOf(app: RmanApplication, pkg: Package): PublishTarget[] {
   return app.publishTargets.all.filter(target => shipsTo(pkg, target));
 }
 
-/** Why `target` would leave `pkg` alone, or `undefined` when it would publish it: `.rmanrc
- *  "publish.skip"`, which excludes a package from every target, and then the target's own
+/** Why `target` would leave `pkg` alone, or `undefined` when it would publish it:
+ *  `.rmanrc "publish.skip"`, which excludes a package from every target, and then the target's own
  *  `skipReason`. */
 export function skipReasonFor(pkg: Package, target: PublishTarget): string | undefined {
   if (pkg.config.publish?.skip) return 'excluded via .rmanrc "publish.skip"';

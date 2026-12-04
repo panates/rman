@@ -85,9 +85,9 @@ export interface ManifestProvider {
    */
   publishedVersion?(pkg: Package): Promise<string | undefined>;
   /**
-   * Rewrites `content` so the version it hard-codes reads `version`, for a file `.rmanrc
-   * "version.stamp"` lists - returning `undefined` when there is nothing to change, so the caller
-   * writes nothing and can report a file that matched nothing.
+   * Rewrites `content` so the version it hard-codes reads `version`, for a file
+   * `.rmanrc "version.stamp"` lists - returning `undefined` when there is nothing to change, so the
+   * caller writes nothing and can report a file that matched nothing.
    *
    * **Here because how a version is *declared* is the language's**, and this provider is already
    * the ecosystem's representative for exactly that: `write` says where the manifest keeps it,
@@ -248,7 +248,7 @@ export namespace Manifest {
    * **It takes a platform rather than searching for one**, and that is where the walk changed
    * things. This used to loop over every registered platform, once per `Package` constructed - so a
    * package asked "who am I?" and the answer was whoever recognized it first, re-derived at every
-   * construction. The walk decides it once per directory now (`Workspace.walk` ->
+   * construction. The walk decides it once per directory now (`Workspace.walk` →
    * `app.platformFor`) and hands it to the package, which is also what lets a nested Cargo package
    * sit inside a Node monorepo: the platform is a fact about the directory, established by whoever
    * found it, not re-guessed by whoever reads it.

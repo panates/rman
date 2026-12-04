@@ -60,7 +60,7 @@ export class Workspace {
    * A subclass inherits this and gets an instance of itself. Its declared return type stays
    * `Workspace`, so a subclass wanting its own declares a one-line `create` that calls this.
    *
-   * @param rootDir the repository root
+   * @param rootDir - the repository root
    */
   /* **`new this()`, not `new Workspace()`.** In a static method `this` is the class the call was
    * made on, so a subclass inheriting this factory builds itself; hard-coding the name would let
@@ -269,7 +269,8 @@ export class Workspace {
    * speak for this package, in the order they were written - later wins, as `overrides` does in
    * eslint and prettier.
    *
-   * @param selector what the blocks are matched against; `undefined` skips them, except `"[/]"` for
+   * @param selector - what the blocks are matched against; `undefined` skips them, except `"[/]"`
+   * for
    *   the root, which is structural and needs no selector.
    */
   /* **Unmarked first because it is the widest thing the level says** - it configures that directory

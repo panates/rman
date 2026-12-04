@@ -31,7 +31,7 @@ export class NpmViewError extends Error {
  * does not exist (E404, which is also how npmjs.org answers a restricted package to a reader without
  * access), the view otherwise.
  *
- * @throws {NpmViewError} When the registry gave no answer: no access (E401/E403), no network, a
+ * @throws {@link NpmViewError} When the registry gave no answer: no access (E401/E403), no network, a
  *   server error.
  */
 /* **Only E404 means "never published".** This was catch-everything, and `publish` reads `undefined`

@@ -210,9 +210,10 @@ export function readPackageFilterOptions(args: any): PackageFilterOptions {
  * package, which is matched structurally rather than by name; `ignore` is applied after `scope`, on
  * whatever it left. `deps`/`dependents` then each independently expand *that* matched set along
  * `Package.dependencies` (already the full transitive closure - see
- * `Repository`'s own `_updateDependencies`) and their results are unioned in - so `--deps
- * --dependents` together never re-expands one direction's additions through the other, which
- * would otherwise tend to blow up toward "the whole repository" for any reasonably-connected graph.
+ * `Repository`'s own `_updateDependencies`) and their results are unioned in - so
+ * `--deps --dependents` together never re-expands one direction's additions through the other,
+ * which would otherwise tend to blow up toward "the whole repository" for any reasonably-connected
+ * graph.
  *
  * A package excluded by its own `.rmanrc "skip"` is dropped **first**, before any of that - so
  * `--deps` never drags a skipped package back in through a dependency edge.

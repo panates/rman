@@ -255,8 +255,8 @@ export class VersionService extends Service {
       const rootChangelog = changelogFileByPackage.get(repository.rootPackage.name);
       /** **Unless a group commit below is already carrying it**, which is the ordinary case under
        *  `changelog.groupBy: 'group'`: the root is a member of the default group, so its file *is*
-       *  the group's. Committed here it would land one commit before the tag, leaving `git show
-       *  <tag>` without the notes for the release that tag names. */
+       *  the group's. Committed here it would land one commit before the tag, leaving
+       *  `git show <tag>` without the notes for the release that tag names. */
       const claimedByGroup = new Set(bumped.map(e => changelogFileByPackage.get(e.package.name)));
       if (rootChangelog && !claimedByGroup.has(rootChangelog)) files.push(rootChangelog);
       const sha = await git.commit(files, message);
@@ -450,7 +450,7 @@ export namespace VersionService {
    * Raises the lower bound of each of `pkg`'s ranges on an in-repo dependency to the version that
    * dependency now has - `bumped`'s for one this run moves, its own otherwise. Upper bounds stay;
    * a range that does not accept the version is moved to its shape's next window instead
-   * (`^1.1.4` -> `^2.0.0`). What `.rmanrc "version.dependentRanges": keep` does for a package
+   * (`^1.1.4` → `^2.0.0`). What `.rmanrc "version.dependentRanges": keep` does for a package
    * released for changes of its own, in place of `Manifest.updateDependencyVersions`.
    */
   /* **Only when the package itself is released**, because that is the only time it can have
@@ -483,9 +483,9 @@ export namespace VersionService {
    * both later than it needs to be and invisible to git.
    *
    * The same path `publish --target docker` builds from (`publish.docker.dockerfile`, default
-   * `Dockerfile`), so the two can never disagree about which file this is. Opt out with `.rmanrc
-   * "version": { "stampDockerfile": false }`; a package with no Dockerfile, or one that doesn't
-   * declare the label, is a no-op either way.
+   * `Dockerfile`), so the two can never disagree about which file this is. Opt out with
+   * `.rmanrc "version": { "stampDockerfile": false }`; a package with no Dockerfile, or one that
+   * doesn't declare the label, is a no-op either way.
    */
   export function stampDockerfile(pkg: Package, version: string): string | undefined {
     if (pkg.config?.version?.stampDockerfile === false) return undefined;

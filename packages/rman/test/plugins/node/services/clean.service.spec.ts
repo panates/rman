@@ -118,9 +118,9 @@ describe('services/clean', () => {
      * whenever a config does not send it elsewhere, which is the accident `clean` is reached for.
      * A package keeping `index.ts` at its own root was therefore never swept at all.
      *
-     * Measured on `panates/opra`: ten emitted files under `examples/**` survived every `rman
-     * clean`, and `rman lint` there died inside `eslint-plugin-import-x` on one of them - a crash
-     * that reads as an eslint problem and is a stale artifact.
+     * Measured on `panates/opra`: ten emitted files under `examples/**` survived every
+     * `rman clean`, and `rman lint` there died inside `eslint-plugin-import-x` on one of them - a
+     * crash that reads as an eslint problem and is a stale artifact.
      */
     it('removes compiled output beside its source at the package root, not only under src/test', async () => {
       const dir = tmp();

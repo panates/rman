@@ -74,7 +74,7 @@ export interface Platform {
    * **A query, not a hook, and not build-specific** - which is why it is `getRunSteps` rather than
    * anything beginning `on`. It returns what the package declares and rman decides what to do with
    * it; `run`/`build`/`test` ask, and so does `version`, whose `preversion`/`version`/`postversion`
-   * are the same shape (`runLifecycleSlot` -> `contributedSlots`). A name mentioning `build` would
+   * are the same shape (`runLifecycleSlot` → `contributedSlots`). A name mentioning `build` would
    * have been wrong about half its callers.
    */
   getRunSteps?: RunService.StepSource;
@@ -240,14 +240,14 @@ export function isPlugin(value: unknown): value is Plugin {
  * **Every documented behaviour of "no plugin" survives unchanged**, because the absences are the
  * behaviour:
  *
- * - a reader that recognizes nothing -> `Manifest.read` falls through to its own empty manifest,
+ * - a reader that recognizes nothing → `Manifest.read` falls through to its own empty manifest,
  *   exactly as it does when no plugin answers;
- * - no `getWorkspace` -> a repository naming no plugin has no packages beyond itself, which is the
+ * - no `getWorkspace` → a repository naming no plugin has no packages beyond itself, which is the
  *   boundary working rather than failing (`workspaces` in a `package.json` is npm's idea);
- * - no `getBinPaths` -> nothing is prepended to a child process's PATH, so the inherited one
+ * - no `getBinPaths` → nothing is prepended to a child process's PATH, so the inherited one
  *   stands on its own rather than being guessed at;
- * - no `getRunSteps` -> a package's steps come from its `.rmanrc` alone, the core's only source;
- * - no `versionPlanner` -> `version` fails naming the key, rather than releasing a
+ * - no `getRunSteps` → a package's steps come from its `.rmanrc` alone, the core's only source;
+ * - no `versionPlanner` → `version` fails naming the key, rather than releasing a
  *   plausible but untrue set of packages from a default nobody chose.
  */
 export const basePlatform: Platform = definePlatform({

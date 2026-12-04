@@ -96,8 +96,8 @@ const config = {
  * repository's plugins contribute.
  *
  * **It had to be a slot, not two declarations of `publish`.** A key that arrives from two places is
- * `Interface 'RmanConfig' cannot simultaneously extend types ... Named property 'publish' of types
- * ... are not identical` (measured) - so `publish` is contributed once, here, and everything under
+ * `Interface 'RmanConfig' cannot simultaneously extend types ... Named property 'publish' of types ... are not identical`
+ * (measured) - so `publish` is contributed once, here, and everything under
  * it merges into this one interface first.
  */
 export interface PublishExtraKeys extends PublishTargetConfigs, PublishHookKeys {}

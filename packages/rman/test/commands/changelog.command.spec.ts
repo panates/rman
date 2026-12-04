@@ -60,9 +60,9 @@ describe('commands/changelog', () => {
    *  `--from <hash>`, and a real (bare) origin with the initial commit already pushed - so the
    *  commit is genuinely "not yet pushed" for the tests further below that omit `--from` entirely,
    *  not just unreachable for lack of any upstream at all (see git.spec.ts: no upstream configured
-   *  -> `listCommits()` reports nothing). A real subpackage (rather than making the repo's own
+   *  → `listCommits()` reports nothing). A real subpackage (rather than making the repo's own
    *  root package "pkg-a") also keeps its changelog entry labeled "pkg-a" - the root package
-   *  itself is always labeled "<dir name> repository", never its own package.json name (see
+   *  itself is always labeled "`<dir name>` repository", never its own package.json name (see
    *  changelog.service.spec.ts). Every other test here still passes `--from <hash>` explicitly,
    *  bypassing auto-detection (and any network access) regardless. */
   function fixtureWithOneFeature(): { dir: string; baseHash: string } {
@@ -143,8 +143,9 @@ describe('commands/changelog', () => {
 
     /**
      * **One line per file, however many releases the run documented.** An entry is a release, so a
-     * backfill produces several for one file - printed per entry the run repeated `updated ...
-     * CHANGELOG.md` once per release, which on a real repository was twelve identical lines.
+     * backfill produces several for one file - printed per entry the run repeated
+     * `updated ... CHANGELOG.md` once per release, which on a real repository was twelve identical
+     * lines.
      */
     it('names each file once, not once per release it documented', async () => {
       const { dir, baseHash } = fixtureWithOneFeature();

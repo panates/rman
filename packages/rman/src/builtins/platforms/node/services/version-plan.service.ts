@@ -83,7 +83,7 @@ export class NodeVersionPlanService extends VersionPlanService {
    * Every version of `pkg` on the registry it publishes to - `[]` for a package the npm target
    * leaves alone (private, `publish.skip`, or shipping elsewhere), and for one never published.
    *
-   * @throws {NpmViewError} When the registry gives no answer (no token, no network).
+   * @throws {@link NpmViewError} When the registry gives no answer (no token, no network).
    */
   protected async publishedVersions(pkg: Package): Promise<readonly string[]> {
     const target = targetsOf(pkg.repository.app, pkg).find(t => t.name === NPM_TARGET);

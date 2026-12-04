@@ -215,8 +215,8 @@ export interface ChangelogExtraKeys {
    */
   groupFiles?: ConfigValue<Record<string, string>>;
   /**
-   * The heading each Conventional Commits type is listed under - `{ feat: 'New Features', dev:
-   * 'Development Changes' }`. Per-package cascaded.
+   * The heading each Conventional Commits type is listed under -
+   * `{ feat: 'New Features', dev: 'Development Changes' }`. Per-package cascaded.
    *
    * **Merged over the defaults per key, not replacing them**, the way `vars` merges: naming `dev`
    * adds a section without silently costing you `feat` and `fix`, and renaming `feat` leaves it
@@ -325,8 +325,8 @@ const changelogCommand = registerCommand(app => {
        * once per release it found - twelve identical lines on a real repository, saying nothing
        * the first did not.
        *
-       * The path is repository-relative and the label is gone with the repetition: `packages/core/
-       * CHANGELOG.md` already says which package it belongs to, and under
+       * The path is repository-relative and the label is gone with the repetition:
+       * `packages/core/ CHANGELOG.md` already says which package it belongs to, and under
        * `changelog.groupBy: 'group'` the label names a group while the path names the file that
        * was actually written - which is what the reader is being told about.
        */

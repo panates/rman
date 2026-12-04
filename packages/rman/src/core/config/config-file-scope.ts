@@ -44,7 +44,7 @@ export class ConfigFileScope {
   /**
    * The `file` member, resolving against `dirname`.
    *
-   * @param dirname the package directory a relative path is resolved against
+   * @param dirname - the package directory a relative path is resolved against
    */
   fileScope(dirname: string): ConfigFileScope.FileScope {
     return {
@@ -78,7 +78,7 @@ export class ConfigFileScope {
   /**
    * The `read` member, resolving against `dirname`.
    *
-   * @param dirname the package directory a relative path is resolved against
+   * @param dirname - the package directory a relative path is resolved against
    */
   readScope(dirname: string): ConfigFileScope.ReadFile {
     return (target: string, format?: ConfigFileScope.FileFormat): unknown => {

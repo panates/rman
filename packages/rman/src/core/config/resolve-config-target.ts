@@ -43,8 +43,9 @@ export function resolveConfigTarget(target: string, from: string, label: string)
  * A globally installed rman's siblings *are* the globally installed packages, so this is what makes
  * `rman ci` work on a fresh clone - the command came from `rman-node` then, and `ci` exists to create
  * the very `node_modules` the plugin would otherwise have to be found in. Measured: with both
- * installed globally, a clone answered `"plugins" target "rman-node" could not be resolved ... is
- * it installed in this repository?`, which was true and useless.
+ * installed globally, a clone answered
+ * `"plugins" target "rman-node" could not be resolved ... is it installed in this repository?`,
+ * which was true and useless.
  *
  * **The repository is always tried first**, so a repository carrying its own copy is unaffected and
  * its version always wins. This is a fallback, never a search order: `createRequire` is based on the
