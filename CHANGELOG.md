@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to 369e2e8b9b5fa139216f09d7cedb4f5d41dc560d -->
+<!-- rman:documented-up-to ae94349eaa82d12fed6253f0e054c334ebc6028f -->
+
+## v2.47.5 (2026-12-04)
+
+### 🐛 Bug Fixes
+
+- **deps:** move within a deprecated line when the declared version is deprecated too (4f3555b)
+
+### 🧹 Chores
+
+- **deps:** lift @panates/eslint-config-ts to 2.5.2 and make the comments valid TSDoc (d8a996b)
+
+---
 
 ## v2.47.4 (2026-12-02)
 
