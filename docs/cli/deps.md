@@ -98,7 +98,10 @@ That is the policy an `.ncurc.yml`'s `rejectVersion: "/(\\|\\|)|(&&)|>|<|^[0-9]/
 an `.ncurc.yml` carrying it needs no translation.
 
 A version is never offered when it is deprecated, above the registry's `latest` dist-tag, or a
-prerelease while the declared range is not on one.
+prerelease while the declared range is not on one. The one exception is deprecation itself: when
+the declared version is deprecated too - npm deprecates a retired package by marking every release,
+as `@angular/platform-browser-dynamic` is from 21.x on - a newer deprecated release is offered, since
+it is no worse than staying, and staying holds back every sibling that pins it as a peer.
 
 ## What holds a version back
 
