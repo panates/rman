@@ -170,6 +170,8 @@ export class ChangelogService extends Service {
     /** Where each package's directory was over time - so a commit made before a package moved is
      *  still its own. See `packageHomes`. */
     const homes = await this.packageHomes(git);
+    /** `changelog.scopes`, resolved to packages once - see `commitOwners`. */
+    const scopes = this.scopeOwners();
 
     const entries: ChangelogService.Entry[] = [];
     for (let i = 0; i < groups.length; i++) {
@@ -211,7 +213,7 @@ export class ChangelogService extends Service {
         /** A commit belongs to a group when it belongs to **any** of its members - one line for a
          *  commit touching two of them, which is the whole reason a group shares a file. */
         const ownCommits = dropVersionBumps(segment.commits).filter(c =>
-          [...ownersOf(repository, c, dirsAt(c))].some(owner => owns.has(owner)),
+          [...this.commitOwners(c, dirsAt(c), scopes)].some(owner => owns.has(owner)),
         );
         if (!ownCommits.length) continue;
         const sections = groupCommits(ownCommits, ignoreTypesConfig(pkg), titles, order, withCommitHash(pkg, options));
@@ -250,6 +252,77 @@ export class ChangelogService extends Service {
       progress?.done(label, entries.length > entriesBefore);
     }
     return entries;
+  }
+
+  /**
+   * The packages whose changelogs a commit belongs to. A commit whose Conventional Commits scope is
+   * listed in `changelog.scopes` belongs to the packages that scope names. Any other commit belongs
+   * to the packages its files fall under, and files outside every package count for the root.
+   */
+  /* **The scope wins outright, files and all.** The case it exists for is postgrejs: a Cargo
+   * workspace in a version group of its own beside the npm driver, with the root in the driver's
+   * group. A `ci(gateway): ...` commit touches only `.github/workflows/`, a root file, so by files
+   * it is the driver's. Measured there since v3.17.1: 67 commits scoped `(gateway)`, 13 touching
+   * only root files and 46 touching `gateway/` plus root files - 59 in the driver's notes. A rule
+   * that only stopped root files from counting when a package was also touched would still leave
+   * the 13.
+   *
+   * **Notes only.** `VersionPlanService` bumps a non-root package from commits under its own
+   * directory, so a root file never bumps it and a scope has nothing to correct there. */
+  protected commitOwners(
+    commit: CommitInfo,
+    dirOf: (pkg: Package) => string,
+    scopes: ReadonlyMap<string, ReadonlySet<Package>>,
+  ): ReadonlySet<Package> {
+    if (scopes.size) {
+      const scope = ConventionalCommitsService.parseSubject(commit.subject)?.scope;
+      const owners = scope === undefined ? undefined : scopes.get(scope);
+      if (owners) return owners;
+    }
+    return ownersOf(this.repository, commit, dirOf);
+  }
+
+  /**
+   * `.rmanrc changelog.scopes`, read off the repository root and resolved: each scope to the
+   * packages its value names. A value is a named group (`.rmanrc group`), a package name, or both
+   * at once, in which case the scope covers all of them. Empty when the key is not set.
+   *
+   * @throws if the value is not a map of strings, or a value names no group and no package.
+   */
+  /* **The root's for the reason `groupBy` is the root's**: a commit has one scope, so which
+   * changelog it belongs to has one answer for the whole repository. Cascaded per package, two
+   * packages could each claim it.
+   *
+   * **A value naming nothing is refused, not ignored.** rman drops an unknown config key without a
+   * word, and a typo here would put every commit of that scope back on the file rule with nothing
+   * saying so - the very notes the key was added to fix. */
+  protected scopeOwners(): Map<string, Set<Package>> {
+    const repository = this.repository;
+    const declared = repository.rootPackage.config?.changelog?.scopes;
+    const owners = new Map<string, Set<Package>>();
+    if (declared === undefined || declared === null) return owners;
+    if (typeof declared !== 'object' || Array.isArray(declared)) {
+      throw new Error(
+        `.rmanrc "changelog.scopes" must map a commit scope to a group or package name, e.g. { gateway: "gateway" }.`,
+      );
+    }
+    const all = [repository.rootPackage, ...repository.packages];
+    for (const [scope, target] of Object.entries(declared as Record<string, unknown>)) {
+      if (typeof target !== 'string' || !target) {
+        throw new Error(`.rmanrc "changelog.scopes.${scope}" must be a group or package name.`);
+      }
+      const named = `named:${target}`;
+      const matched = all.filter(pkg => pkg.name === target || groupKeyOf(pkg) === named);
+      if (!matched.length) {
+        const groups = [...new Set(all.map(groupKeyOf))].map(namedGroupOf).filter((g): g is string => !!g);
+        throw new Error(
+          `.rmanrc "changelog.scopes.${scope}" names "${target}", which is neither a group nor a package. ` +
+            (groups.length ? `Named groups here: ${groups.join(', ')}.` : 'This repository has no named groups.'),
+        );
+      }
+      owners.set(scope, new Set(matched));
+    }
+    return owners;
   }
 
   /**

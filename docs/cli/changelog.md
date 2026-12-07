@@ -230,6 +230,33 @@ An explicit `--file-path` overrides the whole map for that run, as it already ov
 - the cost [Migrating a repository that already has per-package files](#migrating-a-repository-that-already-has-per-package-files)
 describes.
 
+### Sending a commit by its scope (`changelog.scopes`)
+
+By default a commit goes to every package its files fall under, and a file outside every package
+counts for the root. In a repository whose root sits in one group while a second line lives in a
+directory of its own, that puts the second line's CI and docs commits in the first line's notes. A
+`ci(gateway): ...` that only touches `.github/workflows/` is the root's by its files.
+
+`changelog.scopes` maps a Conventional Commits scope to a named group or a package name:
+
+```yaml
+changelog:
+  groupBy: group
+  scopes:
+    gateway: gateway   # a commit scoped (gateway) goes to the gateway group's notes only
+```
+
+- A commit whose scope is listed goes there and nowhere else. Its files are not looked at.
+- A commit with no scope, or with a scope that is not listed, keeps the default rule.
+- The scope is matched exactly, case included. `feat(gateway)!:` counts. `feat(gateway,core):` is
+  the scope `gateway,core`.
+- A value naming both a group and a package covers both. A value naming neither is refused, and the
+  error lists the named groups.
+- Read off the repository root only. A commit has one scope, so the answer is one per repository.
+
+It changes the notes only. Which packages get a new version is still decided by the files: a package
+is bumped by commits under its own directory, and a file outside it does not count for it.
+
 ### Migrating a repository that already has per-package files
 
 Turning this on does not move or merge what is already there: the per-package files are simply no
@@ -485,6 +512,7 @@ changelog:
   groupBy: package # or 'group': one file per set of packages that releases together, at the
   #                  repository root. Read off the root only - it is one layout per repository.
   groupFiles: { core: packages/core/CHANGELOG.md } # a named group's file, under groupBy: group
+  scopes: { gateway: gateway } # a commit scope -> the group or package whose notes it goes to
   titles: { dev: Development Changes } # section headings, merged over the defaults per key
   sortTitles: [fix, feat] # section order, by commit type
   commitHash: true # end each bullet with its commit's short sha
