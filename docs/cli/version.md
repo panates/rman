@@ -31,7 +31,7 @@ options, in addition to:
 | `--changelog` | - | boolean | Also write each bumped package's changelog (same as running `changelog --write` separately) and fold it into the same commit as the version bump. Follows [`changelog.groupBy`](changelog.md#one-file-per-package-or-one-per-release): under `group`, one file per release group, committed with that group's release. Default: `.rmanrc "version.changelog"`, or `false` - `--no-changelog` still overrides it off for one run, even when that's `true`. |
 | `--preid <name>` | - | string | Make the bump a prerelease with this identifier (e.g. `"beta"` -> `1.2.3-beta.1` - a new line starts at `.1`). Running again with the same `--preid` increments it (`-> 1.2.3-beta.2`); a different identifier keeps the version when it already holds the change (`2.19.0-alpha.2` -> `2.19.0-beta.1`) and moves it on only when it does not (a breaking change: `3.0.0-beta.1`). Ignored when `bump` is an explicit semver version. Default: `.rmanrc "version.preid"` - see [A permanent prerelease line](#a-permanent-prerelease-line). |
 | `--show` | - | boolean | Show the resulting plan for the given `bump` without applying it - unlike omitting `bump` entirely, this still uses the given release-type keyword/version to compute the plan, just never writes it. Conflicts with `--interactive`. |
-| `--json` | `-j` | boolean | Print the plan as JSON and write nothing - the machine-readable form of `--show`, and what the removed `changed` command was for. See [`--json`: the plan, for a script](#--json-the-plan-for-a-script). Conflicts with `--interactive` and `--yes`. |
+| `--json` | `-j` | boolean | Print the plan as JSON and write nothing - the machine-readable form of `--show`, and what the removed `changed` command was for. See [`--json`: the plan, for a script](#--json-the-plan-for-a-script). With `--yes` it applies the plan and prints what was done - see [`--yes --json`](#--yes---json-what-was-released). Conflicts with `--interactive`. |
 
 ## Examples
 
@@ -210,6 +210,44 @@ be joined on it; `group` is the label printed in the plan's Group column.
 needs stopping; here the same fact is in the data, and a non-zero exit would make a pipeline bail
 before it could read the rows that explain why.
 
+### `--yes --json`: what was released
+
+With `--yes`, `--json` applies the plan and then prints **what the run did** as one JSON document -
+for a release workflow that has to know which group released and under which tag:
+
+```bash
+rman version --yes --push --json
+```
+
+```json
+{
+  "plan": [ ... the rows above ... ],
+  "groups": {
+    "default": { "version": "3.18.0", "tag": "v3.18.0", "tags": ["v3.18.0"], "packages": ["postgrejs", "postgrejs-otel"] },
+    "gateway": { "version": "1.0.1", "tag": "gateway-v1.0.1", "tags": ["gateway-v1.0.1"], "packages": ["gateway"] }
+  },
+  "release": "release-2026.12.7-1430",
+  "commits": [{ "sha": "1c7122f", "message": "chore(release): v3.18.0", "packages": ["postgrejs", "postgrejs-otel"] }],
+  "tags": [{ "name": "v3.18.0", "created": true, "group": "default" }],
+  "pushed": true
+}
+```
+
+- **`groups` holds only the groups that released this run**, keyed by the group's name (`default`,
+  or the name `group` gave), so `fromJSON(...).gateway` in a GitHub Actions expression is empty
+  when the gateway did not release. `tag` is set when the group has a single tag; a group tagged
+  `{name}@*` has one per member, in `tags`.
+- **`release`** is the repository's own release tag, when one was made (a calendar root, or a root
+  tagged apart from its group). It is absent under `githubRelease.perGroup`.
+- Nothing due prints the same shape with an empty `groups`. That includes a re-run after a
+  publish failed once the tag was pushed: the tag is there, so this run tags nothing, and a job
+  gated on `groups` does not run.
+- **Read tags from here, not from `git tag --points-at HEAD`**: each group is committed and tagged
+  on its own commit, so HEAD carries only the last group's tag.
+- Everything a person reads - the table, the commits, the shell steps of `version.before`/`.exec`/
+  `.after` - goes to stderr, so stdout is the document alone. A function step's own `console.log`
+  is not redirected.
+
 Still not a release gate - that is [`publish`](publish.md), which asks the registry whether each
 version is actually out there. A package can need no version bump and still be unpublished.
 
@@ -362,6 +400,14 @@ a single version line the group's own tag already is the release, so no second n
 
 The release tag pattern must never match a package's own `changelog.tagPattern` - a release tag
 matching `v*` would be picked up as some package's last release and throw off its changelog.
+
+**A repository that releases per group** (`.rmanrc "githubRelease.perGroup"` - see
+[`github-release`](github-release.md#one-release-per-group)) takes neither path above. The root
+follows one group, the one `githubRelease.latest` names: it takes that group's version when the
+group moves and stays as it is when only another group does. No repository release tag is created,
+since each group's own tag names its release. The plan refuses the setting on a repository already
+on calendar releases, with several groups and no `latest`, and when a moving group's members would
+be tagged under several names.
 
 ### Which tag a package's release gets
 

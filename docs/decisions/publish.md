@@ -380,6 +380,20 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
   - There is no useful repository that releases its code and wants no record of it. Making it
     configurable only means some repos silently stop having one - which is exactly what a consumer
     of the CI workflow experienced when it *was* opt-in.
+- **One release per group is a shape, not a gate** (`githubRelease.perGroup`, 2026-12-07; the
+  reasoning is in [release-detection.md](release-detection.md#the-one-configured-exception-githubreleasepergroup)).
+  Every group still gets its record. Decisions made for it:
+  - **A group whose tag is not in the clone is `'skip'`, not `'error'`** - the run after every
+    `version` in CI must not fail on a line that was never released under its pattern. When *no*
+    group's tag is here the plan is `'error'`, the same refusal as the repository-wide missing tag.
+  - **Notes are each member's own previous tag to the group's tag** (`previousPackageTag`), the
+    boundary the repository-wide notes use without an earlier release. The root's section and
+    assets go with the followed group.
+  - **`make_latest: 'false'` is sent only for the groups not followed** - it is a string in
+    GitHub's API (`true`/`false`/`legacy`), and leaving it out keeps GitHub's default everywhere
+    else, the repository-wide release included.
+  - `createOrUpdateRelease` and `uploadAssets` became `protected` steps for this, so a spec reads
+    what would be sent without GitHub.
 - It follows that **nothing in `.rmanrc` may gate it** - `githubRelease` carries details only
   (`repository`/`draft`/`prerelease` at the root, `assets` per package). `publish.skip` and
   `"private"` do not apply: they exclude registry candidates, and a release is not a registry.

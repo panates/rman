@@ -409,6 +409,29 @@ describe('plugins/node: version.dependentRanges keep', () => {
     expect(execFileSync('git', ['status', '--porcelain'], { cwd: dir }).toString().trim()).toBe('');
   });
 
+  /** **With no root commit the moved range rides a group commit.** It rode the root's sync commit,
+   *  and under `githubRelease.perGroup` the root does not move while a group it does not follow
+   *  releases. */
+  it('commits the moved range when the root follows another group', async () => {
+    const dir = fixture({
+      version: { dependentRanges: 'keep' },
+      '[ext]': { publish: { skip: true } },
+      githubRelease: { perGroup: true, latest: 'other' },
+    });
+    writeJson(dir, 'packages/other/package.json', { name: 'other', version: '1.0.0' });
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-m', 'chore: add other');
+    git(dir, 'tag', 'other@1.0.0');
+    commit(dir, 'common', 'feat!: breaking');
+    const repo = await createRepository(dir);
+    const plan = await planner().getPlan(repo);
+    expect(plan.find(e => e.package.isRoot)).toMatchObject({ status: 'no-change' });
+
+    await service('version').applyPlan(plan);
+    expect(readJson(dir, 'packages/ext/package.json').peerDependencies.common).toBe('>=2.0.0 <3');
+    expect(execFileSync('git', ['status', '--porcelain'], { cwd: dir }).toString().trim()).toBe('');
+  });
+
   /**
    * **A bare `"workspace:^"` is judged as the `^1.1.0` it was published with.** Measured on
    * `syncbridge-io/syncbridge-extensions` (2.46.0): left unjudged, it gave `keep` no range to check,

@@ -1,6 +1,9 @@
 import type { Package } from '../core/classes/package.js';
+import type { Repository } from '../core/classes/repository.js';
 import { ChangeHashService } from '../services/change-hash.service.js';
+import { unversionedReason } from './bundled-packages.js';
 import type { GitHelper } from './git.js';
+import { groupKeyOf, groupNameOf } from './version-group.js';
 
 /**
  * A calendar release version: `YYYY.M.D-HHmm`, every part **unpadded** (`2026.9.5-930`, not
@@ -88,6 +91,81 @@ export async function findLastReleaseVersion(git: GitHelper, root: Package): Pro
   const glob = releaseTagPattern(root).replace('{name}', root.name);
   const tag = (await git.listTags(glob))[0];
   return tag ? ChangeHashService.extractVersion(tag, glob) : undefined;
+}
+
+/**
+ * Whether the repository cuts one GitHub Release per version group -
+ * `.rmanrc "githubRelease.perGroup"` at the root - rather than one for the whole repository. The
+ * root then follows one group's version (`followedGroupKey`) instead of taking a calendar one, and
+ * `version` creates no repository release tag: each group's own tag names its release.
+ */
+/* **Opt-in, and only ever set by the repository.** The default stays one release per repository:
+ * the reasons recorded in docs/decisions/release-detection.md hold for most monorepos, and a
+ * repository already on calendar releases cannot leave them (`buildRootEntry` refuses it). Asked for
+ * by panates/postgrejs, whose Rust gateway versions apart from its npm driver while the driver's
+ * releases keep their `v*` names. `version` and `github-release` both ask this one function, so
+ * the root's version and the releases cannot disagree about the mode. */
+export function releasesPerGroup(root: Package): boolean {
+  return root.config?.githubRelease?.perGroup === true;
+}
+
+/**
+ * The group the repository follows when it releases per group, out of `keys` (its version groups'
+ * keys): the only one, or the one `.rmanrc "githubRelease.latest"` names. The root takes that
+ * group's version, and its release is the one GitHub marks Latest. Throws when several groups exist
+ * and the setting names none of them.
+ */
+export function followedGroupKey(root: Package, keys: readonly string[]): string {
+  if (keys.length === 1) return keys[0]!;
+  const names = keys.map(groupNameOf);
+  const latest = root.config?.githubRelease?.latest;
+  if (!latest) {
+    throw new Error(
+      `"githubRelease.perGroup" with several version groups needs "githubRelease.latest": the group ` +
+        `whose release is the repository's latest, and whose version the root follows ` +
+        `(one of: ${names.join(', ')})`,
+    );
+  }
+  const key = keys.find(k => groupNameOf(k) === latest);
+  if (!key) {
+    throw new Error(
+      `"githubRelease.latest" names "${latest}", which is no version group here (one of: ${names.join(', ')})`,
+    );
+  }
+  return key;
+}
+
+/**
+ * The tag naming one group's release at `version`: the tag every member gets at that version.
+ * Throws when the members' tags differ - a pattern with `{name}` gives each member a tag of its
+ * own, and the release would have no single name.
+ */
+/* **Refused rather than picking one member's tag.** The release a CI job finds by its tag has to be
+ * the group's, and a group of `pkg-a@1.1.0` and `pkg-b@1.1.0` has no tag that is. A group releasing
+ * on its own declares a pattern without `{name}` (`gateway-v*`). */
+export function groupReleaseTag(members: readonly Package[], version: string): string {
+  const tags = [...new Set(members.map(pkg => ChangeHashService.expandTag(pkg, version)))];
+  if (tags.length !== 1) {
+    throw new Error(
+      `the group's members are tagged under several names (${tags.join(', ')}), so its release has no ` +
+        `single tag - declare a "changelog.tagPattern" without "{name}" for the group`,
+    );
+  }
+  return tags[0]!;
+}
+
+/** Every version group of `repository`: its key and the packages in it, leaving out a package that
+ *  takes no version (`unversionedReason`). */
+export function versionGroupsOf(repository: Repository): Map<string, Package[]> {
+  const groups = new Map<string, Package[]>();
+  for (const pkg of repository.getPackages()) {
+    if (unversionedReason(pkg)) continue;
+    const key = groupKeyOf(pkg);
+    const members = groups.get(key);
+    if (members) members.push(pkg);
+    else groups.set(key, [pkg]);
+  }
+  return groups;
 }
 
 const DEFAULT_RELEASE_TAG_PATTERN = 'release-*';

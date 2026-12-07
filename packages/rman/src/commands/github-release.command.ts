@@ -38,6 +38,22 @@ const config = {
    *  existing on the command line. */
   draft: { target: 'config', describe: 'Create the release as a draft', type: 'boolean' },
   prerelease: { target: 'config', describe: 'Mark the release as a prerelease', type: 'boolean' },
+  perGroup: {
+    target: 'config',
+    describe:
+      'One release per version group, each named after its own tag, instead of one for the ' +
+      'repository. The root follows the "latest" group rather than taking a calendar version, and ' +
+      'no repository release tag is made. Root-level.',
+    type: 'boolean',
+  },
+  latest: {
+    target: 'config',
+    describe:
+      'Under "perGroup", the group whose release GitHub marks Latest and whose version the root ' +
+      'follows - "default" for the implicit group, or a name given with "group". Needed once there ' +
+      'are several groups. Root-level.',
+    type: 'string',
+  },
   assets: {
     target: 'config',
     describe:
@@ -89,6 +105,9 @@ const githubReleaseCommand = registerCommand(app => {
               status: e.status,
               version: e.version,
               reason: e.reason,
+              /** Only under `githubRelease.perGroup` - `JSON.stringify` drops them otherwise. */
+              group: e.group,
+              latest: e.latest,
             })),
             undefined,
             2,
@@ -126,7 +145,9 @@ const githubReleaseCommand = registerCommand(app => {
         return;
       }
 
-      if (args.dryRun) return;
+      /** `--json` without `--yes` is the plan and nothing else: the prompt's "Not a TTY" line went to
+       *  stdout after the document, and a script reading it could no longer parse it. */
+      if (args.dryRun || (args.json && !args.yes)) return;
 
       let proceed = !!args.yes;
       if (!proceed) {

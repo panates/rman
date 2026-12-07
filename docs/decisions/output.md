@@ -18,6 +18,14 @@ log to a file, JSON under `--json` and text otherwise.
   release workflow `jq`s `rman publish --dry-run --json` and `rman list --json`; their stdout must
   stay one document. **The `!spec.ownsJson` guard is not reachable today** - none of those writes
   to the log - so `cli-log.spec.ts` pins the contract and its control stays green (measured).
+- **`version --yes --json` applies and prints what was done** (2026-12-07), the shape `publish
+  --yes --json` already had: one document at the end, everything a person reads on stderr. Asked
+  for by panates/postgrejs's release workflow, which must run its gateway jobs only when that
+  group released and with its tag; `git tag --points-at HEAD` cannot answer it once groups are
+  committed apart. `groups` is keyed by group name for `fromJSON()`. The version hooks' shell steps
+  went to the inherited stdout, so `RunService.runLifecycleSlot` takes `stdio: 'stderr'` and
+  `VersionService.ApplyOptions.hookOutput` passes it; a function step's own console is not
+  redirected.
 - **Only `RunService.schedule` writes events**, so `run`/`build`/`test` and any `forEachPackage`
   command. Everything else given either flag warns on stderr (`warnUnhonoured`), detected from
   `sink.used` rather than listed. Warn, not refuse: a log option must not be the reason a release

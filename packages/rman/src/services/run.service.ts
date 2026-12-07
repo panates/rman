@@ -837,6 +837,9 @@ export namespace RunService {
    * `${{ pkg.targetVersion }}`, so interpolating here would either be too early or need a scope this
    * service has no business holding.
    *
+   * `options.stdio: 'stderr'` sends a shell step's output to stderr, for a caller whose stdout is a
+   * document (`version --yes --json`).
+   *
    * **A list, not one joined string.** `VersionService` used to `join(' && ')` an array into a
    * single shell line, which a function step cannot be part of - and which quietly changed the
    * semantics of the shell case too, since `cd x && y` in one process is not the same as two.
@@ -846,6 +849,7 @@ export namespace RunService {
     script: string,
     slot: keyof ScriptSlots,
     fallback?: RunStepValue[],
+    options: { stdio?: 'inherit' | 'stderr' } = {},
   ): Promise<void> {
     const values = slotValues(slot, contributedSlots(pkg, script)?.[slot] ?? [], fallback ?? [], false);
     for (const value of values) {
@@ -863,7 +867,7 @@ export namespace RunService {
         await step.run(createStepContext(pkg, pkg.dirname, undefined, undefined, undefined, [script]));
         continue;
       }
-      await exec(step.command, { cwd: pkg.dirname, stdio: 'inherit', app: pkg.repository.app });
+      await exec(step.command, { cwd: pkg.dirname, stdio: options.stdio ?? 'inherit', app: pkg.repository.app });
     }
   }
 

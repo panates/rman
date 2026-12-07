@@ -2,10 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import fastGlob from 'fast-glob';
 import { Package } from '../core/classes/package.js';
-import { Repository } from '../core/classes/repository.js';
 import { Service } from '../core/classes/service.js';
 import { dirtyReason, GitHelper } from '../utils/git.js';
-import { isCalendarVersion, releaseTagPattern, repositoryReleaseTag } from '../utils/release-version.js';
+import {
+  followedGroupKey,
+  groupReleaseTag,
+  isCalendarVersion,
+  releasesPerGroup,
+  releaseTagPattern,
+  repositoryReleaseTag,
+  versionGroupsOf,
+} from '../utils/release-version.js';
+import { groupNameOf } from '../utils/version-group.js';
 import { ChangeHashService } from './change-hash.service.js';
 
 /**
@@ -62,6 +70,8 @@ export class GithubReleaseService extends Service {
         },
       ];
     }
+
+    if (releasesPerGroup(root)) return this.getGroupPlan(repo, git, options, deps);
 
     const tag = repositoryReleaseTag(root, root.version);
     const dirtyFiles = await git.listDirtyFiles();
@@ -120,27 +130,42 @@ export class GithubReleaseService extends Service {
    * correctly. A package with nothing in that range simply contributes no section, which is also
    * how a package that didn't ship in this release is left out - no ancestry arithmetic needed.
    *
+   * Under `githubRelease.perGroup` it creates one release per `'publish'` entry instead: notes and
+   * assets from that group's packages only (the root's go with the followed group), and every
+   * group but the followed one is created with GitHub's `make_latest: false`.
+   *
    * An existing release for the tag is updated rather than treated as a failure, so a re-run after
    * a partial failure converges.
    */
   async applyPlan(plan: GithubReleaseService.Entry[]): Promise<GithubReleaseService.Entry[]> {
     const repository = this.repository;
-    const entry = plan.find(e => e.status === 'publish');
-    if (!entry) return plan;
+    const root = repository.rootPackage;
+    const failed = new Map<GithubReleaseService.Entry, string>();
 
-    try {
-      const body = this.fitBody(this.quoteMentions(await this.releaseNotes(entry.tag!)));
-      const release = await createOrUpdateRelease(entry.repository!, entry.tag!, {
-        name: entry.tag!,
-        body,
-        draft: !!repository.rootPackage.config?.githubRelease?.draft,
-        prerelease: resolvePrerelease(repository.rootPackage, entry.version),
-      });
-      await uploadAssets(repository, entry.repository!, release.id);
-      return plan;
-    } catch (e: any) {
-      return plan.map(e2 => (e2 === entry ? { ...e2, status: 'error' as const, reason: e.message } : e2));
+    for (const entry of plan) {
+      if (entry.status !== 'publish') continue;
+      try {
+        const packages = entry.members
+          ? entry.latest
+            ? [...entry.members, root]
+            : entry.members
+          : [root, ...repository.getPackages()];
+        const notes = entry.members
+          ? await this.groupReleaseNotes(entry.tag!, packages)
+          : await this.releaseNotes(entry.tag!);
+        const release = await this.createOrUpdateRelease(entry.repository!, entry.tag!, {
+          name: entry.tag!,
+          body: this.fitBody(this.quoteMentions(notes)),
+          draft: !!root.config?.githubRelease?.draft,
+          prerelease: resolvePrerelease(root, entry.version),
+          ...(entry.latest === false ? { make_latest: 'false' as const } : {}),
+        });
+        await this.uploadAssets(entry.repository!, release.id, packages);
+      } catch (e: any) {
+        failed.set(entry, e.message);
+      }
     }
+    return plan.map(e => (failed.has(e) ? { ...e, status: 'error' as const, reason: failed.get(e) } : e));
   }
 
   /**
@@ -183,6 +208,116 @@ export class GithubReleaseService extends Service {
   }
 
   /**
+   * The plan under `githubRelease.perGroup`: one entry per version group, named after the group's
+   * own tag at its version, the followed group's first (`followedGroupKey`). A group whose tag is
+   * not here yet is `'skip'` - a line not released under its pattern so far - unless no group's tag
+   * is, which is an `'error'` as the repository-wide plan's missing tag is.
+   */
+  /* **`'skip'` for one missing tag, not `'error'`.** `github-release` runs in CI after every
+   * `version`, and a group that has never been released under its own pattern (the postgrejs
+   * gateway before its first `gateway-v*` tag) would otherwise fail every release of the others.
+   * When none of the tags is here, the clone has no tags or `version` never ran, which the
+   * repository-wide plan already refuses rather than releasing off the whole history. */
+  protected async getGroupPlan(
+    repo: string,
+    git: GitHelper,
+    options: GithubReleaseService.Options,
+    deps: GithubReleaseService.Deps,
+  ): Promise<GithubReleaseService.Entry[]> {
+    const root = this.repository.rootPackage;
+    const fail = (reason: string): GithubReleaseService.Entry[] => [
+      { package: root, version: root.version, repository: repo, status: 'error', reason },
+    ];
+    const groups = versionGroupsOf(this.repository);
+    let followed: string;
+    try {
+      followed = followedGroupKey(root, [...groups.keys()]);
+    } catch (e: any) {
+      return fail(e.message);
+    }
+    const dirtyFiles = await git.listDirtyFiles();
+    if (dirtyFiles.length) {
+      const reason = dirtyReason(dirtyFiles, this.repository.dirname);
+      if (!options.ignoreDirty) return fail(reason);
+      return [{ package: root, version: root.version, repository: repo, status: 'skip', reason }];
+    }
+
+    const releaseExists = deps.releaseExists ?? defaultReleaseExists;
+    const keys = [followed, ...[...groups.keys()].filter(k => k !== followed)];
+    const entries: GithubReleaseService.Entry[] = [];
+    let missing = 0;
+    for (const key of keys) {
+      const members = groups.get(key)!;
+      const version = members[0]!.versionScheme.highestVersion(members.map(m => m.version)) ?? members[0]!.version;
+      const base = {
+        package: members[0]!,
+        version,
+        repository: repo,
+        group: groupNameOf(key),
+        latest: key === followed,
+        members,
+      };
+      let tag: string;
+      try {
+        tag = groupReleaseTag(members, version);
+      } catch (e: any) {
+        entries.push({ ...base, status: 'error', reason: `group "${base.group}": ${e.message}` });
+        continue;
+      }
+      if (!(await git.tagExists(tag))) {
+        missing++;
+        entries.push({ ...base, tag, status: 'skip', reason: `no tag "${tag}" here - not released under it yet` });
+        continue;
+      }
+      try {
+        const exists = await releaseExists(repo, tag);
+        entries.push({
+          ...base,
+          tag,
+          status: exists ? 'up-to-date' : 'publish',
+          reason: exists ? `${repo} already has a release for ${tag}` : 'never released',
+        });
+      } catch (e: any) {
+        entries.push({ ...base, tag, status: 'error', reason: e.message });
+      }
+    }
+    if (missing === keys.length) {
+      return fail(
+        `no group's release tag exists here (${entries.map(e => e.tag).join(', ')}) - run "version" ` +
+          'first, or fetch tags into this clone',
+      );
+    }
+    return entries;
+  }
+
+  /**
+   * The body of one group's release: a changelog section per package in `packages` (the group's,
+   * and the root with the followed group), each bounded by its own previous tag before `tag`.
+   */
+  /* Each package's own previous tag rather than a previous *release* tag: under per-group releases
+   * the group's tag is the release tag, and `previousPackageTag` steps back from it for every
+   * member - the boundary the repository-wide notes use when no earlier repository release exists.
+   * A package never tagged before starts at the first commit, as there. */
+  protected async groupReleaseNotes(tag: string, packages: readonly Package[]): Promise<string> {
+    const git = new GitHelper({ cwd: this.repository.dirname });
+    const firstCommit = await git.rootCommit();
+    if (!firstCommit) return '';
+    const sections: string[] = [];
+    for (const pkg of new Set(packages)) {
+      const from = (await this.previousPackageTag(git, pkg, tag)) ?? firstCommit;
+      const entries = await this.repository.app.getService('changelog').getEntries({
+        from,
+        fromRoot: true,
+        includeSkipped: true,
+        scope: pkg.name,
+        version: pkg.version,
+      });
+      for (const entry of entries) sections.push(entry.content.trim());
+    }
+    return sections.join('\n\n');
+  }
+
+  /**
    * The release tag `pkg` had before the one `releaseTag` carries: the package's nearest tag
    * reachable from `releaseTag`, then the nearest one before that, under any of the package's tag
    * patterns. `undefined` when the package has no earlier tag.
@@ -207,6 +342,72 @@ export class GithubReleaseService extends Service {
       if (current) return git.describeTag(pattern, `${current}^`);
     }
     return undefined;
+  }
+
+  /**
+   * Creates the release for `tag` in `repository`, or updates the one that already exists, and
+   * returns its id.
+   */
+  /* 422 is how the API reports "a release for this tag already exists" - converge onto it instead
+   * of failing, so re-running after a partially failed release finishes the job. A `protected` step
+   * rather than a module function so a spec can see what is sent without GitHub. */
+  protected async createOrUpdateRelease(
+    repository: string,
+    tag: string,
+    fields: GithubReleaseService.ReleaseFields,
+  ): Promise<{ id: number }> {
+    const res = await fetch(`${GITHUB_API}/repos/${repository}/releases`, {
+      method: 'POST',
+      headers: { ...githubHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tag_name: tag, ...fields }),
+    });
+    if (res.ok) return (await res.json()) as { id: number };
+    if (res.status !== 422) {
+      throw new Error(`Unable to create GitHub release "${tag}": ${res.status} ${res.statusText}`);
+    }
+    const existing = await fetch(`${GITHUB_API}/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`, {
+      headers: githubHeaders(),
+    });
+    if (!existing.ok) {
+      throw new Error(`Unable to create GitHub release "${tag}": ${res.status} ${res.statusText}`);
+    }
+    const release = (await existing.json()) as { id: number };
+    const updated = await fetch(`${GITHUB_API}/repos/${repository}/releases/${release.id}`, {
+      method: 'PATCH',
+      headers: { ...githubHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields),
+    });
+    if (!updated.ok) {
+      throw new Error(`Unable to update GitHub release "${tag}": ${updated.status} ${updated.statusText}`);
+    }
+    return release;
+  }
+
+  /**
+   * Uploads every file the `githubRelease.assets` globs of `packages` match to release `releaseId`,
+   * each glob resolved against its own package's directory.
+   */
+  /* An app ships its artifacts from its own folder. Under per-group releases each group's go to that
+   * group's release; otherwise every package's land on the one release the repository cut. */
+  protected async uploadAssets(repo: string, releaseId: number, packages: readonly Package[]): Promise<void> {
+    for (const pkg of new Set(packages)) {
+      const patterns = pkg.config.githubRelease?.assets;
+      if (!patterns?.length) continue;
+
+      const files = await fastGlob(patterns, { cwd: pkg.dirname, absolute: true, onlyFiles: true });
+      for (const file of files) {
+        const name = path.basename(file);
+        const res = await fetch(
+          `${GITHUB_UPLOADS}/repos/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`,
+          {
+            method: 'POST',
+            headers: { ...githubHeaders(), 'Content-Type': 'application/octet-stream' },
+            body: fs.readFileSync(file),
+          },
+        );
+        if (!res.ok) throw new Error(`Unable to upload asset "${name}": ${res.status} ${res.statusText}`);
+      }
+    }
   }
 
   /**
@@ -311,71 +512,23 @@ async function defaultReleaseExists(repository: string, tag: string): Promise<bo
   throw new Error(`GitHub release lookup for "${tag}" failed: ${res.status} ${res.statusText}`);
 }
 
-async function createOrUpdateRelease(
-  repository: string,
-  tag: string,
-  fields: { name: string; body: string; draft: boolean; prerelease: boolean },
-): Promise<{ id: number }> {
-  const res = await fetch(`${GITHUB_API}/repos/${repository}/releases`, {
-    method: 'POST',
-    headers: { ...githubHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tag_name: tag, ...fields }),
-  });
-  if (res.ok) return (await res.json()) as { id: number };
-
-  // 422 is how the API reports "a release for this tag already exists" - converge onto it instead
-  // of failing, so re-running after a partially failed release finishes the job.
-  if (res.status !== 422) {
-    throw new Error(`Unable to create GitHub release "${tag}": ${res.status} ${res.statusText}`);
-  }
-  const existing = await fetch(`${GITHUB_API}/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`, {
-    headers: githubHeaders(),
-  });
-  if (!existing.ok) {
-    throw new Error(`Unable to create GitHub release "${tag}": ${res.status} ${res.statusText}`);
-  }
-  const release = (await existing.json()) as { id: number };
-  const updated = await fetch(`${GITHUB_API}/repos/${repository}/releases/${release.id}`, {
-    method: 'PATCH',
-    headers: { ...githubHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify(fields),
-  });
-  if (!updated.ok) {
-    throw new Error(`Unable to update GitHub release "${tag}": ${updated.status} ${updated.statusText}`);
-  }
-  return release;
-}
-
-/** Every `githubRelease.assets` glob across the repository, each resolved against its own
- *  package's directory - an app ships its artifacts from its own folder, but they all land on the
- *  one release the repository cut. */
-async function uploadAssets(repository: Repository, repo: string, releaseId: number): Promise<void> {
-  for (const pkg of [repository.rootPackage, ...repository.getPackages()]) {
-    const patterns = pkg.config.githubRelease?.assets;
-    if (!patterns?.length) continue;
-
-    const files = await fastGlob(patterns, { cwd: pkg.dirname, absolute: true, onlyFiles: true });
-    for (const file of files) {
-      const name = path.basename(file);
-      const res = await fetch(
-        `${GITHUB_UPLOADS}/repos/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`,
-        {
-          method: 'POST',
-          headers: { ...githubHeaders(), 'Content-Type': 'application/octet-stream' },
-          body: fs.readFileSync(file),
-        },
-      );
-      if (!res.ok) throw new Error(`Unable to upload asset "${name}": ${res.status} ${res.statusText}`);
-    }
-  }
-}
-
 export namespace GithubReleaseService {
   /** Injectable "does this release already exist" check - mainly for tests, so they don't depend
    *  on network access or a real GitHub token. Same shape as `DockerPublishService.Deps`' own
    *  `imageExists`. */
   export interface Deps {
     releaseExists?: (repository: string, tag: string) => Promise<boolean>;
+  }
+
+  /** What `createOrUpdateRelease` sends GitHub besides the tag. */
+  export interface ReleaseFields {
+    name: string;
+    body: string;
+    draft: boolean;
+    prerelease: boolean;
+    /** GitHub's own spelling, a string: sent only as `'false'`, for a group the repository does not
+     *  follow, so GitHub's default leaves every other release Latest as it does today. */
+    make_latest?: 'false';
   }
 
   export interface Options {
@@ -387,13 +540,21 @@ export namespace GithubReleaseService {
     repository?: string;
   }
 
-  /** The repository's release outcome - see `getPlan`. At most one of these: a GitHub Release
-   *  belongs to the repository, not to a package. */
+  /** One release outcome - see `getPlan`. At most one of these, for the repository, unless it
+   *  releases per group (`githubRelease.perGroup`): then one per version group. */
   export interface Entry {
-    /** Always the repository root - a release covers the whole source tree, not one package. */
+    /** The repository root - a release covers the whole source tree, not one package. Under
+     *  per-group releases, the group's first package. */
     package: Package;
-    /** The repository's own release version (see `buildRootEntry`). */
+    /** The repository's own release version (see `buildRootEntry`), or the group's. */
     version: string;
+    /** Under per-group releases: the group's name - `default`, or the one `.rmanrc group` gave. */
+    group?: string;
+    /** Under per-group releases: whether this is the group the repository follows, whose release
+     *  GitHub marks Latest. */
+    latest?: boolean;
+    /** Under per-group releases: the group's packages, whose notes and assets the release carries. */
+    members?: Package[];
     status: 'publish' | 'skip' | 'up-to-date' | 'error';
     /** The tag this release belongs to - the repository release tag on a calendar version, the
      *  single shared version's tag otherwise. */

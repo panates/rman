@@ -1570,7 +1570,7 @@ describe('services/version', () => {
         const { dir } = fixtureWithOrigin();
         const repo0 = await createRepository(dir);
         const created = await service('version').applyPlan(await planner().getPlan(repo0));
-        expect(created.tags).toEqual([{ name: 'v1.1.0', created: true }]);
+        expect(created.tags).toEqual([{ name: 'v1.1.0', created: true, group: 'default' }]);
 
         /**
          * The case `applyPlan`'s `tagExists` check exists for: a tag that is **not reachable from
@@ -1588,7 +1588,7 @@ describe('services/version', () => {
 
         const repo = await createRepository(other.dir);
         const result = await service('version').applyPlan(await planner().getPlan(repo));
-        expect(result.tags).toEqual([{ name: 'v1.1.0', created: false }]);
+        expect(result.tags).toEqual([{ name: 'v1.1.0', created: false, group: 'default' }]);
       });
 
       it('says whether it pushed, which is otherwise indistinguishable', async () => {

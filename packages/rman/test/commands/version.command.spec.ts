@@ -416,6 +416,71 @@ describe('commands/version', () => {
       expect(pkg.version).toBe('1.0.0');
     });
 
+    /**
+     * **`--yes --json` applies, and prints what was done as one document.** Asked for by
+     * panates/postgrejs's release workflow: a job has to know which group released and under which
+     * tag, and `git tag --points-at HEAD` misses a group's tag whenever another group was committed
+     * after it.
+     */
+    describe('with --yes', () => {
+      it('applies, and prints each released group with its version and tag', async () => {
+        const dir = fixture();
+        const lines = await captureLogs(() => runCli({ cwd: dir, argv: ['version', '--yes', '--json'] }));
+        const doc = JSON.parse(lines.join('\n'));
+
+        expect(doc.groups).toEqual({
+          default: { version: '1.0.1', tag: 'v1.0.1', tags: ['v1.0.1'], packages: ['pkg-a'] },
+        });
+        expect(doc.tags).toEqual([{ name: 'v1.0.1', created: true, group: 'default' }]);
+        expect(doc.pushed).toBe(false);
+        expect(doc.plan.find((e: any) => e.name === 'pkg-a')).toMatchObject({ status: 'bump', to: '1.0.1' });
+        const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'packages/a/package.json'), 'utf-8'));
+        expect(pkg.version).toBe('1.0.1');
+      });
+
+      it('prints an empty "groups" when nothing is due, so a workflow can still read it', async () => {
+        const dir = fixture();
+        git(dir, 'tag', 'v1.0.1');
+        writeJson(dir, 'packages/a/package.json', { name: 'pkg-a', version: '1.0.1' });
+        commitAll(dir, 'chore(release): v1.0.1');
+        git(dir, 'tag', '-f', 'v1.0.1');
+        const lines = await captureLogs(() => runCli({ cwd: dir, argv: ['version', '--yes', '--json'] }));
+        const doc = JSON.parse(lines.join('\n'));
+        expect(doc.groups).toEqual({});
+        expect(doc.tags).toEqual([]);
+      });
+
+      it('keys each group by name, with its own tag, when groups release on their own', async () => {
+        const dir = tmp();
+        writeJson(dir, 'package.json', {
+          name: 'root',
+          private: true,
+          version: '1.0.0',
+          workspaces: ['packages/*'],
+          rman: { githubRelease: { perGroup: true, latest: 'default' }, '[*]': { changelog: { tagPattern: 'v*' } } },
+        });
+        writeJson(dir, 'packages/a/package.json', { name: 'pkg-a', version: '1.0.0' });
+        writeJson(dir, 'packages/g/package.json', {
+          name: 'gateway',
+          version: '1.0.0',
+          rman: { group: 'gateway', changelog: { tagPattern: 'gateway-v*' } },
+        });
+        initGit(dir);
+        commitAll(dir, 'init');
+        git(dir, 'tag', 'v1.0.0');
+        git(dir, 'tag', 'gateway-v1.0.0');
+        fs.writeFileSync(path.join(dir, 'packages/g/x.txt'), 'x');
+        commitAll(dir, 'fix: gateway fix');
+
+        const lines = await captureLogs(() => runCli({ cwd: dir, argv: ['version', '--yes', '--json'] }));
+        const doc = JSON.parse(lines.join('\n'));
+        expect(doc.groups).toEqual({
+          gateway: { version: '1.0.1', tag: 'gateway-v1.0.1', tags: ['gateway-v1.0.1'], packages: ['gateway'] },
+        });
+        expect(doc.release).toBeUndefined();
+      });
+    });
+
     it('the "changed" command it replaced is gone', async () => {
       const dir = fixture();
       /**
