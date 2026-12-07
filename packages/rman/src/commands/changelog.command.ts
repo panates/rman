@@ -215,6 +215,20 @@ export interface ChangelogExtraKeys {
    */
   groupFiles?: ConfigValue<Record<string, string>>;
   /**
+   * Gives a commit to a package or group by its Conventional Commits scope, whatever files it
+   * touches - `{ gateway: 'gateway' }`. Each value is a named group (`.rmanrc group`) or a package
+   * name. Read off the repository root only.
+   *
+   * A commit whose scope is listed goes to that group's or package's changelog and nowhere else.
+   * Its files are not looked at. A commit with no scope, or with a scope not listed, keeps the
+   * default rule: it goes to every package its files fall under, and files outside every package
+   * count for the root. The scope is matched exactly, case included. A value naming no group and no
+   * package is refused.
+   *
+   * Only the notes follow it. Which packages get a new version is still decided by the files.
+   */
+  scopes?: ConfigValue<Record<string, string>>;
+  /**
    * The heading each Conventional Commits type is listed under -
    * `{ feat: 'New Features', dev: 'Development Changes' }`. Per-package cascaded.
    *

@@ -1345,6 +1345,89 @@ describe('services/changelog', () => {
         expect(entries.find(e => e.label === 'dialects')!.file).toBe(path.join(dir, 'NOTES-dialects.md'));
       });
     });
+
+    /**
+     * **`changelog.scopes` - a commit goes where its scope says, whatever files it touches.** Asked for
+     * by postgrejs: a Cargo workspace in a group of its own, the root in the driver's group, so a
+     * `ci(gateway): ...` touching only `.github/` landed in the driver's notes.
+     */
+    describe('changelog.scopes', () => {
+      /** pkg-a in a group of its own, the root and pkg-b in the default one - the postgrejs shape. */
+      function scopedFixture(changelog?: unknown): { dir: string; baseHash: string } {
+        const fixture = groupFixture({ '[pkg-a]': { group: 'gw' }, ...(changelog ? { changelog } : {}) });
+        const run = (...args: string[]) => execFileSync('git', args, { cwd: fixture.dir, stdio: 'pipe' });
+        const commit = (message: string, files: string[]) => {
+          for (const f of files) {
+            fs.mkdirSync(path.dirname(path.join(fixture.dir, f)), { recursive: true });
+            fs.writeFileSync(path.join(fixture.dir, f), message);
+          }
+          run('add', '-A');
+          run('commit', '-q', '-m', message);
+        };
+        /** Only a root file: by files, the root's - and so the default group's. */
+        commit('ci(gw): push the images', ['.github/workflows/gw.yml']);
+        /** pkg-a and a root file: by files, both groups'. */
+        commit('feat(gw): add a route', ['packages/a/route.txt', 'docs/gw.md']);
+        /** A scope nobody listed, on a root file. */
+        commit('chore(tooling): bump a dev tool', ['tooling.json']);
+        return fixture;
+      }
+
+      const byLabel = (entries: ChangelogService.Entry[], label: string) =>
+        entries.find(e => e.label === label)?.content ?? '';
+
+      it('without the key, a scoped commit touching a root file lands in the root group too', async () => {
+        const { dir, baseHash } = scopedFixture();
+        await createRepository(dir);
+
+        const entries = await service('changelog').getEntries({ from: baseHash, groupBy: 'group' });
+        const defaultNotes = byLabel(entries, `${path.basename(dir)} repository`);
+
+        /** The behaviour the key exists to change, pinned so the opt-in stays an opt-in. */
+        expect(defaultNotes).toContain('push the images');
+        expect(defaultNotes).toContain('add a route');
+      });
+
+      it('sends a listed scope to its group only, files and all', async () => {
+        const { dir, baseHash } = scopedFixture({ scopes: { gw: 'gw' } });
+        await createRepository(dir);
+
+        const entries = await service('changelog').getEntries({ from: baseHash, groupBy: 'group' });
+        const defaultNotes = byLabel(entries, `${path.basename(dir)} repository`);
+        const gwNotes = byLabel(entries, 'gw');
+
+        expect(gwNotes).toContain('push the images');
+        expect(gwNotes).toContain('add a route');
+        expect(defaultNotes).not.toContain('push the images');
+        expect(defaultNotes).not.toContain('add a route');
+        /** An unlisted scope, no scope at all and another package's commit keep the file rule. */
+        expect(defaultNotes).toContain('bump a dev tool');
+        expect(defaultNotes).toContain('update readme');
+        expect(defaultNotes).toContain('correct a bug');
+        expect(gwNotes).not.toContain('bump a dev tool');
+      });
+
+      it('takes a package name as well as a group name', async () => {
+        const { dir, baseHash } = scopedFixture({ scopes: { tooling: 'pkg-b' } });
+        await createRepository(dir);
+
+        const entries = await service('changelog').getEntries({ from: baseHash });
+
+        expect(byLabel(entries, 'pkg-b')).toContain('bump a dev tool');
+        expect(byLabel(entries, `${path.basename(dir)} repository`)).not.toContain('bump a dev tool');
+      });
+
+      /** rman drops an unknown config key in silence; a typo here would put the scope back on the
+       *  file rule with nothing saying so. */
+      it('refuses a value naming no group and no package', async () => {
+        const { dir, baseHash } = scopedFixture({ scopes: { gw: 'gateway' } });
+        await createRepository(dir);
+
+        await expect(service('changelog').getEntries({ from: baseHash, groupBy: 'group' })).rejects.toThrow(
+          /"changelog\.scopes\.gw" names "gateway", which is neither a group nor a package\. Named groups here: gw/,
+        );
+      });
+    });
   });
 
   /**

@@ -210,6 +210,31 @@ Design decisions moved out of `CLAUDE.md`. Covers `ChangelogService`: boundaries
     the sync commit it would land one commit *before* the tag, leaving `git show <tag>` without the
     notes for the release it names. `claimedByGroup` is that guard, and the group commit's file list
     is a `Set` because the members share one path.
+- **`changelog.scopes` gives a commit to a package or group by its Conventional Commits scope**
+  (`commitOwners`, `scopeOwners`), opt-in, read off the root. Asked for by postgrejs (2.49.0): a
+  Cargo workspace in a group of its own (`gateway`) beside the npm driver, with the root in the
+  driver's group. By files, `ci(gateway): push the images` touches only `.github/workflows/`, a root
+  file, so it is the driver's. Measured on postgrejs `dev` since v3.17.1: 67 commits scoped
+  `(gateway)`, 13 touching only root files and 46 touching `gateway/` plus root files - 59 in the
+  driver's notes.
+  - **The scope wins outright, files and all.** The alternative was a file rule: root files count
+    for the root only when the commit touches no package. It would still leave the 13 root-only
+    commits in the driver's notes, which is why the scope, not the files, is the signal.
+  - **An unlisted scope, or none, keeps the file rule**, broad-commit threshold included. No
+    repository changes until it lists a scope.
+  - **A value naming no group and no package is refused.** rman drops an unknown key in silence,
+    and a typo here would put the scope back on the file rule - the notes the key was added to fix,
+    with nothing saying so.
+  - **Notes only.** `VersionPlanService` bumps a non-root package from commits under its own
+    directory, so a root file never bumps it and there is no bump for a scope to correct. The root
+    is not driven by its files either under `perGroup`: on the postgrejs clone its plan row reads
+    "follows the "default" group". A scoped commit that touches a package it does not name still
+    bumps that package, with no line in its notes.
+  - **Measured on a postgrejs clone** (`dev` bf77494, `changelog --from v3.17.1 --include-skipped
+    --unreleased`): without the key the default group's notes had 91 lines, 59 of them
+    `**gateway:**`; with `scopes: { gateway: gateway }`, 32 and 0, and the gateway group's notes went
+    from 59 lines to 72, all 67 scoped commits in them. Per package (`--scope postgrejs`, the shape
+    `github-release` asks), the driver went from 10 gateway lines to 0.
 - **A group name is a file name, so it is checked where it is read** (`assertGroupName`, in
   `groupKeyOf`): a letter or digit, then letters, digits, `.`, `-`, `_`, at most 15. The alternative
   was escaping it at the one place it is written, and that is the worse half - an escape turns
