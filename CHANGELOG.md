@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to ae94349eaa82d12fed6253f0e054c334ebc6028f -->
+<!-- rman:documented-up-to 63927269deecb71fa0114a56a60175241fca3791 -->
+
+## v2.48.0 (2026-12-07)
+
+### ✨ Features
+
+- **version:** one GitHub Release per version group, and --yes --json reports what was tagged (045e036)
+
+### 🧹 Chores
+
+- **deps:** lift @swc/core to 1.16.30 and js-yaml to 5.5.1 (3cb33ec)
+
+---
 
 ## v2.47.5 (2026-12-04)
 

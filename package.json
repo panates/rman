@@ -1,7 +1,7 @@
 {
   "name": "rman-repo",
   "description": "Repository manager - monorepo root",
-  "version": "2.47.5",
+  "version": "2.48.0",
   "private": true,
   "type": "module",
   "author": "Panates",
