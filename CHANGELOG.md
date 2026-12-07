@@ -1,6 +1,22 @@
 # Changelog
 
-<!-- rman:documented-up-to c1f27632ffb593c63f7abaea79286de1bb8c0bd4 -->
+<!-- rman:documented-up-to ec5adebfb9ba3372f027481763bb217fe3eedcda -->
+
+## v2.49.1 (2026-12-07)
+
+### 🐛 Bug Fixes
+
+- **commands:** apply a command's "platform" key as "platforms", with a warning (1507daa)
+
+### 📚 Documentation
+
+- verify the docs baselines against 2.49.0 (269fcfb)
+
+### 🧹 Chores
+
+- **deps:** update typescript-eslint to 8.75.0 (c7c6e4c)
+
+---
 
 ## v2.49.0 (2026-12-07)
 
