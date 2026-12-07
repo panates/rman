@@ -591,6 +591,17 @@ export namespace RmanConfig {
      * `filterPackages` is called by services that do not know which command is running. */
     platforms?: string[];
     /**
+     * @deprecated Write `platforms: ['node']`. Applied as `platforms` when that is absent, with a
+     * warning on stderr each time the command runs.
+     */
+    /* **Honoured, not refused, because a published preset already says it.**
+     * `@panates/rman-preset` up to 2.3.1 declared `platform: 'node'` on all five of its commands,
+     * which rman ignored without a word - `rman check` then read a `package.json` in
+     * `panates/postgrejs`'s Cargo `gateway/` and failed. Refusing the key would have stopped every
+     * repository still on that preset the moment CI's floating rman 2 picked up the release, so it
+     * warns and does what the author meant; the preset itself writes `platforms` from 2.3.2. */
+    platform?: string | string[];
+    /**
      * yargs parser switches this command needs. `exec` is the only one so far and needs two:
      * `populate--` to keep everything after `--` out of its own options, and
      * `unknown-options-as-args` so the flags of the command *being run* pass through untouched.

@@ -451,6 +451,47 @@ describe('cli: the command context', () => {
     const out = (await captureLogs(() => runCli({ cwd: dir, argv: ['sweep'] }))).join('\n');
     expect(out).toContain('swept:pkg-a,pkg-b');
   });
+
+  /** A declared command reporting the technologies rman narrows it to - `commandPlatforms` is what
+   *  `filterPackages` reads, so this is the whole effect of the key. */
+  function platformProbe(dir: string, key: string): void {
+    fs.mkdirSync(path.join(dir, 'tools'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'tools', 'probe.mjs'),
+      `export default () => ({
+         command: 'probe',
+         describe: 'probe',
+         ${key},
+         handler: args => { console.log('platforms:' + JSON.stringify(args.commandPlatforms ?? null)); },
+       });\n`,
+    );
+    fs.writeFileSync(path.join(dir, '.rmanrc'), JSON.stringify({ commands: 'tools/*.mjs' }));
+  }
+
+  /** **`platform`, singular, is applied and warned about** - `@panates/rman-preset` up to 2.3.1
+   *  declared it, and rman ignoring it ran `rman check` on a Cargo package. */
+  it('applies a "platform" key as "platforms", and says to rename it', async () => {
+    const dir = fixtureRepo();
+    platformProbe(dir, "platform: 'node'");
+    let out = '';
+    const err = await captureStderr(async () => {
+      out = (await captureLogs(() => runCli({ cwd: dir, argv: ['probe'] }))).join('\n');
+    });
+    expect(out).toContain('platforms:["node"]');
+    expect(err).toContain('command "probe" declares "platform"');
+    expect(err).toContain('platforms: ["node"]');
+  });
+
+  it('says nothing about "platforms", the key it reads', async () => {
+    const dir = fixtureRepo();
+    platformProbe(dir, "platforms: ['node']");
+    let out = '';
+    const err = await captureStderr(async () => {
+      out = (await captureLogs(() => runCli({ cwd: dir, argv: ['probe'] }))).join('\n');
+    });
+    expect(out).toContain('platforms:["node"]');
+    expect(err).not.toContain('declares "platform"');
+  });
 });
 
 /**
