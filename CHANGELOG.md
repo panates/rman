@@ -1,6 +1,22 @@
 # Changelog
 
-<!-- rman:documented-up-to 63927269deecb71fa0114a56a60175241fca3791 -->
+<!-- rman:documented-up-to c1f27632ffb593c63f7abaea79286de1bb8c0bd4 -->
+
+## v2.49.0 (2026-12-07)
+
+### ✨ Features
+
+- **changelog:** send a commit to a group or package by its scope (changelog.scopes) (c8fe449)
+
+### 📚 Documentation
+
+- verify the docs baselines against 2.48.0 (9e9604d)
+
+### 🧹 Chores
+
+- **deps:** lift brace-expansion to 5.1.4 in the lockfile (2a450c9)
+
+---
 
 ## v2.48.0 (2026-12-07)
 
