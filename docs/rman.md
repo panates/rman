@@ -413,6 +413,10 @@ export const deployCommand = declareCommand(app => ({
   (`config`, `list`, `changelog`) declares this so nothing is written around it. A command whose
   `config` holds a `json` option is treated as owning `--json` - the global run-log `--json` leaves
   its stdout alone.
+- **`platforms: ['node']` narrows the command to those technologies** - every package list it
+  passes through `filterPackages` leaves the others out, before the user's `--platform`. Absent
+  means every platform. `platform` (singular) is applied the same way with a warning on stderr: a
+  preset wrote it (`@panates/rman-preset` before 2.3.2), so it is honoured rather than refused.
 - **`shadowable: true` lets a contributed command take the name.** Only `build` and `test` carry
   it - both are `run <script>` under a shorter name - so a preset's own `test` (one run at the
   repository root, say) replaces rman's alias instead of throwing. A shadowed built-in is not

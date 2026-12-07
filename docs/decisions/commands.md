@@ -174,6 +174,16 @@ The third is not deprecated: a repository's own command has no `app` to close ov
 `CommandContext` it gets. `cli.ts` turns either plugin form into a `CommandModule` and there is one
 `program.command` call for all of them.
 
+**`platform`, singular, is honoured with a warning rather than refused.** The key is `platforms:
+['node']`, and until 2.50 a declaration's unknown keys were ignored without a word.
+`@panates/rman-preset` up to 2.3.1 wrote `platform: 'node'` on all five of its commands, so
+`rman check` in `panates/postgrejs` read a `package.json` in its Cargo `gateway/` and failed.
+Refusing the key was the first plan, and it would have stopped every repository still on that
+preset as soon as CI's floating rman 2 picked the release up - so `toYargsCommand` applies it as
+`platforms` when that is absent and writes a line to stderr each time the command runs (stderr,
+because the `Logger` writes to stdout and a `--json` command owns that). The preset writes
+`platforms` from 2.3.2. Pinned by `cli.spec.ts` ("applies a `platform` key as `platforms`").
+
 ## A repository's own commands (`.rman/*.mjs`)
 
 [`src/core/custom-command.ts`](../../packages/rman/src/core/interfaces/custom-command.ts). A module there becomes `rman <its file

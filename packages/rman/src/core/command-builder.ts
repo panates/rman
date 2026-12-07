@@ -86,8 +86,18 @@ function wrapHandler(
   contextFor?: (args: any) => CommandContext,
 ): CommandModule['handler'] {
   const handler = meta.handler as (args: any, context?: CommandContext) => any;
+  const legacy = meta.platforms === undefined && meta.platform !== undefined;
+  const platforms = legacy ? [meta.platform!].flat() : meta.platforms;
   return (args: any) => {
-    if (meta.platforms?.length) args.commandPlatforms = meta.platforms;
+    if (legacy && args.logLevel !== 'silent') {
+      /* stderr, not the `Logger`: that one writes to stdout, which a `--json` command owns. */
+      process.stderr.write(
+        `rman: command "${commandName(meta.command)}" declares "platform", which rman reads as ` +
+          `"platforms" - write platforms: ${JSON.stringify(platforms)}. If it comes from a package ` +
+          `(e.g. @panates/rman-preset before 2.3.2), upgrade that package.\n`,
+      );
+    }
+    if (platforms?.length) args.commandPlatforms = platforms;
     return handler(args, contextFor?.(args));
   };
 }
