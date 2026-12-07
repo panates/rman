@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect } from 'expect';
 import type { RmanApplication } from '../../src/core/application.js';
+import type { Package } from '../../src/core/classes/package.js';
 import { GithubReleaseService } from '../../src/services/github-release.service.js';
 import { createApp, createRepository, planner, service, useTestEcosystem } from '../_fixture.js';
 
@@ -225,7 +226,7 @@ describe('services/github-release', () => {
 
       const repo = await createRepository(dir);
       const result = await service('version').applyPlan(await planner().getPlan(repo));
-      expect(result.tags).toEqual([{ name: 'v1.2.1', created: true }]);
+      expect(result.tags).toEqual([{ name: 'v1.2.1', created: true, group: 'default' }]);
     });
 
     it('uncommitted changes abort the plan, unless ignoreDirty downgrades it to a skip', async () => {
@@ -395,6 +396,197 @@ describe('services/github-release', () => {
       const body = notes.quote(await notes.read(`v${after.rootPackage.version}`));
       expect(body).not.toMatch(/(^|[^`])@acme/m);
       expect(body).toContain('work around `@acme/lib`');
+    });
+  });
+
+  /**
+   * **One release per version group, on request** (`githubRelease.perGroup`). Asked for by
+   * panates/postgrejs: its Rust gateway versions apart from the npm driver, and the driver's
+   * releases must keep their `v*` names - with two groups the root would otherwise take a calendar
+   * version and the repository one `release-*` release.
+   */
+  describe('per-group releases', () => {
+    /** A driver group tagged `v*` and a `gateway` group tagged `gateway-v*`, both released once. */
+    function twoLines(rootRman: Record<string, unknown> = { githubRelease: { perGroup: true, latest: 'default' } }) {
+      const dir = tmp();
+      writeJson(dir, 'package.json', {
+        name: 'root',
+        private: true,
+        version: '3.0.0',
+        workspaces: ['packages/*'],
+        rman: { ...rootRman, '[*]': { changelog: { tagPattern: 'v*' } } },
+      });
+      writeJson(dir, 'packages/a/package.json', { name: 'pkg-a', version: '3.0.0' });
+      writeJson(dir, 'packages/g/package.json', {
+        name: 'gateway',
+        version: '1.0.0',
+        rman: { group: 'gateway', changelog: { tagPattern: 'gateway-v*' } },
+      });
+      initGit(dir);
+      git(dir, 'tag', 'v3.0.0');
+      git(dir, 'tag', 'gateway-v1.0.0');
+      return dir;
+    }
+
+    function commit(dir: string, file: string, message: string) {
+      fs.appendFileSync(path.join(dir, file), 'x');
+      git(dir, 'add', '-A');
+      git(dir, 'commit', '-q', '-m', message);
+    }
+
+    async function version(dir: string) {
+      const repo = await createRepository(dir);
+      const plan = await planner().getPlan(repo);
+      return { plan, result: await service('version').applyPlan(plan) };
+    }
+
+    const rootOf = <E extends { group: string }>(plan: E[]): E | undefined => plan.find(e => e.group === 'root');
+
+    it('keeps the root on the followed group and makes no repository release tag', async () => {
+      const dir = twoLines();
+      commit(dir, 'packages/a/x.txt', 'feat: driver feature');
+      commit(dir, 'packages/g/x.txt', 'fix: gateway fix');
+      const { plan, result } = await version(dir);
+      expect(rootOf(plan)).toMatchObject({ status: 'bump', from: '3.0.0', to: '3.1.0' });
+      expect(result.tags.map(t => t.name).sort()).toEqual(['gateway-v1.0.1', 'v3.1.0']);
+
+      await createRepository(dir);
+      const planned = await service('githubRelease').getPlan({}, { releaseExists: async () => false });
+      expect(planned.map(e => [e.group, e.tag, e.latest, e.status])).toEqual([
+        ['default', 'v3.1.0', true, 'publish'],
+        ['gateway', 'gateway-v1.0.1', false, 'publish'],
+      ]);
+    });
+
+    /** The root's own `v*` tag at the gateway's number would be `v1.0.1` - a driver tag name, and in
+     *  panates/postgrejs an old driver release already holds `v1.0.1`. */
+    it('tags no repository release when the root follows a group tagged under another name', async () => {
+      const dir = twoLines({ githubRelease: { perGroup: true, latest: 'gateway' } });
+      commit(dir, 'packages/a/x.txt', 'feat: driver feature');
+      commit(dir, 'packages/g/x.txt', 'fix: gateway fix');
+      const { plan, result } = await version(dir);
+      expect(rootOf(plan)).toMatchObject({ status: 'bump', to: '1.0.1' });
+      expect(result.tags.map(t => t.name).sort()).toEqual(['gateway-v1.0.1', 'v3.1.0']);
+    });
+
+    it('leaves the root alone when only another group moves', async () => {
+      const dir = twoLines();
+      commit(dir, 'packages/g/x.txt', 'fix: gateway fix');
+      const { plan, result } = await version(dir);
+      expect(rootOf(plan)).toMatchObject({ status: 'no-change', from: '3.0.0' });
+      expect(result.tags.map(t => t.name)).toEqual(['gateway-v1.0.1']);
+      expect(git(dir, 'status', '--porcelain')).toBe('');
+
+      await createRepository(dir);
+      const planned = await service('githubRelease').getPlan(
+        {},
+        { releaseExists: async (_repo, tag) => tag === 'v3.0.0' },
+      );
+      expect(planned.map(e => [e.tag, e.status])).toEqual([
+        ['v3.0.0', 'up-to-date'],
+        ['gateway-v1.0.1', 'publish'],
+      ]);
+    });
+
+    it('refuses several groups with no "githubRelease.latest"', async () => {
+      const dir = twoLines({ githubRelease: { perGroup: true } });
+      commit(dir, 'packages/a/x.txt', 'fix: driver fix');
+      const repo = await createRepository(dir);
+      const root = rootOf(await planner().getPlan(repo));
+      expect(root).toMatchObject({ status: 'error' });
+      expect(root!.reason).toContain('needs "githubRelease.latest"');
+      const planned = await service('githubRelease').getPlan({}, { releaseExists: async () => false });
+      expect(planned).toMatchObject([{ status: 'error' }]);
+    });
+
+    it('refuses a "githubRelease.latest" naming no group', async () => {
+      const dir = twoLines({ githubRelease: { perGroup: true, latest: 'driver' } });
+      commit(dir, 'packages/a/x.txt', 'fix: driver fix');
+      const repo = await createRepository(dir);
+      const root = rootOf(await planner().getPlan(repo));
+      expect(root!.reason).toContain('names "driver", which is no version group here (one of: default, gateway)');
+    });
+
+    it('refuses a repository already on calendar releases', async () => {
+      const dir = twoLines();
+      git(dir, 'tag', 'release-2026.12.1-900');
+      commit(dir, 'packages/a/x.txt', 'fix: driver fix');
+      const repo = await createRepository(dir);
+      const root = rootOf(await planner().getPlan(repo));
+      expect(root).toMatchObject({ status: 'error' });
+      expect(root!.reason).toContain('cannot take a repository off calendar releases');
+    });
+
+    it('refuses a moving group whose members would be tagged under several names', async () => {
+      const dir = tmp();
+      writeJson(dir, 'package.json', {
+        name: 'root',
+        private: true,
+        version: '1.0.0',
+        workspaces: ['packages/*'],
+        rman: { githubRelease: { perGroup: true, latest: 'line' } },
+      });
+      writeJson(dir, 'packages/a/package.json', { name: 'pkg-a', version: '1.0.0', rman: { group: 'line' } });
+      writeJson(dir, 'packages/b/package.json', { name: 'pkg-b', version: '1.0.0', rman: { group: 'line' } });
+      writeJson(dir, 'packages/c/package.json', { name: 'pkg-c', version: '1.0.0', rman: { group: 'other' } });
+      initGit(dir);
+      commit(dir, 'packages/a/x.txt', 'fix: a fix');
+      const repo = await createRepository(dir);
+      const root = rootOf(await planner().getPlan(repo));
+      expect(root).toMatchObject({ status: 'error' });
+      expect(root!.reason).toContain('tagged under several names (pkg-a@1.0.1, pkg-b@1.0.1)');
+    });
+
+    it("skips a group whose tag is not here yet, and refuses when no group's tag is", async () => {
+      const dir = twoLines();
+      git(dir, 'tag', '-d', 'gateway-v1.0.0');
+      await createRepository(dir);
+      const planned = await service('githubRelease').getPlan({}, { releaseExists: async () => false });
+      expect(planned.map(e => [e.tag, e.status])).toEqual([
+        ['v3.0.0', 'publish'],
+        ['gateway-v1.0.0', 'skip'],
+      ]);
+
+      git(dir, 'tag', '-d', 'v3.0.0');
+      await createRepository(dir);
+      const none = await service('githubRelease').getPlan({}, { releaseExists: async () => false });
+      expect(none).toMatchObject([{ status: 'error' }]);
+      expect(none[0]!.reason).toContain("no group's release tag exists here");
+    });
+
+    it("creates each group's release from its own packages, and only the followed one as Latest", async () => {
+      const sent: { tag: string; fields: GithubReleaseService.ReleaseFields; assets: string[] }[] = [];
+      class Capture extends GithubReleaseService {
+        constructor(app: RmanApplication) {
+          super(app);
+        }
+        protected async createOrUpdateRelease(_repo: string, tag: string, fields: GithubReleaseService.ReleaseFields) {
+          sent.push({ tag, fields, assets: [] });
+          return { id: sent.length };
+        }
+        protected async uploadAssets(_repo: string, _id: number, packages: readonly Package[]) {
+          sent[sent.length - 1]!.assets = packages.map(p => p.name);
+        }
+      }
+
+      const dir = twoLines();
+      commit(dir, 'packages/a/x.txt', 'feat: driver feature');
+      commit(dir, 'packages/g/x.txt', 'fix: gateway fix');
+      await version(dir);
+      const repo = await createRepository(dir);
+      const capture = new Capture(repo.app);
+      const applied = await capture.applyPlan(await capture.getPlan({}, { releaseExists: async () => false }));
+      expect(applied.every(e => e.status === 'publish')).toBe(true);
+
+      const [driver, gateway] = sent;
+      expect(driver).toMatchObject({ tag: 'v3.1.0', assets: ['pkg-a', 'root'] });
+      expect(driver!.fields.make_latest).toBeUndefined();
+      expect(driver!.fields.body).toContain('driver feature');
+      expect(driver!.fields.body).not.toContain('gateway fix');
+      expect(gateway).toMatchObject({ tag: 'gateway-v1.0.1', assets: ['gateway'] });
+      expect(gateway!.fields.make_latest).toBe('false');
+      expect(gateway!.fields.body).toContain('gateway fix');
+      expect(gateway!.fields.body).not.toContain('driver feature');
     });
   });
 });

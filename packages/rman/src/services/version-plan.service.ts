@@ -7,8 +7,16 @@ import { Manifest } from '../core/interfaces/manifest.js';
 import { bundledPackages, unversionedReason } from '../utils/bundled-packages.js';
 import { type CommitInfo, dirtyReason, filesUnder, GitHelper } from '../utils/git.js';
 import { filterPackages, type PackageFilterOptions } from '../utils/package-filter.js';
-import { findLastReleaseVersion, formatCalendarVersion, usesCalendarVersion } from '../utils/release-version.js';
-import { groupKeyOf, ROOT_GROUP_KEY } from '../utils/version-group.js';
+import {
+  findLastReleaseVersion,
+  followedGroupKey,
+  formatCalendarVersion,
+  groupReleaseTag,
+  isCalendarVersion,
+  releasesPerGroup,
+  usesCalendarVersion,
+} from '../utils/release-version.js';
+import { groupKeyOf, groupNameOf, ROOT_GROUP_KEY } from '../utils/version-group.js';
 import { ConventionalCommitsService } from './conventional-commits.service.js';
 
 /**
@@ -286,8 +294,14 @@ export abstract class VersionPlanService {
    * `v1.0.1`. A package the planner never versions (`notVersionedReason` - a `publish.skip` demo
    * app) is left out: it moves no number, so it is no version line of the release's. */
   protected versionLines(repository: Repository): number {
+    return this.versionGroupKeys(repository).length;
+  }
+
+  /** The key of every version group the repository has, whatever this run was filtered to - the
+   *  structural answer `versionLines` counts. */
+  protected versionGroupKeys(repository: Repository): string[] {
     const versioned = repository.getPackages().filter(pkg => !this.notVersionedReason(pkg));
-    return new Set(versioned.map(pkg => this.resolveGroupKey(pkg))).size;
+    return [...new Set(versioned.map(pkg => this.resolveGroupKey(pkg)))];
   }
 
   /**
@@ -613,9 +627,7 @@ export abstract class VersionPlanService {
 
   /** The human-readable name behind a `groupKey` - what a plan's `group` column shows. */
   protected groupLabel(key: string): string {
-    if (key.startsWith('named:')) return key.slice('named:'.length);
-    if (key.startsWith('solo:')) return key.slice('solo:'.length);
-    return key;
+    return groupNameOf(key);
   }
 
   /**
@@ -835,6 +847,7 @@ export abstract class VersionPlanService {
     context: { groupCount: number; lastReleaseVersion?: string; now: () => Date },
   ): VersionPlanService.Entry {
     const root = repository.rootPackage;
+    if (releasesPerGroup(root)) return this.buildFollowingRootEntry(repository, memberEntries, context);
     const anyBumped = memberEntries.some(e => e.status === 'bump');
     if (!anyBumped) {
       return { package: root, groupKey: ROOT_GROUP_KEY, group: 'root', status: 'no-change', from: root.version };
@@ -858,6 +871,75 @@ export abstract class VersionPlanService {
       reason: calendar
         ? 'repository release identity - several version lines, so no shared number to report'
         : 'informational - monorepo root is never published on its own',
+    };
+  }
+
+  /**
+   * The root's entry when the repository releases per group (`.rmanrc "githubRelease.perGroup"`):
+   * the version of the group it follows (`followedGroupKey`), `'no-change'` when that group does
+   * not move this run, and `'error'` when the setting cannot hold - a repository already on
+   * calendar releases, a missing or unknown `githubRelease.latest`, or a moving group whose members
+   * would be tagged under several names.
+   */
+  /* **`'no-change'` when only another group moves**, and that is what keeps the run apart from a
+   * calendar root: a gateway-only release leaves the driver's number, and the root following it,
+   * where they are. Reporting `'bump'` with `from == to` would reach the root commit with nothing
+   * to commit, which is how a second calendar run in one minute already fails.
+   *
+   * **A calendar repository is refused, not converted.** Going back to semver lowers the root's
+   * version (`2026.9.15-1430` to `1.4.0`), the decrease `usesCalendarVersion` makes sticky.
+   *
+   * The checks are made here, in the plan, so `version` stops before it writes or tags anything;
+   * `github-release` asks the same functions and would refuse the same things only after the tags
+   * were out. */
+  protected buildFollowingRootEntry(
+    repository: Repository,
+    memberEntries: VersionPlanService.Entry[],
+    context: { lastReleaseVersion?: string },
+  ): VersionPlanService.Entry {
+    const root = repository.rootPackage;
+    const base = { package: root, groupKey: ROOT_GROUP_KEY, group: 'root', from: root.version };
+    const fail = (reason: string): VersionPlanService.Entry => ({ ...base, status: 'error', reason });
+    if (
+      isCalendarVersion(root.version) ||
+      (context.lastReleaseVersion && isCalendarVersion(context.lastReleaseVersion))
+    ) {
+      return fail(
+        '"githubRelease.perGroup" cannot take a repository off calendar releases - its root version ' + 'would go down',
+      );
+    }
+    let followed: string;
+    try {
+      followed = followedGroupKey(root, this.versionGroupKeys(repository));
+    } catch (e: any) {
+      return fail(e.message);
+    }
+
+    const bumpedByGroup = new Map<string, VersionPlanService.Entry[]>();
+    for (const entry of memberEntries) {
+      if (entry.status !== 'bump') continue;
+      const list = bumpedByGroup.get(entry.groupKey);
+      if (list) list.push(entry);
+      else bumpedByGroup.set(entry.groupKey, [entry]);
+    }
+    for (const [key, entries] of bumpedByGroup) {
+      try {
+        groupReleaseTag(
+          entries.map(e => e.package),
+          entries[0]!.to!,
+        );
+      } catch (e: any) {
+        return fail(`group "${groupNameOf(key)}": ${e.message}`);
+      }
+    }
+
+    const moving = bumpedByGroup.get(followed);
+    if (!moving) return { ...base, status: 'no-change' };
+    return {
+      ...base,
+      status: 'bump',
+      to: root.versionScheme.highestVersion(moving.map(e => e.to!)) ?? root.version,
+      reason: `follows the "${groupNameOf(followed)}" group - "githubRelease.perGroup"`,
     };
   }
 }

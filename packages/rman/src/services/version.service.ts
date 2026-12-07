@@ -8,7 +8,7 @@ import { Manifest } from '../core/interfaces/manifest.js';
 import type { RunStepValue } from '../core/interfaces/run-step.js';
 import { GitHelper } from '../utils/git.js';
 import { ROOT_SELECTOR } from '../utils/package-filter.js';
-import { isCalendarVersion, repositoryReleaseTag } from '../utils/release-version.js';
+import { isCalendarVersion, releasesPerGroup, repositoryReleaseTag } from '../utils/release-version.js';
 import { groupKeyOf, versionLineCount } from '../utils/version-group.js';
 import { stampVersionLabel } from '../utils/version-stamp.js';
 import { ChangeHashService } from './change-hash.service.js';
@@ -106,6 +106,7 @@ export class VersionService extends Service {
              *  package graph here to wait on, so `topo` is refused rather than silently ignored. */
             { topo: false },
           ),
+          { stdio: options.hookOutput === 'stderr' ? 'stderr' : 'inherit' },
         );
       await hook('before');
       /** Through the manifest, not through a `package.json` field: where a version is written is
@@ -265,6 +266,10 @@ export class VersionService extends Service {
       commits.push({ sha, message, packages: [] });
     }
 
+    /** With no root commit - the root follows another group under `githubRelease.perGroup` -
+     *  those manifests ride the first group commit instead, or `publish` would find them dirty
+     *  after the tags are out. */
+    const orphanMoved = rootEntry?.status === 'bump' ? [] : movedOnly;
     const byGroup = new Map<string, VersionPlanService.Entry[]>();
     for (const entry of bumped) {
       const list = byGroup.get(entry.groupKey);
@@ -276,6 +281,7 @@ export class VersionService extends Service {
        *  `changelog.groupBy: 'group'`, and `git commit` given the same path twice is a needless
        *  way to find out whether it minds. */
       const files = new Set(groupEntries.map(e => path.relative(repository.dirname, e.package.manifestFileName)));
+      for (const f of orphanMoved.splice(0)) files.add(f);
       for (const e of groupEntries) {
         const changelogFile = changelogFileByPackage.get(e.package.name);
         if (changelogFile) files.add(changelogFile);
@@ -288,7 +294,7 @@ export class VersionService extends Service {
       for (const tag of tags) {
         const exists = await git.tagExists(tag);
         if (!exists) await git.createTag(tag);
-        tagged.push({ name: tag, created: !exists });
+        tagged.push({ name: tag, created: !exists, group: groupEntries[0]!.group });
       }
     }
 
@@ -297,8 +303,9 @@ export class VersionService extends Service {
      *  usually the group's own tag already (same version, same commit), and then nothing is added -
      *  a second name would only be noise in every existing repo's tag space; it is created only when
      *  the members' tags are named otherwise (`{name}@*`). Created last, so it lands on HEAD rather
-     *  than behind whichever group happened to be committed last. */
-    if (rootEntry?.status === 'bump') {
+     *  than behind whichever group happened to be committed last. None at all when the repository
+     *  releases per group (`releasesPerGroup`): each group's own tag names its release. */
+    if (rootEntry?.status === 'bump' && !releasesPerGroup(repository.rootPackage)) {
       const releaseTag = repositoryReleaseTag(repository.rootPackage, rootEntry.to!);
       const exists = await git.tagExists(releaseTag);
       if (isCalendarVersion(rootEntry.to!)) {
@@ -350,6 +357,9 @@ export namespace VersionService {
      *  scoped to just the packages this run actually bumped) and folds those file changes into the
      *  same per-group commit, instead of requiring a separate `rman changelog --write` run. */
     changelog?: boolean;
+    /** Where the shell steps of `version.before`/`.exec`/`.after` write: `'stderr'` for a caller
+     *  whose stdout is a document - `version --yes --json`. Default: the inherited stdout. */
+    hookOutput?: 'stdout' | 'stderr';
   }
 
   /**
@@ -389,6 +399,9 @@ export namespace VersionService {
     created: boolean;
     /** True for the repository's own release tag, which belongs to no single package. */
     release?: boolean;
+    /** The group whose release commit this tag names - the plan's `group` label. Unset on the
+     *  repository's own release tag. */
+    group?: string;
   }
 
   /**

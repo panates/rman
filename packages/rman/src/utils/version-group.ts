@@ -70,6 +70,17 @@ export function versionLineCount(pkg: Package): number {
 }
 
 /**
+ * The name behind a group key - what a plan's Group column shows and what
+ * `.rmanrc "githubRelease.latest"` is matched against: `default` for the implicit group, the name a
+ * repository gave (`group: "gateway"`), or the package's own name for a package in no group.
+ */
+export function groupNameOf(key: string): string {
+  if (isNamedGroupKey(key)) return key.slice('named:'.length);
+  if (isSoloGroupKey(key)) return key.slice('solo:'.length);
+  return key;
+}
+
+/**
  * What a group may be called - a letter or digit, then letters, digits, `.`, `-` and `_`, up to
  * `GROUP_NAME_MAX`.
  *

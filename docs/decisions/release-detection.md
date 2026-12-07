@@ -209,6 +209,37 @@ calendar = the last repository release tag is a calendar version   (authoritativ
 - The last two clauses make it **sticky**, and that is not optional: `1.3.0 → 2026.9.15-1430`
   increases, but `2026.9.15-1430 → 1.4.0` **decreases**. Once calendar, always calendar.
 
+### The one configured exception: `githubRelease.perGroup`
+
+**Opt-in, added 2026-12-07 on the user's decision**, for panates/postgrejs: its Rust gateway
+versions apart from the npm driver (`gateway-v1.0.0`), while the driver's releases keep their `v*`
+names. Measured on a clone of that repository with 2.47.5: the separate line already worked
+(`group: gateway` and `changelog.tagPattern: 'gateway-v*'`, with `"[*]"` declaring `v*` so the
+driver does not become `{name}@*`), and the explicit `rman version 1.0.0 --scope gateway` seeded it.
+What did not fit was everything above: the root went to `2026.12.6-2337` with a `release-*` tag,
+for good, and the one release a run made covered both lines.
+
+GitHub has no product-per-repository concept: a release is attached to a tag, any number may exist,
+and only "Latest" is single (`make_latest` on create and update). release-please and changesets
+both answer a monorepo with one release per component under a prefixed tag. So under the setting:
+
+- **Each group's own tag names its release**, and the root follows one group - the one
+  `githubRelease.latest` names, whose release is the one marked Latest. The root is `'no-change'`
+  when only another group moves; a `from == to` bump would reach the root commit with nothing to
+  commit.
+- **No repository release tag.** Under `latest: gateway` the root's own `v*` tag would be
+  `v1.0.1` - a driver tag name, and postgrejs has an old `v1.0.1` already.
+- **Refused in the plan, before anything is written:** a repository already on calendar releases
+  (going back lowers the root version - the stickiness above is not waived), several groups with no
+  `latest` or one naming no group, and a moving group whose members would get several tags
+  (`{name}@*`) - a release needs one name, and picking a member's would hand CI a tag that is not
+  the group's.
+- **The reasons above still hold for the default**, which is why this is opt-in rather than a new
+  default: most multi-line repositories (rx-peacox-ui, syncbridge extensions) want one record per
+  run, and are on calendar releases they could not leave anyway.
+- `releasesPerGroup`, `followedGroupKey` and `groupReleaseTag` (`utils/release-version.ts`) are the
+  one place both `version` and `github-release` ask - the `repositoryReleaseTag` lesson.
+
 **Format: `YYYY.M.D-HHmm`, nothing padded** (`2026.9.5-930`). This is not a style choice - semver
 forbids leading zeroes in numeric identifiers, so `2026.09.15-1430` and `2026.9.15-0930` are both
 invalid, and the root's `package.json` has to hold a valid version. Do not "tidy" it with padding.

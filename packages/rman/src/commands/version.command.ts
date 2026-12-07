@@ -57,9 +57,10 @@ const config = {
     alias: 'j',
     describe:
       'Print the plan as JSON and write nothing - the machine-readable form of --show, and what ' +
-      'the removed "changed" command was for.',
+      'the removed "changed" command was for. With --yes: apply it, and print what was done - ' +
+      'each released group with its version and tag, the commits, the tags and the push.',
     type: 'boolean',
-    conflicts: ['interactive', 'yes'],
+    conflicts: ['interactive'],
   },
   ignoreDirty: {
     target: 'cli',
@@ -256,10 +257,11 @@ const versionCommand = registerCommand(app => {
      * Read, not owned - so they are named here rather than declared in `config`. `group` is a core
      * per-package key that decides which packages move together, `changelog.*` is consulted when
      * `--changelog` folds one into the bump commit, and `allowBranch`/`ignoreBranch` are repo-wide
-     * keys the shared branch-guard group only exposes as flags. `version` itself is not listed: it
-     * is this command's own key, derived from `command`.
+     * keys the shared branch-guard group only exposes as flags. `githubRelease.perGroup` and
+     * `githubRelease.latest` decide what the root's version follows. `version` itself is not
+     * listed: it is this command's own key, derived from `command`.
      */
-    configKeys: ['changelog', 'group', 'allowBranch', 'ignoreBranch'],
+    configKeys: ['changelog', 'group', 'allowBranch', 'ignoreBranch', 'githubRelease.perGroup', 'githubRelease.latest'],
     config,
     examples: [
       {
@@ -317,29 +319,15 @@ const versionCommand = registerCommand(app => {
        * needs stopping; here the same fact is in the data, and overloading the exit code would
        * make a pipeline bail before it could read the very rows that explain why.
        */
-      if (args.json) {
-        console.log(
-          JSON.stringify(
-            plan.map(e => ({
-              name: e.package.name,
-              selector: e.package.selector,
-              isRoot: e.package.isRoot,
-              /** `rman list --json`'s spelling, so a consumer joins the two on it. */
-              groupKey: e.groupKey,
-              group: e.group,
-              status: e.status,
-              from: e.from,
-              to: e.to,
-              reason: e.reason,
-            })),
-            undefined,
-            2,
-          ),
-        );
+      if (args.json && (!args.yes || args.show)) {
+        console.log(JSON.stringify(planRows(plan), undefined, 2));
         return;
       }
+      /** `--yes --json`: stdout is the document printed at the end, so everything a person reads
+       *  goes to stderr - the table, the refusals, and the hooks' own output. */
+      const say = args.json ? console.error : console.log;
 
-      printPlan(plan);
+      printPlan(plan, say);
 
       const errors = plan.filter(e => e.status === 'error');
       if (errors.length) {
@@ -349,14 +337,15 @@ const versionCommand = registerCommand(app => {
             ? `${errors.length} package(s) have uncommitted local changes ` +
               '(pass --ignore-dirty to exclude them instead of aborting)'
             : `${errors.length} package(s) cannot be versioned - see the Reason column`;
-        console.log(colors.red(message));
+        say(colors.red(message));
         const err: any = new Error(message);
         err.logged = true;
         throw err;
       }
 
       if (!plan.some(e => e.status === 'bump')) {
-        console.log(colors.gray('Nothing to version.'));
+        say(colors.gray('Nothing to version.'));
+        if (args.json) console.log(JSON.stringify(appliedDocument(plan), undefined, 2));
         return;
       }
 
@@ -379,8 +368,10 @@ const versionCommand = registerCommand(app => {
         push: args.push,
         message: args.message,
         changelog,
+        hookOutput: args.json ? 'stderr' : 'stdout',
       });
-      printApplied(applied);
+      printApplied(applied, say);
+      if (args.json) console.log(JSON.stringify(appliedDocument(plan, applied), undefined, 2));
     },
   };
 });
@@ -411,27 +402,25 @@ declare module '../interfaces/rman-config.interface.js' {
  * the tags, a tag that already existed and was left alone, and whether any of it was pushed. A
  * release that is committed but not pushed looks identical to one that is, until someone looks.
  */
-function printApplied(result: VersionService.ApplyResult): void {
+function printApplied(result: VersionService.ApplyResult, log: (line: string) => void = console.log): void {
   const count = result.updated.length;
-  console.log(`\n${colors.green('updated')} ${count} package${count === 1 ? '' : 's'}`);
+  log(`\n${colors.green('updated')} ${count} package${count === 1 ? '' : 's'}`);
 
   for (const commit of result.commits) {
-    console.log(
-      `${colors.green('commit')}  ${colors.yellow(commit.sha)}  ${colors.gray(commit.message.split('\n')[0])}`,
-    );
+    log(`${colors.green('commit')}  ${colors.yellow(commit.sha)}  ${colors.gray(commit.message.split('\n')[0])}`);
   }
   if (result.tags.length) {
     const label = (tag: VersionService.Tag) =>
       colors.cyan(tag.name) + (tag.created ? '' : colors.gray(' (existing, left alone)'));
     const release = result.tags.filter(t => t.release);
     const perPackage = result.tags.filter(t => !t.release);
-    if (perPackage.length) console.log(`${colors.green('tags')}    ${perPackage.map(label).join(', ')}`);
+    if (perPackage.length) log(`${colors.green('tags')}    ${perPackage.map(label).join(', ')}`);
     /** Listed on its own line: it belongs to the repository rather than to any package, which is
      *  the whole reason it exists. */
     if (release.length)
-      console.log(`${colors.green('tags')}    ${release.map(label).join(', ')} ${colors.gray('(repository release)')}`);
+      log(`${colors.green('tags')}    ${release.map(label).join(', ')} ${colors.gray('(repository release)')}`);
   }
-  console.log(
+  log(
     result.pushed
       ? `${colors.green('push')}    pushed the branch` +
           (result.tags.length ? ` and ${result.tags.map(t => t.name).join(', ')}, together` : '')
@@ -439,7 +428,7 @@ function printApplied(result: VersionService.ApplyResult): void {
   );
 }
 
-function printPlan(entries: VersionPlanService.Entry[]): void {
+function printPlan(entries: VersionPlanService.Entry[], log: (line: string) => void = console.log): void {
   const table = new EasyTable();
   let first = true;
   for (const { members } of planBlocks(entries)) {
@@ -447,7 +436,7 @@ function printPlan(entries: VersionPlanService.Entry[]): void {
     first = false;
     for (const e of members) printPlanRow(table, e);
   }
-  console.log(fitTable(table.toString().trim(), process.stdout.isTTY ? process.stdout.columns : undefined));
+  log(fitTable(table.toString().trim(), process.stdout.isTTY ? process.stdout.columns : undefined));
 }
 
 /**
@@ -593,4 +582,51 @@ async function confirm(question: string): Promise<boolean> {
   } finally {
     rl.close();
   }
+}
+
+/** One `--json` row per plan entry - see the handler for why nothing is filtered. */
+function planRows(plan: VersionPlanService.Entry[]) {
+  return plan.map(e => ({
+    name: e.package.name,
+    selector: e.package.selector,
+    isRoot: e.package.isRoot,
+    /** `rman list --json`'s spelling, so a consumer joins the two on it. */
+    groupKey: e.groupKey,
+    group: e.group,
+    status: e.status,
+    from: e.from,
+    to: e.to,
+    reason: e.reason,
+  }));
+}
+
+/**
+ * `--yes --json`: what the run did. `groups` holds each group that released, keyed by its name, with
+ * its version, its tags and - when there is one - its `tag`; `release` is the repository's own
+ * release tag, when one was made.
+ */
+/* **Keyed by group name, for `fromJSON()`.** Asked for by panates/postgrejs's release workflow: a job
+ * runs only when the gateway released - `fromJSON(needs.release.outputs.groups).gateway` - and
+ * takes its tag from there instead of `git tag --points-at HEAD`, which misses a group's tag
+ * whenever another group was committed after it. `tag` is set only for a group with a single
+ * tag; a `{name}@*` group has one per member, in `tags`. */
+function appliedDocument(plan: VersionPlanService.Entry[], applied?: VersionService.ApplyResult) {
+  const groups: Record<string, { version: string; tag?: string; tags: string[]; packages: string[] }> = {};
+  for (const entry of applied?.updated ?? []) {
+    if (entry.package.isRoot && entry.group === 'root') continue;
+    const group = (groups[entry.group] ??= { version: entry.to!, tags: [], packages: [] });
+    group.packages.push(entry.package.name);
+  }
+  for (const tag of applied?.tags ?? []) {
+    if (tag.group && groups[tag.group]) groups[tag.group]!.tags.push(tag.name);
+  }
+  for (const group of Object.values(groups)) if (group.tags.length === 1) group.tag = group.tags[0];
+  return {
+    plan: planRows(plan),
+    groups,
+    release: applied?.tags.find(t => t.release)?.name,
+    commits: applied?.commits ?? [],
+    tags: applied?.tags ?? [],
+    pushed: applied?.pushed ?? false,
+  };
 }

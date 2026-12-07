@@ -8,7 +8,8 @@ rman github-release [options...]
 
 Creates the repository's GitHub Release for the version that just shipped - **one** per run, named
 after the repository's own release tag, with notes covering every package that shipped under it.
-Shows the plan first, then asks for confirmation (unless `--yes` or `--dry-run`).
+A repository can ask for [one per version group](#one-release-per-group) instead. Shows the plan
+first, then asks for confirmation (unless `--yes` or `--dry-run`).
 
 ## Not a publish target, and not optional
 
@@ -33,7 +34,7 @@ Accepts [branch guard](../cli-rman.md#branch-guard) options, in addition to:
 | --- | --- | --- | --- |
 | `--yes` | `-y` | boolean | Skip the confirmation prompt and create the release immediately. |
 | `--dry-run` | - | boolean | Only show the plan - never creates anything, regardless of `--yes`. |
-| `--json` | `-j` | boolean | Print the plan as JSON (`tag`, `repository`, `status`, `version`, `reason`) instead of text. |
+| `--json` | `-j` | boolean | Print the plan as JSON (`tag`, `repository`, `status`, `version`, `reason`, and under `perGroup` also `group` and `latest`) instead of text. |
 | `--repository <owner/repo>` | - | string | Where the release is created. Default: `.rmanrc "githubRelease.repository"`, falling back to the `origin` remote's URL. |
 | `--ignore-dirty` | - | boolean | Release anyway when the working tree has uncommitted changes, instead of aborting. |
 
@@ -84,6 +85,46 @@ package from the registries, and a release is the repository's record, not a reg
 An existing release for the tag is updated rather than treated as a failure, so a re-run after a
 partial failure converges.
 
+## One release per group
+
+A monorepo whose version groups release on their own can set `githubRelease.perGroup` at the root.
+`github-release` then plans one release per version group instead of one for the repository:
+
+- **Each release is named after the group's own tag** at its version - `v3.18.0` for one group,
+  `gateway-v1.0.0` for another. A group whose members would be tagged under several names (a
+  `changelog.tagPattern` with `{name}`) is an `error`: its release would have no single tag, so
+  such a group declares a pattern without `{name}`.
+- **One group is followed**, named by `githubRelease.latest` (`default` for the implicit group,
+  otherwise the name `group` gave). Its release is the one GitHub marks **Latest**, and carries the
+  root's own notes and assets. Every other group's release is created with GitHub's
+  `make_latest: false`. With a single group, that group is followed and `latest` is not needed.
+- **Notes and assets are the group's own**: one changelog section per package in the group, each
+  bounded by that package's previous tag, and the `assets` of those packages only. A package that
+  takes no version (`version.skip`, `publish.skip`) belongs to no group, so it has no section and
+  no assets here - unlike the repository-wide release, which carries every package.
+- **A group whose tag is not here yet is `skip`** - a line not released under its pattern so far -
+  so it does not stop the others. When no group's tag is here, it is an `error`, as a missing
+  release tag is above.
+
+[`rman version`](version.md#the-repositorys-own-version) follows the same setting: the root takes
+the followed group's version instead of a calendar one, stays as it is when only another group
+moves, and gets no repository release tag. A repository already on calendar releases cannot switch:
+going back would lower the root's version, so `version` refuses it.
+
+```jsonc
+// .rmanrc at the repository root
+{
+  "githubRelease": { "perGroup": true, "latest": "default" },
+  "[*]": { "changelog": { "tagPattern": "v*" } }
+}
+
+// .rmanrc in the group's package
+{ "group": "gateway", "changelog": { "tagPattern": "gateway-v*" } }
+```
+
+The `"[*]"` block keeps the followed group on `v*`: with two groups, the tag pattern a repository
+does not declare becomes `{name}@*`.
+
 ## Configuration (`.rmanrc "githubRelease"`)
 
 Entirely optional - every fact it needs already has a default source. Nothing here decides
@@ -96,13 +137,15 @@ Entirely optional - every fact it needs already has a default source. Nothing he
     "repository": "panates/my-repo", // default: parsed from the "origin" remote
     "draft": false,
     "prerelease": false, // default: whether the released version is itself a semver prerelease
-    "assets": ["dist/*.tar.gz"] // globs, relative to each package's own directory
+    "assets": ["dist/*.tar.gz"], // globs, relative to each package's own directory
+    "perGroup": false, // one release per version group - see above
+    "latest": "default" // under perGroup: the group marked Latest, whose version the root follows
   }
 }
 ```
 
 `assets` is the one key read **per package** (each package's own build output ends up on the same
-release); the rest is root-level only.
+release, or under `perGroup` on its group's); the rest is root-level only.
 
 ## In CI
 

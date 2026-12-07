@@ -1678,6 +1678,56 @@ describe('RunService.createStepContext() reports what a step spawns', () => {
  * no failure logs at all**.
  */
 /**
+ * **Where a version hook's output goes.** `rman version --yes --json` prints one document on stdout
+ * and a workflow parses it, so a hook echoing to its own stdout would corrupt it. The hook's output
+ * is a child's, written to the file descriptor it inherited - never through `process.stdout` - so
+ * the spec asks the child itself which file its fd 1 is, and compares that with this process's.
+ */
+describe('RunService.runLifecycleSlot() output', () => {
+  useTestEcosystem();
+
+  const dirs: string[] = [];
+  after(() => {
+    for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
+  });
+
+  /** Runs one `version.after` step that writes the identity of its own fd 1 and fd 2 to a file. */
+  async function hookFds(options?: { stdio?: 'inherit' | 'stderr' }): Promise<{ out: string; err: string }> {
+    const dir = mkTmp();
+    dirs.push(dir);
+    writeFixture(dir, { 'pkg-a': {} });
+    const repository = await createRepository(dir);
+    const pkg = repository.getPackage('pkg-a')!;
+    fs.writeFileSync(
+      path.join(pkg.dirname, 'probe.cjs'),
+      `const fs = require('fs');\n` +
+        `const id = fd => { const s = fs.fstatSync(fd, { bigint: true }); return s.dev + ':' + s.ino; };\n` +
+        `fs.writeFileSync('fds.json', JSON.stringify({ out: id(1), err: id(2) }));\n`,
+    );
+    await RunService.runLifecycleSlot(pkg, 'version', 'after', ['node probe.cjs'], options);
+    return JSON.parse(fs.readFileSync(path.join(pkg.dirname, 'fds.json'), 'utf-8'));
+  }
+  const own = (fd: number) => {
+    const s = fs.fstatSync(fd, { bigint: true });
+    return `${s.dev}:${s.ino}`;
+  };
+
+  it('with stdio "stderr", hands the step this process\'s stderr as its stdout', async () => {
+    const fds = await hookFds({ stdio: 'stderr' });
+    expect(fds.out).toBe(own(2));
+    expect(fds.err).toBe(own(2));
+  });
+
+  /** Only telling when this process's stdout and stderr are different files - under a terminal, or
+   *  `2>&1`, they are one, and the spec cannot see which of the two the step got. */
+  it("by default, hands the step this process's own stdout", async function () {
+    if (own(1) === own(2)) this.skip();
+    const fds = await hookFds();
+    expect(fds.out).toBe(own(1));
+  });
+});
+
+/**
  * **The scheduler, offered to a command that is not running a script.**
  *
  * `rman check` was `for (const pkg of ...) await runBin(...)`: no `--parallel`, no panel, and

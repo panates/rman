@@ -1669,6 +1669,8 @@ step there is mistaken for a value.
 | `githubRelease.repository` | `string` | parsed from the `origin` remote | Root-level only. `owner/repo` the release is created in. |
 | `githubRelease.draft` | `boolean` | `false` | Root-level only. Create the release as an unpublished draft. |
 | `githubRelease.prerelease` | `boolean` | whether the version is a semver prerelease | Root-level only. Mark the release as a prerelease. |
+| `githubRelease.perGroup` | `boolean` | `false` | Root-level only. One release per version group, each named after the group's own tag, instead of one for the repository. The root follows the `latest` group rather than taking a calendar version, and no repository release tag is made. See [`github-release`](cli/github-release.md#one-release-per-group). |
+| `githubRelease.latest` | `string` | the only group | Root-level only. Under `perGroup`: the group GitHub marks Latest and whose version the root follows - `default`, or a name `group` gave. Needed with several groups. |
 | `publish.skip` | `boolean` | `false` | Per-package cascaded - excludes this package from `publish` entirely (every target), regardless of `target`/`"private"`. `changelog` also skips it by default (its own `--include-skipped` overrides), and `version` gives it no new version unless `version.skip` is `false`. |
 | `run.<script>.concurrency` | `number` | CPU count | **Read off the repository root only** - one scheduler, one answer. `--parallel` wins when given. See [`RunService`](#runservice) below. |
 | `run.<script>.topo` | `boolean` | `true` | Read both ways, meaning different things: the **root's** picks the sort (topological or alphabetical) for the whole list, a **package's** own decides whether *it* waits for its dependencies. `--topo`/`--no-topo` wins at both. **Which step it waits at** is a step's own `topo` - see [Step objects](#step-objects). |
@@ -1846,6 +1848,7 @@ namespace VersionService {
     push?: boolean; // default false - the branch and this release's tags, in one atomic push
     message?: string; // overrides .rmanrc version.commitMessage for this run
     changelog?: boolean; // also write CHANGELOG.md and fold it into the same commit
+    hookOutput?: 'stdout' | 'stderr'; // where version.before/exec/after shell steps write - 'stderr' under --yes --json
   }
 
   /** What `applyPlan` did - not the plan it was given. */
@@ -1853,7 +1856,7 @@ namespace VersionService {
     entries: VersionPlanService.Entry[]; // the plan, as given
     updated: VersionPlanService.Entry[]; // the entries whose manifest was actually written
     commits: { sha: string; message: string; packages: string[] }[];
-    tags: { name: string; created: boolean; release?: boolean }[];
+    tags: { name: string; created: boolean; release?: boolean; group?: string }[]; // group: the plan's label, unset on the repository's release tag
     pushed: boolean;
   }
 }
@@ -1927,6 +1930,14 @@ The groups are counted across the whole repository, not the packages a run was f
 `--scope pkg-a` on a repository with two lines still releases under a calendar version. A package
 the planner never versions (`version.skip`, `publish.skip`, or one no publish target ships) is no line
 of its own.
+
+**Unless the repository releases per group** (the root's `githubRelease.perGroup`): then the root
+follows the group `githubRelease.latest` names (the only one, with one group) - its version when that
+group moves, `'no-change'` when only another group does - and no repository release tag is created,
+since each group's own tag names its release. The root's entry is `'error'` on a repository already
+on calendar releases, with several groups and no `latest` (or one naming no group), and when a moving
+group's members would be tagged under several names - all decided in the plan, before anything is
+written.
 
 `Options.now` injects the clock behind that version, so tests are deterministic.
 
@@ -2352,10 +2363,13 @@ namespace GithubReleaseService {
   }
 
   interface Entry {
-    package: Package; // always the repository root
-    version: string; // the repository's own release version
+    package: Package; // the repository root - under perGroup, the group's first package
+    version: string; // the repository's own release version - under perGroup, the group's
+    group?: string; // under perGroup: the group's name
+    latest?: boolean; // under perGroup: whether GitHub marks this release Latest
+    members?: Package[]; // under perGroup: the packages whose notes and assets it carries
     status: 'publish' | 'skip' | 'up-to-date' | 'error';
-    tag?: string; // the repository's release tag
+    tag?: string; // the repository's release tag - under perGroup, the group's own tag
     repository?: string; // "owner/repo" this release lands in
     reason?: string;
   }
@@ -2405,6 +2419,13 @@ the GitHub user or org of that name. An existing release for the tag (HTTP 422) 
 rather than failed, so a re-run after a partial failure converges. Every package's
 `githubRelease.assets` globs (resolved against its own directory) are uploaded onto the one
 release.
+
+Under the root's `githubRelease.perGroup` the plan has one entry per version group instead, named
+after the group's own tag at its version, the followed group (`githubRelease.latest`) first. A group
+whose members would be tagged under several names is `'error'`, and one whose tag is not in the clone
+yet is `'skip'` unless no group's tag is. `applyPlan` creates each group's release with that group's
+notes and assets (the root's go with the followed group), and every group but the followed one with
+`make_latest: false`. See [`github-release`](cli/github-release.md#one-release-per-group).
 
 ### `ChangelogService`
 
