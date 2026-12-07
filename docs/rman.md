@@ -1,13 +1,13 @@
 <!--
 docs-baseline
-git-commit: 97c4ef1
-package-version: 2.47.1
-date: 2026-11-29
+git-commit: 7c771b1
+package-version: 2.48.0
+date: 2026-12-07
 
 Verified against `src/` (and `test/**/*.spec.ts` for usage examples) as of the commit above.
 Before trusting/updating this file in a later session, run:
 
-  git diff 97c4ef1..HEAD -- packages/rman/src/
+  git diff 7c771b1..HEAD -- packages/rman/src/
 
 and update only the sections touched by what that diff actually shows - don't regenerate the
 whole file unless the diff is broad enough to warrant it. Once verified again, bump `git-commit`/
@@ -2982,7 +2982,9 @@ namespace ChangeHashService {
 
 Auto-detection order, first match winning: (1) the package's own most recent release tag - the
 network-free `findLatestTag` lookup, `git tag --list` for a `{name}`-bearing pattern and
-`git describe` for a repo-wide one; (2) failing that, the plugin's `manifestProvider.publishedVersion(pkg)` - the
+`git describe` for a repo-wide one. `GitHelper.listTags` / `listTagCommits` re-sort git's list by
+the semver version the pattern's `*` covers, so `pkg@2.0.0` sorts above `pkg@2.0.0-beta.32` (git's
+`-v:refname` puts the beta first); tags whose version is not semver follow in git's order. (2) failing that, the plugin's `manifestProvider.publishedVersion(pkg)` - the
 package's **own ecosystem's** registry, mapped onto a tag name via `expandTag` and used only if that
 tag actually exists in git. It is not a "has this been published" check: it borrows a version string
 to guess a tag name, for the case where a tag exists but isn't in HEAD's ancestry. With no plugin

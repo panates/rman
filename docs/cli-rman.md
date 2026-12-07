@@ -1,8 +1,8 @@
 <!--
 docs-baseline
-git-commit: 97c4ef1
-package-version: 2.47.1
-date: 2026-11-29
+git-commit: 7c771b1
+package-version: 2.48.0
+date: 2026-12-07
 
 Verified against `packages/rman/src/cli.ts`, every `packages/rman/src/commands/*.command.ts` and
 the `node` built-in's own commands as of the commit above (and the matching specs for behavior
@@ -10,7 +10,7 @@ examples). There is no second index: `rman-node` was folded into rman, so every 
 repository can run is listed here. Before trusting/updating this file (or any page under
 `docs/cli/`) in a later session, run:
 
-  git diff 97c4ef1..HEAD -- packages/rman/src/cli.ts packages/rman/src/commands/ packages/rman/src/builtins/
+  git diff 7c771b1..HEAD -- packages/rman/src/cli.ts packages/rman/src/commands/ packages/rman/src/builtins/
 
 and update only the pages touched by what that diff actually shows - don't regenerate everything
 unless the diff is broad enough to warrant it. Once verified again, bump `git-commit`/
@@ -46,10 +46,10 @@ rman <command> --help   # full option list for that one command
 | `config` | [`docs/cli/config.md`](cli/config.md) | Prints the effective `.rmanrc` config for the current directory's package. |
 | `diff [package]` | [`docs/cli/diff.md`](cli/diff.md) | Shows the git diff since a package's (or the repo's) last release tag. |
 | `changelog` | [`docs/cli/changelog.md`](cli/changelog.md) | Generates a changelog per package from unreleased commits. |
-| `version [bump]` | [`docs/cli/version.md`](cli/version.md) | Bumps versions of changed packages (and their dependents). |
+| `version [bump]` | [`docs/cli/version.md`](cli/version.md) | Bumps versions of changed packages (and their dependents); `--yes --json` reports what was tagged. |
 | `publish` | [`docs/cli/publish.md`](cli/publish.md) | Publishes every package whose version isn't on its registry yet. |
 | `deps [names..]` | [`docs/cli/deps.md`](cli/deps.md) | Lists the dependencies that have a newer version; `-u` upgrades them. |
-| `github-release` | [`docs/cli/github-release.md`](cli/github-release.md) | Creates the repository's GitHub Release for the version that just shipped. |
+| `github-release` | [`docs/cli/github-release.md`](cli/github-release.md) | Creates the repository's GitHub Release for the version that just shipped - or one per version group, under `githubRelease.perGroup`. |
 | `import <path>` | [`docs/cli/import.md`](cli/import.md) | Imports an external git repository as a new package, with history. |
 
 **`ci`, `install` and `clean` are listed apart** - they come from the
