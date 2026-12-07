@@ -1,7 +1,7 @@
 <!--
 docs-baseline
-git-commit: 7c771b1
-package-version: 2.48.0
+git-commit: b0dc33a
+package-version: 2.49.0
 date: 2026-12-07
 
 Verified against `packages/rman/src/cli.ts`, every `packages/rman/src/commands/*.command.ts` and
