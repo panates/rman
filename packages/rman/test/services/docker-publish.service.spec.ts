@@ -331,6 +331,39 @@ describe('services/docker-publish', () => {
       return { dir, plan, result: result!, build: calls.find(c => c.includes('buildx build')) };
     }
 
+    /* A failed description update after a successful push marked the entry 'error', so a re-run
+     * found the image already there and a pipeline read a published image as a failure. */
+    it('keeps a pushed entry published when the description update fails, and warns', async () => {
+      const originalFetch = globalThis.fetch;
+      const originalError = console.error;
+      const warnings: string[] = [];
+      globalThis.fetch = (async () => ({ ok: false, status: 503, json: async () => ({}) })) as any;
+      console.error = (...a: unknown[]) => void warnings.push(a.join(' '));
+      try {
+        const dir = tmp();
+        writeJson(dir, 'package.json', { name: 'root', private: true, workspaces: ['packages/*'] });
+        fs.writeFileSync(path.join(dir, '.rmanrc'), '{}');
+        writeJson(dir, 'packages/a/package.json', {
+          name: 'pkg-a',
+          version: '1.0.0',
+          rman: { publish: { target: ['docker'], docker: { image: 'myorg/pkg-a' } } },
+        });
+        fs.writeFileSync(path.join(dir, 'packages/a/DOCKER_README.md'), '# pkg-a');
+        await createRepository(dir);
+        stubDockerBin(dir);
+        process.env.DOCKERHUB_USERNAME = 'u';
+        process.env.DOCKERHUB_PASSWORD = 'p';
+        const plan = await service('dockerPublish').getPlan({}, registry(false));
+        const [result] = await service('dockerPublish').applyPlan(plan);
+        expect(result!.status).toBe('publish');
+        expect(result!.artifact?.ref).toBe('myorg/pkg-a');
+        expect(warnings.join('\n')).toMatch(/description/i);
+      } finally {
+        globalThis.fetch = originalFetch;
+        console.error = originalError;
+      }
+    });
+
     /** The digest comes from buildx's own metadata for the push, so a deploy can pin what this
      *  run built - not whatever a tag points at by the time a later job reads the registry. */
     it("reports the digest buildx pushed, as the entry's artifact", async () => {

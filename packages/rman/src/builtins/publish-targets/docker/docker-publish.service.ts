@@ -156,8 +156,8 @@ export class DockerPublishService extends Service {
    * identifier for a prerelease (none when the prerelease has no word, as in `2.0.0-1`), then every
    * `publish.docker.tags` entry. A calendar version counts as a release.
    *
-   * Updating the description needs the same DockerHub credentials. If it fails, the entry becomes
-   * `'error'` even though the image was pushed.
+   * Updating the description needs the same DockerHub credentials. If it fails, the entry stays
+   * published and a warning goes to stderr.
    *
    * @param plan - The entries from {@link DockerPublishService.getPlan}. Only `publish` entries are built.
    * @returns The plan's entries in the same order. A pushed entry carries `artifact` with the image
@@ -186,7 +186,11 @@ export class DockerPublishService extends Service {
       }
       try {
         const digest = await buildAndPush(repository, entry);
-        await updateDescription(entry);
+        /* The image is out once the push succeeds; a failed description update after it must not
+         * read as an unpublished image. */
+        await updateDescription(entry).catch((e: any) =>
+          console.error(`[${entry.package.name}] Pushed, but the DockerHub description was not updated: ${e.message}`),
+        );
         result.push(digest ? { ...entry, artifact: { ref: entry.image!, digest } } : entry);
       } catch (e: any) {
         result.push({ ...entry, status: 'error', reason: e.message });
