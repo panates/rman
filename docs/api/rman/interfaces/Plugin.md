@@ -120,7 +120,7 @@ any package is known, so `ctx.app.repository` throws there.
 </td>
 <td>
 
-`PluginRepositoryContext`
+[`PluginRepositoryContext`](PluginRepositoryContext.md)
 
 </td>
 </tr>

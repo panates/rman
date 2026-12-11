@@ -84,7 +84,14 @@ export { mergeConfig } from './core/config/merge-config.js';
  */
 export type { CommandContext, CustomCommand } from './core/interfaces/custom-command.js';
 export { defineCommand } from './core/interfaces/custom-command.js';
-export type { ConfigScope, ConfigValueContext, FileScope, PackageScope } from './interfaces/config-scope.interface.js';
+export type {
+  ConfigScope,
+  ConfigValueContext,
+  FileScope,
+  GitScope,
+  PackageScope,
+  RepositoryScope,
+} from './interfaces/config-scope.interface.js';
 export type { ConfigValue, Resolved, ResolvedConfig } from './interfaces/rman-config.interface.js';
 /* Both the shape and the registry: `const m: Manifest` and `Manifest.read(dir)` - merged onto one
  *  name so a plugin can augment it the way it augments `SystemInfo`. */
@@ -105,6 +112,7 @@ export { DependencyUpdater } from './core/interfaces/dependency-updater.js';
 export {
   declaredTargets,
   type PublishTarget,
+  type PublishTargetName,
   shipsTo,
   skipReasonFor,
   targetsOf,
@@ -135,6 +143,7 @@ export {
   type Platform,
   type Plugin,
   type PluginContext,
+  type PluginRepositoryContext,
 } from './core/interfaces/plugin.js';
 /* The numbering seam. `VersionScheme` is abstract - `highestVersion`/`highestBump`/`smallestBump`
  *  are implemented from the members around them, so a scheme states only what it must and still
@@ -206,7 +215,7 @@ export type { LogLevel } from './core/classes/logger.js';
 export { LOG_LEVELS, Logger, resolveRootLogLevel } from './core/classes/logger.js';
 export type { ExecOptions, ExecResult } from './utils/exec.js';
 export { exec } from './utils/exec.js';
-export { GitHelper } from './utils/git.js';
+export { type CommitInfo, GitHelper, type GitOptions } from './utils/git.js';
 /* `--scope`/`--deps`/`--dependents`/`--private`, so a plugin's command filters packages the same
  *  way every built-in does rather than inventing its own flags. */
 export {
@@ -228,6 +237,7 @@ export {
   ProgressPanel,
   type ProgressStatus,
   type ProgressSummary,
+  type StepLog,
 } from './core/classes/progress-panel.js';
 /* Version stamping helpers a `Plugin.stampVersion` can delegate to - the quoted-constant
  *  pattern most languages share, and the OCI Dockerfile label (which `version` stamps itself, since
@@ -261,3 +271,12 @@ export { isCalendarVersion } from './utils/release-version.js';
 export type { RunBinOptions, RunBinResult } from './utils/run-bin.js';
 export { runBin } from './utils/run-bin.js';
 export { OCI_VERSION_LABEL, stampVersionConstant, stampVersionLabel } from './utils/version-stamp.js';
+/* Types a public signature names: the extra config keys of the built-in commands and targets, and
+ * what a command or the npm registry lookup hands back. Exported so the reference can link them. */
+export type { CleanExtraKeys } from './builtins/platforms/node/commands/clean.command.js';
+export type { CloudflarePublishOptions } from './builtins/publish-targets/cloudflare/cloudflare.target.js';
+export type { DockerPublishOptions } from './builtins/publish-targets/docker/docker.target.js';
+export type { NpmPackageView } from './builtins/publish-targets/npm/npm-view.js';
+export type { SpmPublishOptions } from './builtins/publish-targets/spm/spm.target.js';
+export type { ChangelogExtraKeys } from './commands/changelog.command.js';
+export type { ConfigKeys } from './core/interfaces/custom-command.js';

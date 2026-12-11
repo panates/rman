@@ -17,7 +17,7 @@ import type { CiService } from '../services/ci.service.js';
  * point purely so a consumer's compiler loads it.
  */
 declare module '../../../../interfaces/rman-config.interface.js' {
-  /**
+  /*
    * The `.rmanrc` keys that only mean something in a Node repository - merged into the core's own
    * key list, so `pkg.config.clean` is typed wherever it is read (`CleanService` included) without
    * a cast, and without the core declaring a key it knows nothing about.
@@ -26,7 +26,7 @@ declare module '../../../../interfaces/rman-config.interface.js' {
    */
   interface RmanConfigKeys extends NodeConfigKeys {}
 
-  /** Node's entry in `.rmanrc "packageManager"` - `{ node: 'pnpm' }`. */
+  /* Node's entry in `.rmanrc "packageManager"` - `{ node: 'pnpm' }`. */
   interface PackageManagers extends NodePackageManagers {}
 
   /**
@@ -53,7 +53,7 @@ declare module '../../../../interfaces/rman-config.interface.js' {
  * interfaces of one name and is refused. Each interface is augmented where it lives.
  */
 declare module '../../../../commands/publish.command.js' {
-  /**
+  /*
    * The `npm` publish target's own `publish.*` block, declared the way the core's `docker` target
    * declares `publish.docker` - through the slot `publish` contributes, rather than into a central
    * `PublishOptionsKeys` that the core owned.

@@ -149,7 +149,7 @@ export interface Plugin {
 }
 
 export namespace Plugin {
-  /** What a value was declared as - see {@link declaredKind}. */
+  /** What a value was declared as: `'platform'` or `'plugin'`. Tested by {@link isPlatform}. */
   export type DeclaredKind = 'platform' | 'plugin';
 }
 

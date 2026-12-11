@@ -31,7 +31,7 @@
 </td>
 <td>
 
-(`name`, `cwd`) => `Promise`\<`NpmPackageView` \| `undefined`\>
+(`name`, `cwd`) => `Promise`\<[`NpmPackageView`](../../../interfaces/NpmPackageView.md) \| `undefined`\>
 
 </td>
 <td>

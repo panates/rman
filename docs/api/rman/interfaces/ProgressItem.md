@@ -231,7 +231,7 @@ Captured output, printed back out if the item ends up failing.
 </td>
 <td>
 
-`StepLog`[]
+[`StepLog`](StepLog.md)[]
 
 </td>
 <td>

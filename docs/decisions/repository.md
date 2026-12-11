@@ -281,10 +281,15 @@ not part of the build.
   note in index.ts is a `/* */` block now; a symbol's own TSDoc goes on its declaration.
 - **A relative link to a `.ts` file is copied into `docs/api/_media`** as a file, not resolved as a
   symbol. Use `{@link Name}`.
-- **Validation warnings are not errors yet.** The first run gave 41: 33 public types naming a type
-  the entry point does not export, 5 merged declarations each with a comment, 3 links to a symbol
-  that is not documented. The preset asks for `--treatValidationWarningsAsErrors` in CI; that waits
-  for these to be fixed.
+- **Validation warnings are errors** (`treatValidationWarningsAsErrors` in `typedoc.json`), so
+  `pnpm run docs` and CI's `docs:check` both fail on one. The first run had 41, cleared like this:
+  a type a public signature names and a caller uses is **exported** (type-only where it is a type);
+  a type-level helper (`Nest`, `StripDots`, `ValidConfig`, ...) or a config/output internal
+  (`ConfigReader`, `LogSink`, `StatusRegion`, ...) goes in `intentionallyNotExported`, which names
+  the internals index.ts keeps private on purpose; a `{@link}` to a non-public symbol becomes a code
+  span; and an interface a built-in augments carries its TSDoc on the core declaration only, the
+  augmentation's being a `/* */` block, or TypeDoc picks one of the two at random. A new warning
+  gets the same choice: export it if a caller needs the name, otherwise list it.
 - `docs/rman.md` still holds the hand-written API pages. Replacing them with `docs/api` is a
   separate step.
 

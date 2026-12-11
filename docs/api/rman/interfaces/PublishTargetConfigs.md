@@ -31,7 +31,7 @@ Where a target declares its own `publish.<target>` config block. Augmented, neve
 </td>
 <td>
 
-`CloudflarePublishOptions`
+[`CloudflarePublishOptions`](CloudflarePublishOptions.md)
 
 </td>
 <td>
@@ -49,7 +49,7 @@ Required once `"cloudflare"` is one of a package's `publish.target`s - `kind` sa
 </td>
 <td>
 
-`DockerPublishOptions`
+[`DockerPublishOptions`](DockerPublishOptions.md)
 
 </td>
 <td>
@@ -84,7 +84,7 @@ The `npm` target's block, named after the target exactly as the core's `docker` 
 </td>
 <td>
 
-`SpmPublishOptions`
+[`SpmPublishOptions`](SpmPublishOptions.md)
 
 </td>
 <td>

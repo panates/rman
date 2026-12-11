@@ -64,7 +64,7 @@ A fact about the package rather than about this list's order, so it is still rig
 </td>
 <td>
 
-`DockerPublishOptions`
+[`DockerPublishOptions`](../../../interfaces/DockerPublishOptions.md)
 
 </td>
 <td>
@@ -243,7 +243,7 @@ What addresses this package - `"[glob]"` and `--scope` match it. The same as `na
 </td>
 <td>
 
-`Record`\<`PublishTargetName`, `string`\>
+`Record`\<[`PublishTargetName`](../../../type-aliases/PublishTargetName.md), `string`\>
 
 </td>
 <td>
@@ -280,7 +280,7 @@ The entries of `publishTargets` that `publish` would leave this package alone fo
 </td>
 <td>
 
-`Record`\<`PublishTargetName`, `string`\>
+`Record`\<[`PublishTargetName`](../../../type-aliases/PublishTargetName.md), `string`\>
 
 </td>
 <td>

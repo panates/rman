@@ -60,7 +60,7 @@ yargs command string, for a command taking positionals (`'deploy <stage>'`). Def
 </td>
 <td>
 
-`ConfigKeys`
+[`ConfigKeys`](../type-aliases/ConfigKeys.md)
 
 </td>
 <td>

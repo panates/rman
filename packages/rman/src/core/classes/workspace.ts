@@ -93,7 +93,7 @@ export class Workspace {
    * Whether the walk found packages *below* the root - i.e. whether this is a monorepo.
    *
    * `false` means the root is the repository's one and only package, which is what decides whether
-   * a `"[glob]"` selector speaks for it (see {@link Workspace._speaksFor}).
+   * a `"[glob]"` selector speaks for it (see `Workspace._speaksFor`).
    */
   /* **One derivation, read from two places.** `Repository.create` computed `packages.length > 0`
    * itself and passed it in as the `monorepo` constructor argument; `_speaksFor` now needs the same
@@ -620,7 +620,7 @@ export namespace Workspace {
      *  additions are appended after them. */
     platforms?: Platform[];
     /**
-     * rman's own presets, laid under the **root**'s config. Defaults to {@link DEFAULT_PRESETS}; an
+     * rman's own presets, laid under the **root**'s config. Defaults to `["node"]` (`DEFAULT_PRESETS`); an
      * empty list is a caller asking for a bare core, with nothing but what it registered itself.
      */
     presets?: readonly string[];

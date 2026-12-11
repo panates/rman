@@ -127,7 +127,7 @@ entry naming no package is an error.
 </td>
 <td>
 
-[`ConfigBlock`](../namespaces/RmanConfig/type-aliases/ConfigBlock.md)\<`object` & `ChangelogExtraKeys`\>
+[`ConfigBlock`](../namespaces/RmanConfig/type-aliases/ConfigBlock.md)\<`object` & [`ChangelogExtraKeys`](ChangelogExtraKeys.md)\>
 
 </td>
 <td>
@@ -144,7 +144,7 @@ entry naming no package is an error.
 </td>
 <td>
 
-[`ConfigBlock`](../namespaces/RmanConfig/type-aliases/ConfigBlock.md)\<`object` & `CleanExtraKeys`\>
+[`ConfigBlock`](../namespaces/RmanConfig/type-aliases/ConfigBlock.md)\<`object` & [`CleanExtraKeys`](CleanExtraKeys.md)\>
 
 </td>
 <td>

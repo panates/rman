@@ -100,7 +100,7 @@ readonly `string`[]
 </td>
 <td>
 
-rman's own presets, laid under the **root**'s config. Defaults to DEFAULT\_PRESETS; an
+rman's own presets, laid under the **root**'s config. Defaults to `["node"]` (`DEFAULT_PRESETS`); an
 empty list is a caller asking for a bare core, with nothing but what it registered itself.
 
 </td>

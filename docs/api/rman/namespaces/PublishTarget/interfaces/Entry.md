@@ -15,7 +15,9 @@ so whatever a target wants shown beside a package goes there.
 
 ## Extended by
 
+- [`Entry`](../../CloudflarePublishService/interfaces/Entry.md)
 - [`Entry`](../../DockerPublishService/interfaces/Entry.md)
+- [`Entry`](../../SpmPublishService/interfaces/Entry.md)
 
 ## Properties
 

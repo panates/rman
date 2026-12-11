@@ -27,12 +27,12 @@ deep merge, and the two fail to compile.
 
 ## Extends
 
-- [`CommandContribution`](../type-aliases/CommandContribution.md)\<`ReturnType`\<*typeof* `changelogCommand`\>, `ChangelogExtraKeys`\>
+- [`CommandContribution`](../type-aliases/CommandContribution.md)\<`ReturnType`\<*typeof* `changelogCommand`\>, [`ChangelogExtraKeys`](../../../interfaces/ChangelogExtraKeys.md)\>
 - [`CommandContribution`](../type-aliases/CommandContribution.md)\<`ReturnType`\<*typeof* `depsCommand`\>, [`DepsExtraKeys`](../../../interfaces/DepsExtraKeys.md)\>
 - [`CommandContribution`](../type-aliases/CommandContribution.md)\<`ReturnType`\<*typeof* `githubReleaseCommand`\>\>
 - [`CommandContribution`](../type-aliases/CommandContribution.md)\<`ReturnType`\<*typeof* `publishCommand`\>, [`PublishExtraKeys`](../../../interfaces/PublishExtraKeys.md)\>
 - [`CommandContribution`](../type-aliases/CommandContribution.md)\<`ReturnType`\<*typeof* `versionCommand`\>, [`VersionExtraKeys`](../../../interfaces/VersionExtraKeys.md)\>
-- [`CommandContribution`](../type-aliases/CommandContribution.md)\<`ReturnType`\<*typeof* `cleanCommand`\>, `CleanExtraKeys`\>
+- [`CommandContribution`](../type-aliases/CommandContribution.md)\<`ReturnType`\<*typeof* `cleanCommand`\>, [`CleanExtraKeys`](../../../interfaces/CleanExtraKeys.md)\>
 
 ## Extended by
 
@@ -56,7 +56,7 @@ deep merge, and the two fail to compile.
 </td>
 <td>
 
-[`ConfigBlock`](../type-aliases/ConfigBlock.md)\<`object` & `ChangelogExtraKeys`\>
+[`ConfigBlock`](../type-aliases/ConfigBlock.md)\<`object` & [`ChangelogExtraKeys`](../../../interfaces/ChangelogExtraKeys.md)\>
 
 </td>
 </tr>
@@ -68,7 +68,7 @@ deep merge, and the two fail to compile.
 </td>
 <td>
 
-[`ConfigBlock`](../type-aliases/ConfigBlock.md)\<`object` & `CleanExtraKeys`\>
+[`ConfigBlock`](../type-aliases/ConfigBlock.md)\<`object` & [`CleanExtraKeys`](../../../interfaces/CleanExtraKeys.md)\>
 
 </td>
 </tr>

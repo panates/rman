@@ -10,4 +10,4 @@
 type DeclaredKind = "platform" | "plugin";
 ```
 
-What a value was declared as - see declaredKind.
+What a value was declared as: `'platform'` or `'plugin'`. Tested by [isPlatform](../../../functions/isPlatform.md).

@@ -181,7 +181,7 @@ get monorepo(): boolean;
 Whether the walk found packages *below* the root - i.e. whether this is a monorepo.
 
 `false` means the root is the repository's one and only package, which is what decides whether
-a `"[glob]"` selector speaks for it (see Workspace.\_speaksFor).
+a `"[glob]"` selector speaks for it (see `Workspace._speaksFor`).
 
 ##### Returns
 

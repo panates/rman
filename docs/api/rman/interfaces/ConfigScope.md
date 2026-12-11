@@ -72,7 +72,7 @@ Paths, resolved against the package the config was resolved for.
 </td>
 <td>
 
-`GitScope`
+[`GitScope`](GitScope.md)
 
 </td>
 <td>
@@ -157,7 +157,7 @@ The result is **deeply frozen and shared** - see `readStructuredFile`. Spread it
 </td>
 <td>
 
-`RepositoryScope`
+[`RepositoryScope`](RepositoryScope.md)
 
 </td>
 <td>

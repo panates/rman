@@ -1,4 +1,6 @@
+export { CloudflarePublishService } from './builtins/publish-targets/cloudflare/cloudflare-publish.service.js';
 export { DockerPublishService } from './builtins/publish-targets/docker/docker-publish.service.js';
+export { SpmPublishService } from './builtins/publish-targets/spm/spm-publish.service.js';
 export { ChangelogService } from './services/changelog.service.js';
 export { ExecService } from './services/exec.service.js';
 export { GithubReleaseService } from './services/github-release.service.js';

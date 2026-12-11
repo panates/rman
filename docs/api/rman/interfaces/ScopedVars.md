@@ -17,6 +17,9 @@ from `RmanConfig.ConfigBlock`.
 
 - [`RunScriptOptions`](../namespaces/RmanConfig/interfaces/RunScriptOptions.md)
 - [`NpmPublishOptions`](../namespaces/RmanNodeConfig/interfaces/NpmPublishOptions.md)
+- [`CloudflarePublishOptions`](CloudflarePublishOptions.md)
+- [`DockerPublishOptions`](DockerPublishOptions.md)
+- [`SpmPublishOptions`](SpmPublishOptions.md)
 
 ## Properties
 

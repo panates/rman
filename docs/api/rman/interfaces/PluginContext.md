@@ -8,6 +8,10 @@
 
 What [Plugin.afterInitApplication](Plugin.md#afterinitapplication) is handed.
 
+## Extended by
+
+- [`PluginRepositoryContext`](PluginRepositoryContext.md)
+
 ## Properties
 
 <table>

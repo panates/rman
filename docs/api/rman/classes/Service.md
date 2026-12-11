@@ -12,7 +12,9 @@ reads the repository and the logger from the application (`this.repository`, `th
 
 ## Extended by
 
+- [`CloudflarePublishService`](CloudflarePublishService.md)
 - [`DockerPublishService`](DockerPublishService.md)
+- [`SpmPublishService`](SpmPublishService.md)
 - [`ChangelogService`](ChangelogService.md)
 - [`ExecService`](ExecService.md)
 - [`GithubReleaseService`](GithubReleaseService.md)

@@ -9,6 +9,10 @@
 One package, as an expression sees it - the same shape for the package the config belongs to
  and for the repository itself, so `${{ repository.basename }}` reads the way `${{ pkg.basename }}` does.
 
+## Extended by
+
+- [`RepositoryScope`](RepositoryScope.md)
+
 ## Properties
 
 <table>

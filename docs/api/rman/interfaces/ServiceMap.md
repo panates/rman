@@ -41,7 +41,7 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 </td>
 <td>
 
-`CloudflarePublishService`
+[`CloudflarePublishService`](../classes/CloudflarePublishService.md)
 
 </td>
 </tr>
@@ -137,7 +137,7 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 </td>
 <td>
 
-`SpmPublishService`
+[`SpmPublishService`](../classes/SpmPublishService.md)
 
 </td>
 </tr>

@@ -32,7 +32,7 @@ new GitHelper(options?): GitHelper;
 </td>
 <td>
 
-`GitOptions`
+[`GitOptions`](../interfaces/GitOptions.md)
 
 </td>
 </tr>
@@ -597,7 +597,7 @@ Every commit reachable from HEAD, oldest first - for a boundary-free "everything
 
 #### Returns
 
-`Promise`\<`CommitInfo`[]\>
+`Promise`\<[`CommitInfo`](../interfaces/CommitInfo.md)[]\>
 
 ***
 
@@ -726,7 +726,7 @@ source as `listCommittedFiles`, via `git cherry`).
 
 #### Returns
 
-`Promise`\<`CommitInfo`[]\>
+`Promise`\<[`CommitInfo`](../interfaces/CommitInfo.md)[]\>
 
 ***
 
