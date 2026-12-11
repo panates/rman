@@ -254,3 +254,37 @@ Rules:
   one is `packages/rman/README.md -> LICENSE`, which resolves in the *published* package, where
   postbuild copies the root LICENSE beside the README. A link to a missing anchor lands silently at
   the top of the page, so nothing else reports it.
+
+## The API reference: TypeDoc into `docs/api`
+
+**The company standard for a library documented in its own repository**: the reference is generated
+from TSDoc by TypeDoc, committed under `docs/api`, and CI checks it is current. `pnpm run docs`
+regenerates it; `pnpm run docs:check` (`support/docs-check.cjs`, in the Test workflow's type-check
+job) regenerates and fails on any change in `docs/api`, a new or deleted page included. TypeDoc is
+not part of the build.
+
+- **`typedoc.json` extends `@panates/typedoc-config/typedoc.json`** and adds only the entry points,
+  the tsconfig and `out`. Up to 1.3.0 the shared file carried `sidebar`, a Docusaurus theme option
+  the `typedoc` command refuses as unknown; 1.3.1 dropped it. Listing a `plugin` here would replace
+  the shared two rather than add to it - see the preset's README.
+- **typedoc is patched** (`patches/typedoc@0.28.20.patch`): the minimatch 11 override for
+  GHSA-g3hv-75wg-m249 removed `Minimatch#matchOne`, which typedoc 0.28 calls, and no minimatch 10.x
+  is patched. See the comment in `pnpm-workspace.yaml` for when to drop it.
+- **Two entry points, named by `@module`**: `rman` (`src/index.ts`) and `rman/cli` (`src/cli.ts`),
+  the package's two exports. `@module` is not a standard TSDoc tag, so the root `tsdoc.json` declares
+  it for `tsdoc/syntax`. The lint reads the file of the directory eslint runs in: the root one for
+  `pnpm run lint`, `packages/rman/tsdoc.json` (which extends the root one) for the package's own
+  `prebuild`. TypeDoc's output was measured identical with and without them.
+- **A `/** */` above an `export { } from` line is documentation**, and it lands on the first symbol of
+  that line. index.ts had its section notes as TSDoc, and after import sorting moved the lines,
+  `Package` (and through inheritance `Repository`) showed the manifest notes as its description. Every
+  note in index.ts is a `/* */` block now; a symbol's own TSDoc goes on its declaration.
+- **A relative link to a `.ts` file is copied into `docs/api/_media`** as a file, not resolved as a
+  symbol. Use `{@link Name}`.
+- **Validation warnings are not errors yet.** The first run gave 41: 33 public types naming a type
+  the entry point does not export, 5 merged declarations each with a comment, 3 links to a symbol
+  that is not documented. The preset asks for `--treatValidationWarningsAsErrors` in CI; that waits
+  for these to be fixed.
+- `docs/rman.md` still holds the hand-written API pages. Replacing them with `docs/api` is a
+  separate step.
+

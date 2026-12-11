@@ -673,7 +673,7 @@ export namespace RmanConfig {
     /**
      * Runs the command. Annotate the first parameter with
      * `ArgsOf<typeof config, typeof COMMAND>`. The second is the
-     * [`CommandContext`](../core/interfaces/custom-command.ts) - this run's `runBin`, `logger`,
+     * {@link CommandContext} - this run's `runBin`, `logger`,
      * `forEachPackage` and `parallel` - and is **optional**, so a command that does not take it
      * still satisfies this.
      */

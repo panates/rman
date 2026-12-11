@@ -1,0 +1,7 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "extends": ["@panates/typedoc-config/typedoc.json"],
+  "entryPoints": ["./packages/rman/src/index.ts", "./packages/rman/src/cli.ts"],
+  "tsconfig": "./packages/rman/tsconfig.json",
+  "out": "./docs/api"
+}

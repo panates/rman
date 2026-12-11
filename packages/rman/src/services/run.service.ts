@@ -750,7 +750,7 @@ export namespace RunService {
    * ```
    */
   /**
-   * One step of a script - a shell command, or a function ([`RunStepFn`](../core/run-step.ts)).
+   * One step of a script - a shell command, or a function ({@link RunStepFn}).
    *
    * A union rather than one shape with two optional fields, so every consumer is made to say which
    * it is handling: the executor that forgets is the one that silently runs nothing, which is
@@ -933,7 +933,7 @@ export namespace RunService {
   }
 
   /**
-   * The context a function step or `if` is handed - see [`RunStepContext`](../core/run-step.ts).
+   * The context a function step or `if` is handed - see {@link RunStepContext}.
    *
    * `runBin` and `logger` are bound to *this run* rather than left to be imported, which is the
    * whole reason they are handed over: an imported `runBin` knows neither the cwd nor the resolved

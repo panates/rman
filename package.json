@@ -9,6 +9,7 @@
   "devDependencies": {
     "@panates/eslint-config-ts": "^2.5.2",
     "@panates/tsconfig": "^2.1.10",
+    "@panates/typedoc-config": "^1.3.1",
     "@swc-node/register": "^1.12.1",
     "@swc/core": "^1.16.30",
     "@swc/helpers": "^0.5.24",
@@ -30,12 +31,16 @@
     "prettier": "^3.10.2",
     "rimraf": "^6.1.4",
     "ts-cleanup": "^1.4.1",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.75.0"
   },
   "scripts": {
     "build": "pnpm --filter rman run build",
     "smoke": "node support/smoke.cjs",
+    "docs": "typedoc",
+    "docs:check": "node support/docs-check.cjs",
     "typecheck": "tsc --noEmit -p packages/rman/test",
     "test": "mocha",
     "precitest": "rimraf coverage",

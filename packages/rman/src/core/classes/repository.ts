@@ -20,6 +20,10 @@ import type { PublishTarget } from '../interfaces/publish-target.js';
 import { Package } from './package.js';
 import { Workspace } from './workspace.js';
 
+/**
+ * A repository: its root package and every package below it. Build one with
+ * {@link Repository.create}.
+ */
 export class Repository extends Package {
   readonly rootPackage: Package;
   /**

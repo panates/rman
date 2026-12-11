@@ -6,6 +6,11 @@ import type { Platform } from '../interfaces/plugin.js';
 import type { Repository } from './repository.js';
 import { semverScheme, type VersionScheme } from './version-scheme.js';
 
+/**
+ * One package of a repository: a directory one platform claimed, with its manifest, its resolved
+ * config and its place among the others. Get one from {@link Repository.getPackages} or
+ * {@link Repository.getPackage}, not by constructing it.
+ */
 export class Package {
   /**
    * This package's identity, read by the manifest provider of the platform that claimed its directory.
