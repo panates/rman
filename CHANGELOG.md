@@ -1,6 +1,21 @@
 # Changelog
 
-<!-- rman:documented-up-to ec5adebfb9ba3372f027481763bb217fe3eedcda -->
+<!-- rman:documented-up-to 0ccf14f9e6f7e7031f15a3bfedd6e357494d6d6f -->
+
+## v2.49.2 (2026-12-11)
+
+### 📚 Documentation
+
+- correct stale TSDoc and rman.md statements (b83b754)
+- generate the API reference with TypeDoc into docs/api (0ccbf0b)
+- keep maintainer reasoning out of the public TSDoc (77780fa)
+- clear TypeDoc's validation warnings and make them errors (a74d524)
+
+### 🧹 Chores
+
+- **deps:** update @panates configs to their new majors, @types/node, yargs and js-yaml (bd80858)
+
+---
 
 ## v2.49.1 (2026-12-07)
 
