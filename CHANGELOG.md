@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to 0ccf14f9e6f7e7031f15a3bfedd6e357494d6d6f -->
+<!-- rman:documented-up-to ae70a50422cc1b3a9a335198772b207eca45f0bc -->
+
+## v2.49.3 (2026-12-11)
+
+### 📚 Documentation
+
+- complete the caller facts in TSDoc (5d1dccb)
+
+### 🧹 Chores
+
+- **deps:** refresh the lockfile (eslint-plugin-import-x 4.20.0) (143bab3)
+
+---
 
 ## v2.49.2 (2026-12-11)
 
