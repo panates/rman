@@ -29,22 +29,32 @@ const config = {
   repository: {
     target: 'both',
     describe:
-      'The "owner/repo" the release is created in - default: .rmanrc "githubRelease.repository", ' +
-      'falling back to the "origin" remote.',
+      'The "owner/repo" the release is created in - default: .rmanrc "githubRelease.repository" ' +
+      '(root-level only), falling back to the "origin" remote.',
     type: 'string',
   },
   /** Config-only: create the release as a draft. Set in `.rmanrc`; there is no command-line flag. */
   /* Config-only: details of the release, with no reason to be a flag. `target: 'config'` is what
    * says so, and it is the whole point of the field - a key can exist in `.rmanrc` without
    * existing on the command line. */
-  draft: { target: 'config', describe: 'Create the release as a draft', type: 'boolean' },
-  prerelease: { target: 'config', describe: 'Mark the release as a prerelease', type: 'boolean' },
+  draft: {
+    target: 'config',
+    describe: 'Create the release as a draft. Root-level only. Default false.',
+    type: 'boolean',
+  },
+  prerelease: {
+    target: 'config',
+    describe:
+      'Mark the release as a prerelease. Root-level only. Default: whether the released version is ' +
+      "a prerelease under the root's version scheme - a calendar version never is.",
+    type: 'boolean',
+  },
   perGroup: {
     target: 'config',
     describe:
       'One release per version group, each named after its own tag, instead of one for the ' +
       'repository. The root follows the "latest" group rather than taking a calendar version, and ' +
-      'no repository release tag is made. Root-level.',
+      'no repository release tag is made. Root-level only. Default false.',
     type: 'boolean',
   },
   latest: {
@@ -52,15 +62,16 @@ const config = {
     describe:
       'Under "perGroup", the group whose release GitHub marks Latest and whose version the root ' +
       'follows - "default" for the implicit group, or a name given with "group". Needed once there ' +
-      'are several groups. Root-level.',
+      'are several groups; a name matching no group is an error. Root-level only.',
     type: 'string',
   },
   assets: {
     target: 'config',
     describe:
       "Files to attach to the release, as glob patterns relative to the package's own directory " +
-      '(e.g. ["dist/*.tar.gz"]). Read from every package, since one release covers the whole ' +
-      'source tree. A release with no assets at all is still perfectly valid.',
+      '(e.g. ["dist/*.tar.gz"]). Read from every package: under "perGroup" each package\'s files go ' +
+      "to its own group's release (the root's to the \"latest\" group's), otherwise all go to the one " +
+      'release. A release with no assets at all is still perfectly valid.',
     /** `type: 'string'` plus `array: true`, not `type: 'array'`: the latter loses the element type
      *  and the contribution would read `unknown[]`. This is what keeps `assets` a `string[]` and is
      *  why the key needs no `Extra`. */

@@ -39,7 +39,7 @@
   "scripts": {
     "build": "pnpm --filter rman run build",
     "smoke": "node support/smoke.cjs",
-    "docs": "typedoc",
+    "docs": "typedoc && node --import @swc-node/register/esm-register support/config-keys.mjs",
     "docs:check": "node support/docs-check.cjs",
     "typecheck": "tsc --noEmit -p packages/rman/test",
     "test": "mocha",

@@ -77,14 +77,17 @@ const config = {
       'Restrict this run to just these publish target(s) (repeatable) - default: every target ' +
       'each package itself is configured for (.rmanrc "publish.target"), or the targets that claim ' +
       "it when it configures none. A package that opts into a target but leaves out that target's " +
-      'own config errors clearly instead of being silently skipped.',
+      'own config errors clearly instead of being silently skipped, and so does a declared name no ' +
+      'installed target implements.',
     type: 'array',
   },
   skip: {
     target: 'config',
     describe:
       'Excludes this package from publish entirely (every target), regardless of "target" or ' +
-      '"private" - a single, explicit "never published" statement. "changelog" honours it too.',
+      '"private" - a single, explicit "never published" statement. Default false. "changelog" ' +
+      'honours it too (--include-skipped overrides), and "version" leaves it unversioned unless ' +
+      '"version.skip" is false.',
     type: 'boolean',
   },
 } satisfies Record<string, RmanConfig.CommandOption>;

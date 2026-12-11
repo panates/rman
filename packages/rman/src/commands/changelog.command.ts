@@ -71,7 +71,8 @@ const config = {
     target: 'config',
     describe:
       "Path to a template file for one package's entry, relative to the repository root. Its own " +
-      "{{package}}/{{version}} placeholders are that file's content, not config expressions.",
+      "{{package}}/{{version}} placeholders are that file's content, not config expressions. " +
+      'Default: a built-in template; a path that does not exist is an error.',
     type: 'string',
   },
   /**
@@ -131,7 +132,8 @@ const config = {
     target: 'both',
     describe:
       'Include the entry for commits that are not released yet (default true) - pass ' +
-      '--no-unreleased for a changelog of released history only',
+      '--no-unreleased for a changelog of released history only. A release being cut ' +
+      '(--release-version, version --changelog) is written either way',
     type: 'boolean',
   },
   /**
@@ -155,7 +157,9 @@ const config = {
    * cursor-movement codes into the notes. Same reasoning the status region already carries. */
   progress: {
     target: 'both',
-    describe: 'Show a live progress panel (default: true; auto-disabled when stderr is not a TTY)',
+    describe:
+      'Show a live progress panel (default: true; auto-disabled when stderr is not a TTY; ' +
+      '.rmanrc: root-level only)',
     type: 'boolean',
   },
   /**
@@ -176,7 +180,7 @@ const config = {
     cliName: 'group-by',
     describe:
       'What one changelog file covers: "package" (default, one per package) or "group" (one per ' +
-      'set of packages released together, at the repository root)',
+      'set of packages released together, at the repository root). .rmanrc: root-level only',
     type: 'string',
     choices: ['package', 'group'] as const,
   },
@@ -197,7 +201,7 @@ const config = {
     describe:
       "Where this package's changelog begins: a version or release tag (inclusive), a YYYY-MM-DD " +
       'date, or a commit. Releases older than it are left out - for a package whose early ' +
-      'development does not belong in its changelog',
+      'development does not belong in its changelog. A value that is none of the three is an error',
     type: 'string',
   },
 } satisfies Record<string, RmanConfig.CommandOption>;

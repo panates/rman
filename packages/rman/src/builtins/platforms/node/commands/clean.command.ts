@@ -28,7 +28,7 @@ const config = {
    *  a single run narrows with `--scope`/`--ignore`, which every command already has. */
   skip: {
     target: 'config',
-    describe: 'Excludes this package from clean entirely',
+    describe: 'Excludes this package from clean entirely (default false)',
     type: 'boolean',
   },
 } satisfies Record<string, CommandOption>;
