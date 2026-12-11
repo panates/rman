@@ -92,10 +92,9 @@ Creates an application with the core services and publish targets registered. Th
 </td>
 <td>
 
-The application's logger, which services reach as `this.logger`. Its level is the
-constructor's `logLevel` (default `info`). rman does not change it afterwards: `--log-level` and
-the root's `logLevel` are read by each command, which builds its own `Logger`. Assign
-`logger.level` to change it.
+The application's logger, which services reach as `this.logger`. It starts at the
+constructor's `logLevel` (default `info`). The CLI then sets it to `--log-level`, else the
+root's `logLevel`, else leaves it. Assign `logger.level` to change it.
 
 </td>
 </tr>

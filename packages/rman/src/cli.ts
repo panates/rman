@@ -85,6 +85,15 @@ export async function runCli(options?: {
       onMissingExtends: (target, from) => missingPresets.push({ target, from }),
     });
     if (missingPresets.length) await confirmMissingPresets(missingPresets, _argv);
+    /* The flag, then the root's `logLevel`, then whatever the application was made with - so a
+     * plugin service's `this.logger` speaks at the run's level. Read off argv because commands are
+     * registered (and may log) before yargs parses; an invalid value is left for yargs to reject. */
+    const rootLevel = repository.config?.logLevel;
+    app.logger.level =
+      argvLogLevel(_argv) ??
+      (typeof rootLevel === 'string' && (LOG_LEVELS as string[]).includes(rootLevel)
+        ? (rootLevel as LogLevel)
+        : app.logger.level);
 
     const program = yargs(_argv)
       .scriptName('rman')
