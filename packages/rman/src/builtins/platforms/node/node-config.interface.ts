@@ -76,14 +76,15 @@ export namespace RmanNodeConfig {
 }
 
 /**
- * `.rmanrc` for a repository using this plugin: rman's own keys plus the ones above.
+ * `.rmanrc` for a Node repository: rman's own keys plus the ones above. The authoring alias for a
+ * config package that wants its type to say which keys it uses. It is `RmanConfig` with the same
+ * augmentation applied, so either annotation types `clean` and `publish.npm`.
  *
  * ```js
- * // .rmanrc.mjs
+ * // .rmanrc.mjs - the `node` preset is laid under every root, so nothing names it
  * import { defineConfig } from 'rman';
  *
  * export default defineConfig({
- *   plugins: ['node'],
  *   '[*]': { clean: { include: 'build' }, publish: { npm: { directory: 'build' } } },
  * });
  * ```

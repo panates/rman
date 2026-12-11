@@ -53,11 +53,14 @@ How this plugin is named in messages, and the de-duplication key: registering tw
 afterInitApplication?(ctx): void | Promise<void>;
 ```
 
-Run once the application exists and this plugin is on it, **before anything has been
-discovered** - no packages, no configs, no repository.
+Run inside `Repository.create` once this plugin is on the application, **before the repository
+is attached** - `ctx.app.repository` throws here.
 
 This is where a plugin registers what the config keys have no word for: a service, a seam the
 core does not name yet. Reached through `ctx.app`.
+
+The configs have already been read and the directories walked by then, so a platform added to
+`ctx.app.platforms` here claims no directory - a technology belongs in the `platforms` key.
 
 #### Parameters
 
@@ -100,7 +103,7 @@ Run once the repository is **resolved** - every package found, every config bake
 dependency graph linked.
 
 The stage `afterInitApplication` cannot reach: that one runs inside `Repository.create` before
-any package is known, so `ctx.app.repository` throws there.
+the repository is attached, so `ctx.app.repository` throws there.
 
 #### Parameters
 

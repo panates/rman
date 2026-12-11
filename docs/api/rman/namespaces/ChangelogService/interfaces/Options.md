@@ -349,13 +349,12 @@ Whether the not-yet-released commits get an entry - `.rmanrc changelog.unrelease
 </td>
 <td>
 
-The version these entries are being generated *for* - what `{{version}}` renders as.
- Without it the version is read back from git tags, which is only
- correct once the release being described has actually been tagged. A caller generating
- notes for a release that doesn't exist yet - `version --changelog` writing the entry before
- it commits and tags, or a CI step producing release notes ahead of the bump - already knows
- the number and has to say so, otherwise every entry ends up labelled with the *previous*
- release's version.
+The version of the release being prepared, not tagged yet. The commits no release tag
+ closes then get an entry headed by the tag this version will get, dated today, with
+ `{{version}}` set to it - and that entry is written even under `unreleased: false`.
+ Without it, that entry is headed `Unreleased — <label>` and `{{version}}` is the manifest's
+ version. Entries a tag closes always take their version from the tag. Pass it when the notes
+ are written before the release is tagged, as `version --changelog` does.
 
 </td>
 </tr>

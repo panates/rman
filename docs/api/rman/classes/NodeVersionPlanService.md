@@ -58,11 +58,9 @@ new version is the current one advanced by that. Which members actually receive 
 
 Across groups: a package depending on another group's bumped package always gets its scheme's
 **smallest** bump of its own (never inheriting the source's) - the dependency reference itself
-is the only thing that changed for it. Whether that re-triggers its own group's cascade is
-`cascade`'s answer for that smallest bump (`'dependents'` under npm, so its own in-group
-dependents move with it), and it can
-itself ripple into a third group, and so on, until nothing new is affected - see
-`rippleCrossGroup`.
+is the only thing that changed for it. That bump does not cascade inside the receiving group:
+its in-group dependents stay where they are. It can ripple on into a third group, and so on,
+until nothing new is affected - see `rippleCrossGroup`.
 
 A monorepo's root package is never a real member of any group (it's never published on its
 own) - it gets one trailing entry instead, carrying the repository's own release identity: the

@@ -234,7 +234,8 @@ commits, its changelog lists them, and a publish target refuses to ship it while
 uncommitted changes.
 
 Each entry is a package **name, or a repository-relative directory**, as in `dependencies`. An
-entry naming no package is an error.
+entry naming no package is an error. A listed package is carried even when it takes a version
+of its own.
 
 **Example**
 
@@ -1170,6 +1171,11 @@ fails with no terminal to ask on (CI) unless `--yes` was given.
 
 Top level only: a `"[selector]"` block naming one is an error rather than a no-op.
 
+An inherited unmarked key behaves exactly as one written in this file: it reaches this
+directory and every package below it. So the same base inherited by the root is the
+repository's baseline, and inherited by a package's own `.rmanrc` is that package's. A base
+that must always mean the root writes `"[/]"`.
+
 </td>
 </tr>
 <tr>
@@ -1562,6 +1568,9 @@ root's entry, `publish` each package's own. `deps` is the exception: it uses the
 lockfile first and this entry only when there is no lockfile, or two. The old bare string
 (`packageManager: pnpm`) is an error naming the spelling to use.
 
+An entry for a technology the repository does not load is ignored, so one shared preset can
+name several.
+
 </td>
 </tr>
 <tr>
@@ -1774,6 +1783,8 @@ plugins: './plugins/*.js'
 saying so. A package's way in is `extends`.
 
 A plugin that cannot be loaded is an error, not a skip.
+
+**Always appends** across layers: a closer config adds plugins, never removes one.
 
 **Root level only**: an entry in a package's own `.rmanrc` is never seen.
 
@@ -3284,6 +3295,9 @@ for "never distributed, by any target" (which `changelog` also reads).
 **The commands that *report* ignore it** - `list` still shows the package. `changed` follows
 `version`.
 
+Applied before `--deps`/`--dependents` expand the selection, so a dependency edge never brings
+a skipped package back in.
+
 </td>
 </tr>
 <tr>
@@ -3326,6 +3340,10 @@ reading them, so one `vars.image` gives each package its own.
 
 Like any unmarked key it reaches this directory and every package below it. A package (or a
 `"[selector]"` block) overrides it **per key**, so redefining one var keeps the rest.
+
+`vars` may also be declared inside any nested block (`run.vars`, `run.build.vars`) to scope
+that subtree - see `ScopedVars`. It is reserved at every level, so no script can be called
+`vars`.
 
 </td>
 </tr>

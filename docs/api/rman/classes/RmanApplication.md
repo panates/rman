@@ -264,7 +264,7 @@ The repository this application serves.
 ##### Throws
 
 Error until a repository is attached - for example inside a plugin's
-`afterInitApplication`, which runs before any package is known.
+`afterInitApplication`, which runs before `Repository.create` attaches one.
 
 ##### Returns
 

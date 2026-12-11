@@ -17,6 +17,9 @@ label, or it already holds this version), so a caller can skip writing the file 
 Only ever *rewrites*: a Dockerfile that doesn't declare the label is left exactly as it is rather
 than having one inserted.
 
+Only a `LABEL` instruction is read, including one continued over several lines with trailing
+backslashes; the same key in an `ARG`, an `ENV` or a comment is left alone.
+
 The existing quoting style is preserved, so the diff is the version and nothing else.
 
 ## Parameters

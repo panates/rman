@@ -1,6 +1,6 @@
 # Platforms, plugins, discovery and selectors
 
-Design decisions moved out of `CLAUDE.md`. Covers `builtins/`, `Platform` / `Plugin`, `Package.provider`, `Workspace.walk`, `Package.selector`, `BinPath`, the `plugins` and `platforms` keys.
+Design decisions moved out of `CLAUDE.md`. Covers `builtins/`, services, `Platform` / `Plugin`, `Package.provider`, `Workspace.walk` / `findRoot`, `Package.selector`, `BinPath`, `copyAssets`, the `plugins` and `platforms` keys, `RmanApplication`.
 
 ## `builtins/`: what rman ships, filed by what each thing *is*
 
@@ -65,6 +65,36 @@ dependency edge" are both statements about *usage*, and neither says what X is.
   that file rather than being computed from the reader's own location.
   - **`npm run smoke` is the only thing that looks**, so run it after any move that changes who
     imports whom. `tsc` cannot see it and the suite cannot reproduce it.
+- **The `node` platform ships inside rman.** It was `rman-node`, a second package every Node
+  repository had to install before anything worked - which is the cost moving it in removed. With
+  `DEFAULT_PRESETS` (see config.md, "Presets") a repository with no `.rmanrc` at all has it.
+
+## Services: one class shape, reached through the application
+
+[`src/core/classes/service.ts`](../../packages/rman/src/core/classes/service.ts),
+`RmanApplication.getService` / `setService`.
+
+- **Every service is a class extending `Service`, reached with `app.getService(name)`.** The
+  repository stopped being a parameter: nearly every service method took it first and every caller
+  had exactly one, so it now comes from the application.
+- **`getService` is typed by `ServiceMap`**, a declaration-merged interface each service augments
+  from its own file. A bare `Map<string, Service>` would need a cast at every call and turn a
+  misspelled name into a runtime `undefined`.
+- **Built on first use, for two reasons.** `rman info` has no business constructing the changelog,
+  version and release services. And services reach each other through the application
+  (`VersionService` reaches `RunService` and `ChangelogService`), so resolving at call time is what
+  keeps that from being a construction cycle.
+- **`setService` is refused once a service has been built**: something already holds the old
+  instance, and swapping the factory then would leave two answers to one question in play.
+- **The line between a service and plain functions is whether it needs the repository.**
+  `ChangeHashService` and `ConventionalCommitsService` are pure functions of their arguments, so
+  putting an application between a caller and a parser would be ceremony.
+- **`config` is a reserved slot, not an API.** It is registered and in `ServiceMap`, but
+  `ConfigService` has no members - reading, interpolating and cascading still live in
+  `ConfigReader`, `ConfigInterpolator` and `Workspace`. Nothing should be written against it until
+  it has a shape.
+- Whether a question is a service at all, or a registry, is in "`RmanApplication`: registries,
+  services, one repository" below.
 
 ## Which ecosystem a package belongs to
 
@@ -103,7 +133,9 @@ interface Plugin {
   - **`afterInitRepository` exists because the workaround did not cover everybody.** The advice was
     "anything wanting the repository belongs in a command's factory, which runs once there is one" -
     true, and no help to a plugin contributing no command. `afterInitApplication` runs inside
-    `Repository.create` before any package is known, so `ctx.app.repository` throws there.
+    `Repository.create` after discovery but before the repository is attached, so
+    `ctx.app.repository` throws there - and it is too late to claim a directory (see the trap in
+    "`RmanApplication`" below).
   - **Two moments, and deliberately not a hook bus.** Every later point a plugin might want already
     has a mechanism it would compete with - `run.<script>.before`/`.after`, `version.<slot>`,
     `publishTargets` - and a second way in means a precedence rule between them that nothing can
@@ -150,6 +182,11 @@ interface Plugin {
 - **The escape hatch for code that legitimately knows one technology**: check
   `if (pkg.provider === 'node')` before reaching into `manifest.raw` for something only npm has.
   Reaching in without the check is the bug this replaces.
+- **`Package` has no `json`/`writeJson`.** `package.json` is npm's answer to where a package's name
+  and version are written, not rman's. `manifest.raw` is still the whole document for code that
+  knows its own ecosystem (the `node` built-in reads `scripts` and `publishConfig` off it, guarded
+  by the check above), while the core only ever touches `name`, `version` and `private`.
+  `reloadManifest`/`writeManifest` go through the package's own platform's provider.
 - **Per package, not per repository**, because `Manifest.read` is asked per directory: a polyglot
   monorepo can hold a `node` package beside a `cargo` one, and a command sweeping `getPackages()`
   has to tell them apart. Measured, with both in one repo.
@@ -163,6 +200,21 @@ interface Plugin {
   `Workspace.resolve` took the first provider that answered the *root*, so the ecosystem listed
   first in `plugins` decided which directories were packages at all. `Workspace.walk` descends
   instead - see below - so discovery is polyglot too.
+
+**Which `package.json` declarations become graph edges** (`NodeManifestProvider.dependencies`): all
+four dependency fields, limited to the repository's own packages, with one exception - a peer marked
+`"optional": true` in `peerDependenciesMeta`, which states no order because the package works
+without it.
+
+- **It still counts where another field declares it too**, and that half is the one that matters.
+  Measured on `panates/opra`: seven of its edges were optional peers, and every one of them was also
+  a `devDependencies` entry - so excluding optional peers alone removed no edge, and the
+  `@opra/cli` <-> `@opra/api-ui` cycle that broke its build order stood untouched. Reading the peer
+  block on its own would have looked like a fix and changed nothing; `devDependencies` naming a
+  package is a real build-time need whatever the peer block says.
+- **`optionalDependencies` is not read as optional here.** An optional peer says "works without
+  it"; an optional dependency is one the package means to use and may fail to install. Only the
+  former drops the order.
 
 ## Discovery walks the tree
 
@@ -203,6 +255,23 @@ ask **that** platform where its children are; repeat. `Repository.packages` is t
   under this target, so TypeScript emits `parent;` and every package gets an **enumerable**
   `undefined` that the later `defineProperty` only replaces where there is a parent. Measured:
   `Object.keys(rootPackage)` listed `parent` while `Object.keys(pkg-a)` did not.
+
+**Where the walk starts** (`Workspace.findRoot`):
+
+- **The root is found without knowing any ecosystem, and it has to be**: the platforms that would
+  know are named in the config file the walk is looking for. So a `package.json` with a
+  `workspaces` array means nothing to it - a repository is marked by an `.rmanrc*` or a `.git`.
+  `package.json#rman` is deliberately **not** one of the config forms `findRoot` looks for, since it
+  would make the root question npm-shaped again.
+- **Outermost `.rmanrc*`, not nearest**, because a *package* may have an `.rmanrc` of its own -
+  which is supported - so from inside one the nearest is the package's, not the repository's. What
+  that costs, since only one answer can win: a self-contained project nested inside a larger git
+  repository *and sharing its `.git`* resolves to the outer root (measured). A nested project with
+  a `.git` of its own is found correctly, because the walk stops there before the outer `.rmanrc`
+  is seen (also measured). The per-package `.rmanrc` is the common case and it is the one served.
+- **Presets are laid at the root level only, never again at an intermediate directory**: doing so
+  would put a preset's technology ahead of one that directory declared, since `platformFor` takes
+  the first that recognizes it. (config.md, "Presets", has the root-level half of the same rule.)
 
 ## `cargo`: a Rust workspace beside a pnpm one, and `packages`
 
@@ -279,9 +348,10 @@ a command an author wrote (`eslint .`) runs the repo's pinned copy rather than a
 who owns which half:
 
 - **Which directories** is the ecosystem's, and the core has none. `node_modules/.bin` walked up the
-  directory chain is npm's layout; `rman-node` contributes it (`Platform.getBinPaths`). Measured: a
-  `run` step calling a binary in `node_modules/.bin` fails with `command not found` in a repository
-  naming no plugin, and runs with `rman-node` named.
+  directory chain is npm's layout; the `node` platform contributes it (`Platform.getBinPaths`).
+  Measured (when it was the `rman-node` package): a `run` step calling a binary in
+  `node_modules/.bin` failed with `command not found` in a repository naming no plugin, and ran
+  with `rman-node` named.
 - **How a PATH is spelled** is the OS's, and stays in the core: `PATH` everywhere but Windows, where
   the existing key's case must be *read* rather than a second one written, or the child inherits two.
 - **Every provider contributes, in declaration order** - unlike `Manifest`/`Workspace`, which take
@@ -297,6 +367,26 @@ the shell's `node` was the very interpreter rman ran on. A nested `rman` in a `r
 global one the same way. When the two `node`s *do* differ the directory still goes ahead, neighbours
 included; shim a binary in `<root>/node_modules/.bin`, which the walk reaches first, if that bites.
 
+## `copyAssets`: the files `tsc` does not emit
+
+[`builtins/platforms/node/utils/copy-assets.ts`](../../packages/rman/src/builtins/platforms/node/utils/copy-assets.ts).
+
+- **A list of formats (`DEFAULT_ASSET_PATTERNS`), not "everything that is not TypeScript".** The
+  user's call, and the reason is what ships: what is copied lands in every consumer's
+  `node_modules`, and "every other file" puts a stray `.md`, a `.DS_Store` or a test's data file
+  there with nothing saying so. A list leaves out what nobody named; a repository that needs more
+  passes `patterns`.
+- **`rootDir` / `outDir` come from `tsc --showConfig`, not from reading the file.** A package's
+  tsconfig usually inherits both through `extends` - a relative base or a package such as
+  `@panates/tsconfig` - and resolving that chain (JSON with comments, a list of bases, package
+  `exports`) is `tsc`'s own logic. `--showConfig` costs about 0.4s (measured on `panates/opra`'s
+  `common`), small beside the compile it follows. With no `rootDir`, `tsc` computes the common
+  directory of its inputs; `--showConfig` lists them under `files`, so the same answer is taken from
+  there, declaration files left out as `tsc` leaves them out.
+- **The tsconfig path is resolved once and handed to `tsc` absolute**: a step's `runBin` runs in the
+  repository root, so a relative path passed through as written named another file than the one
+  `configDir` came from.
+
 ## `plugins`: one shape, and always additive
 
 - **A `plugins` entry is the plugin itself, or a glob naming `.js` modules that `export default`
@@ -308,8 +398,9 @@ included; shim a binary in `<root>/node_modules/.bin`, which the walk reaches fi
   config's way into a repository is `extends`. The two are different statements: `extends` inherits
   everything the package declares, while `plugins` names the technologies themselves. Refused with
   a message saying so, rather than half-read.
-- **A plugin package exports an `RmanConfig`, never a plugin** - `rman-node`'s entry point is
-  `export default defineConfig({ plugins: [new NodePlugin()], commands, publishTargets })`. A
+- **A plugin package exports an `RmanConfig`, never a plugin** - `rman-node`'s entry point was
+  `export default defineConfig({ plugins: [new NodePlugin()], commands, publishTargets })`, and the
+  built-in presets are the same shape today. A
   package exposing exactly one plugin was the shape of the plugin it happens to contain: a second
   one would change what every repository importing it receives, where a config is the same kind of
   thing as the file naming it and simply grows.
@@ -389,3 +480,33 @@ could not resolve answered with that error and exit 1 (measured).
 swallowed it, so `rman info` in a directory with no `package.json` reported failure on stdout and
 success to the shell (measured, and true of the published 1.0.10 too). It rethrows now, and the
 entry point exits 1. Any new throw path before `parseAsync` inherits that - keep it that way.
+
+## `RmanApplication`: registries, services, one repository
+
+[`src/core/application.ts`](../../packages/rman/src/core/application.ts), `Repository.create`.
+
+- **Registry or service is a question of multiplicity.** A registry (`platforms`, `plugins`,
+  `publishTargets`) is for a question whose answer is the *sum* of what was contributed - every
+  platform's bin directories, the first platform that recognizes a directory. A question with
+  exactly one answer is a service, replaceable through `setService` (see "Services" above).
+  `app.versionPlanner` is the one single-answer slot that is a field rather than a service: last
+  registration wins.
+- **`app.repository` throws before a repository is attached, deliberately.** Plugins are what find
+  the packages, so they are loaded before any repository exists; a getter returning `undefined`
+  would let a plugin write a check that silently does nothing. Not a constructor field either, and
+  that is forced by the order: the configs and the plugins they name are read while the packages
+  are being found, so the application has to exist before there is a repository to put in it.
+- **One application, one repository; a second `attachRepository` is refused.** It was briefly
+  "last one wins", because a single shared application made two repositories in one test collide.
+  Each `Repository.create` makes its own application now (unless handed one), so the rule holds
+  again and nothing in a process is shared by accident.
+- **`Repository.app` is non-enumerable**, like `_repoScope` and `_git`: the things that walk a
+  repository (`{...pkg}` spreads, the config scope, `toEqual` diffs) would otherwise drag the whole
+  application in. A `Package` has no `app` field at all - its constructor takes the application to
+  find its platform and does not keep it.
+- **Trap: `afterInitApplication` runs after discovery.** In `Repository.create` it is called once
+  `Workspace.create` has read every config, loaded the plugins and walked the tree; only the
+  repository is not attached yet. A platform registered from that hook is therefore too late to
+  claim a directory, and an `app.versionPlanner` set there is overwritten by the platform loop that
+  follows it whenever any platform in play has a `versionPlanner`. Technologies arrive through the
+  `platforms` key, not through this hook.

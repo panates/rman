@@ -399,11 +399,18 @@ export namespace VersionService {
      *  the release go up in one atomic push. Nothing is pushed when no package was bumped. */
     push?: boolean;
     /** Overrides `.rmanrc version.commitMessage` (and the built-in default) for every group's
-     *  commit this run produces - `{version}` is still substituted the same way. */
+     *  commit this run produces - `{version}` and `{name}` (the packages' names, comma-separated)
+     *  are still substituted the same way. A commit whose packages get different versions takes the
+     *  message as given, with nothing substituted. */
     message?: string;
     /** Also writes each bumped package's `CHANGELOG.md` (via `ChangelogService.generateToFile`,
      *  scoped to just the packages this run actually bumped) and folds those file changes into the
-     *  same per-group commit, instead of requiring a separate `rman changelog --write` run. */
+     *  same per-group commit, instead of requiring a separate `rman changelog --write` run.
+     *
+     *  A monorepo root whose version moves gets its own changelog too, carried by its sync commit
+     *  unless a group commit already carries that file. Under `changelog.groupBy: 'group'` a group's
+     *  members share one file, written once. Each entry covers the commits since the package's
+     *  pre-bump tag, or `changelog`'s own default boundary when that tag does not exist. */
     changelog?: boolean;
     /** Where the shell steps of `version.before`/`.exec`/`.after` write: `'stderr'` for a caller
      *  whose stdout is a document - `version --yes --json`. Default: the inherited stdout. */

@@ -40,7 +40,7 @@ export interface CopyAssetsOptions {
  *
  * `rootDir` and `outDir` are read from `tsc --showConfig`, so values inherited through `extends`
  * count. With no `rootDir`, the common directory of the compiled files is used, as `tsc` does.
- * Existing files in `outDir` are overwritten.
+ * Existing files in `outDir` are overwritten. Dotfiles are not matched.
  *
  * @returns The absolute paths of the files written, in sorted order. Empty when there is no `outDir`.
  * @throws Error when `tsc --showConfig` fails or does not print a configuration.

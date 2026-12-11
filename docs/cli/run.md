@@ -57,6 +57,9 @@ rman run build --json                 # the run's log as JSON Lines on stdout, a
 rman run build --log-file build.log   # also keep the log in a file (see ../cli-rman.md#the-run-log---json-and---log-file)
 ```
 
+A step fails when its command exits non-zero **or is ended by a signal** (a step killed mid-run is
+not a success); the step's code is then `128 +` the signal number, as a shell reports it.
+
 A run with nothing in it ends two different ways, and the difference matters to a CI gate:
 
 - **Nothing defines the script** (no package, and no root `pre`/`post` bookend): `No package defines

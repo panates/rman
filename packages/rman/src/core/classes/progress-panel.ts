@@ -19,11 +19,13 @@ export interface ProgressItem {
   /** Where the item stands. Starts as `pending`. */
   status: ProgressStatus;
   /** Label of the step currently running, for work with more than one step (e.g. `run`'s
-   *  npm-script steps) - omit `stepsTotal` entirely for single-step work like a plain command. */
+   *  npm-script steps) - omit `stepsTotal` entirely for single-step work like a plain command.
+   *  Changing it clears `lastLine`, so the previous step's output never sits under the new one. */
   currentStep?: string;
   /**
    * **What the current step actually runs** - the shell command, or a function step's name - shown
-   * beside the label so a silent step says what it is.
+   * beside the label so a silent step says what it is. Set it as well as `status`. Changing it clears
+   * `lastLine`.
    */
   /* The label alone answers "which slot", which is what a reader already knows; a step sitting at
    * `before (2/9)` for ten seconds with nothing on stdout is the case this exists for, and it is
@@ -83,9 +85,15 @@ export function formatDuration(ms: number): string {
  * currently-running item, redrawn in place instead of scrolling - the panel `run`/`build` and
  * other package-fanning commands (e.g. `ci`) use.
  *
+ * A failed item stays listed, one line each, below the running ones.
+ *
  * Renders nothing when `enabled` is false (a non-TTY, or a command's own `--no-progress`) -
  * callers are expected to fall back to their own plain logging in that case, the way `run`
  * falls back to its "classic" per-step log.
+ *
+ * For work that runs once per package, use {@link RunService.forEachPackage} instead: it builds
+ * and drives a panel, with concurrency, bail and console capture. Drive a panel by hand only for
+ * work that is not a per-package run.
  */
 /* The same panel `run`/`build` use, pulled out so other package-fanning commands (e.g. `ci`) can
  * reuse it instead of reimplementing it. */
@@ -111,6 +119,9 @@ export class ProgressPanel implements TerminalRegion {
    * is drawn - **stdout by default**. A command whose *answer* goes to stdout passes
    * `process.stderr`, or redirecting that answer into a file captures the panel's cursor-movement
    * codes along with it.
+   *
+   * The usual `enabled` is `!!stream.isTTY && progress !== false && !app.logSink?.json`: on a
+   * terminal, not turned off by the command's own `--no-progress`, and not during a `--json` run.
    */
   /* Stdout is what `run` and `exec` have always used. `rman changelog > NOTES.md` is the case for
    * stderr, and it is the same reason the status region moved. */

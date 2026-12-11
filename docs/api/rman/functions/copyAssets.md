@@ -24,7 +24,7 @@ is. `node_modules`, the output directory itself, `tsconfig*.json`, `package.json
 
 `rootDir` and `outDir` are read from `tsc --showConfig`, so values inherited through `extends`
 count. With no `rootDir`, the common directory of the compiled files is used, as `tsc` does.
-Existing files in `outDir` are overwritten.
+Existing files in `outDir` are overwritten. Dotfiles are not matched.
 
 ## Parameters
 

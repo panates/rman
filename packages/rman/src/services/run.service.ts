@@ -721,7 +721,8 @@ export namespace RunService {
     /** Respect the package dependency graph: a package waits for its dependencies and is skipped
      *  if one fails. Default true (right for `build`). Set false for scripts like `lint`/`test`
      *  where packages are independent - order becomes alphabetical and one package's failure
-     *  (or its dependency's) never skips another. */
+     *  (or its dependency's) never skips another. Omitted: the root's `run.<script>.topo` picks
+     *  the order and each package's own decides whether it waits, else true. */
     topo?: boolean;
     /** Abort the rest of the run once a package fails. Default true. A package's own
      *  `run.<script>.bail` wins over this for that package. */
@@ -732,10 +733,12 @@ export namespace RunService {
     /** Only run in packages with a file that differs from this commit (any ref git accepts),
      *  committed or not. Default: `run.<script>.changedSince` of the root. */
     changedSince?: string;
-    /** Show the live progress panel. Default true; auto-disabled when stdout isn't a TTY. */
+    /** Show the live progress panel. Default: the root's `run.<script>.progress`, else true;
+     *  auto-disabled when stdout isn't a TTY. */
     progress?: boolean;
     /** Verbosity of the classic per-step log (only applies when the live panel is off). Falls back to
-     *  the root's `.rmanrc logLevel`, then 'info' - see `resolveRootLogLevel`. */
+     *  the package's `run.<script>.logLevel`, then the root's `.rmanrc logLevel`, then 'info' - see
+     *  `resolveRootLogLevel`. */
     logLevel?: LogLevel;
     /** Run across the whole repository even when the current directory is inside a single package
      *  (which otherwise scopes the run to just that package, and skips the root's own pre/post

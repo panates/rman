@@ -54,7 +54,11 @@ export namespace SystemInfo {
    *  (see the `node` built-in's `augmentSystemInfo`). */
   export type GetSystemInfo = (options?: Options) => Promise<SystemInfo.SystemInfo>;
 
-  /** What this machine is, in terms true of any repository: OS, CPU, memory, shell, Node, git. */
+  /**
+   * What this machine is, in terms true of any repository: OS, CPU, memory, shell, Node, git.
+   * `options.envinfo` categories are merged over these. A binary that was asked for but is not
+   * installed is reported as `"Not Found"` rather than left out.
+   */
   export async function getSystemInfo(options?: Options): Promise<SystemInfo.SystemInfo> {
     return JSON.parse(
       await envinfo.run(

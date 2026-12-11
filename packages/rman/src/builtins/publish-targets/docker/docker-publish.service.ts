@@ -43,7 +43,8 @@ export class DockerPublishService extends Service {
    * Computes what `publish --target docker` *would* do. Unlike the npm side (opt-out via
    * `"private"`), the docker target is opt-in: only packages whose own (cascaded)
    * `.rmanrc "publish.target"` includes `"docker"` are candidates at all - everything else is left
-   * out of the plan entirely, not shown as `'skip'`.
+   * out of the plan entirely, not shown as `'skip'`. A package with `.rmanrc "publish.skip"` is
+   * left out the same way.
    *
    * A candidate missing the required `publish.docker.image` config is `'error'`. A candidate with
    * uncommitted local changes is `'error'` too, unless `options.ignoreDirty` downgrades it to
@@ -203,8 +204,9 @@ export class DockerPublishService extends Service {
 const execFileAsync = promisify(execFile);
 
 /** `docker manifest inspect <image>:<tag>` - `false` for any failure (tag doesn't exist yet, no
- *  network, not logged in, ...), the same catch-everything shape every target's registry check has:
- *  "is this version out there" must never fail the run for a reason that is not an answer. */
+ *  network, not logged in, ...). Not every target's shape any more: npm and spm make a failed
+ *  lookup an `'error'` entry, and only cloudflare still reads one as "not published" - see
+ *  docs/decisions/publish.md. */
 async function defaultImageExists(image: string, tag: string): Promise<boolean> {
   try {
     await execFileAsync('docker', ['manifest', 'inspect', `${image}:${tag}`]);

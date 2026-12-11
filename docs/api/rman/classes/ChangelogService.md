@@ -163,8 +163,10 @@ template text itself). The default is
 - `{{features}}` / `{{fixes}}` / `{{other}}` - the bullet lists alone, for a template with its
   own headings;
 - `{{package}}` / `{{version}}` / `{{tag}}` - still bound, for a template that assembles its
-  own heading. `{{package}}` for the repository root is `"<repo dir name> repository"`, and
-  `{{version}}` comes from git tags, not the manifest - see `.rmanrc changelog.tagPattern`.
+  own heading. `{{package}}` for the repository root is `"<repo dir name> repository"`.
+  `{{version}}` is the version of the release tag that closes the entry (see
+  `.rmanrc changelog.tagPattern`); for the untagged segment it is `options.version`, or the
+  manifest's version without it.
 
 Run from inside a single package's own directory, it only covers that package unless
 `options.fromRoot` says otherwise (see `Repository.currentPackage`).
@@ -176,7 +178,7 @@ More rules a caller may meet:
 - A package that moved keeps its older commits: the move is followed through the manifest's
   renames (`git log --follow`).
 - A release tag inside the range ends a release, so one package can get several entries,
-  oldest first.
+  oldest first. `generateToFile` prepends them in that order, so the file reads newest first.
 - A package with `.rmanrc "publish.skip"` is left out unless `options.includeSkipped` is set.
 
 #### Parameters

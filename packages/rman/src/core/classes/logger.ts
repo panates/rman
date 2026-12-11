@@ -10,7 +10,15 @@ export const LOG_LEVELS: LogLevel[] = ['silent', 'error', 'info', 'verbose'];
 
 /**
  * Gates console output by verbosity (`--log-level`/`.rmanrc logLevel`) so a command's routine
- * narration can be turned down without losing failure output.
+ * narration can be turned down without losing failure output. Every method writes with
+ * `console.log` (stdout), `error` included.
+ *
+ * @example
+ * ```ts
+ * const logger = new Logger(resolveRootLogLevel(repository));
+ * logger.info('Starting...'); // suppressed if logLevel is 'silent' or 'error'
+ * logger.error('Something failed'); // shown unless logLevel is 'silent'
+ * ```
  */
 /* The same semantics `run`'s own classic per-step log already used (see `resolveLogLevel` in
  * `services/run.service.ts`), centralized here so every command can respect `--log-level` instead

@@ -1,8 +1,8 @@
 <!--
 docs-baseline
-git-commit: b0dc33a
-package-version: 2.49.0
-date: 2026-12-07
+git-commit: 7cd239c
+package-version: 2.49.3
+date: 2026-12-11
 
 Verified against `packages/rman/src/cli.ts`, every `packages/rman/src/commands/*.command.ts` and
 the `node` built-in's own commands as of the commit above (and the matching specs for behavior
@@ -10,7 +10,7 @@ examples). There is no second index: `rman-node` was folded into rman, so every 
 repository can run is listed here. Before trusting/updating this file (or any page under
 `docs/cli/`) in a later session, run:
 
-  git diff 7c771b1..HEAD -- packages/rman/src/cli.ts packages/rman/src/commands/ packages/rman/src/builtins/
+  git diff 7cd239c..HEAD -- packages/rman/src/cli.ts packages/rman/src/commands/ packages/rman/src/builtins/
 
 and update only the pages touched by what that diff actually shows - don't regenerate everything
 unless the diff is broad enough to warrant it. Once verified again, bump `git-commit`/
@@ -287,7 +287,7 @@ These apply to every command, before the command name:
 | --- | --- | --- |
 | `--help` | `-h` | Shows help - `--help` for the whole CLI, `<command> --help` for one command's full option list. |
 | `--version` | `-v` | Prints the installed `rman` version. |
-| `--log-level <level>` | - | Default verbosity of the per-step log for `run`/`build`/`test`/`exec`/`ci` (`silent`\|`error`\|`info`\|`verbose`). Default `info`, or `.rmanrc "logLevel"`. Per-package overridable via `.rmanrc run.<script>.logLevel`. Only affects the *classic* one-line-per-step log - it has no effect on the live progress panel's own output. |
+| `--log-level <level>` | - | Default verbosity of the per-step log for `run`/`build`/`test`/`exec`/`ci` (`silent`\|`error`\|`info`\|`verbose`). Default `info`, or `.rmanrc "logLevel"`. Per-package overridable via `.rmanrc run.<script>.logLevel`. Only affects the *classic* one-line-per-step log - it has no effect on the live progress panel's own output. It is also the level of the application's logger, which a plugin's service reaches as `this.logger`. |
 | `--config` | - | Print what this command would run with, and **run nothing**. See below. |
 | `--json` | - | Write the run's log to stdout as JSON Lines and nothing else - no panel, no status line, no prose. A command with its own JSON result (`list`, `version`, `publish`, `deps`, `config`, `info`, `github-release`) prints that result instead, unchanged. See below. |
 | `--yes` | `-y` | Answer yes to every question rman asks - going on without an `extends` preset that cannot be found, and the confirmation `publish`/`version`/`github-release` ask for. |

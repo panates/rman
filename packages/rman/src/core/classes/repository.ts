@@ -264,16 +264,6 @@ export class Repository extends Package {
   }
 
   /**
-   * Resolves the effective rman config for the repository root and every package, cascading
-   * root → intermediate directories → package directory, so a `.rmanrc` placed anywhere along
-   * that path overrides the levels above it.
-   *
-   * Each package is resolved *by name* as well as by directory, since that is what a `"[selector]"`
-   * block matches against - see `resolveConfig`. The root package is resolved by name too: in a
-   * single-package repository it *is* the one package, so `"[*]"` has to reach it; in a monorepo
-   * nothing under `getPackages()` is the root, so only its own unmarked config applies.
-   */
-  /**
    * Gives every package its `repository`, and hangs the `parent`/`children` tree off the walk that
    * found them - before any config is resolved, since a config expression or a provider may already
    * want to navigate from a package outwards.

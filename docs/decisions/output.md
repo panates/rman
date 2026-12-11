@@ -183,6 +183,14 @@ counting up while it runs; a `✔`/`✖` line with the elapsed time when it ends
 - **Not drawn when stderr is not a TTY**, where the escape codes mean nothing - but the result line
   still prints, which is the half a CI log wants. `cli.spec.ts` therefore sees **one** line, not
   two; the live half is `status-region.spec.ts`, which builds the region with `enabled` forced on.
+- **Changing a `ProgressItem`'s `currentStep` or `currentCommand` clears its `lastLine`**, in the
+  setters of the item `addItem` returns (`PanelItem`). Accessors rather than a line at each call
+  site, because the call sites are four services and a command, and the one that forgets is
+  invisible: stale output under a new command looks like output, not like a bug. Reported from
+  `ci`, whose row read `install (2/2) | npm install` over `removed node_modules, package-lock.json` -
+  the wipe's line under the install's command. Cleared on assignment, not at render time: the panel
+  redraws every 100ms, and comparing there would race a line that arrived between the change and
+  the next frame.
 
 ## `rman config` - the resolved config, for the directory you are standing in
 

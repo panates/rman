@@ -631,12 +631,12 @@ export namespace Workspace {
      * technology claims its directory - and this walk always knows that already, so it is handed
      * over and never consulted. `import type` keeps it off the runtime graph here. */
     app: RmanApplication;
-    /** Plugins to start with - typically the built-ins. They come first; a repository's own
-     *  additions are appended after them. */
+    /** Plugins to start with. They come first; each level's own are appended after them.
+     *  `Repository.create` passes none. */
     /* Handed in rather than imported, so this file never reaches into `plugins/`. */
     plugins?: Plugin[];
-    /** Technologies to start with - typically a preset's. They come first, so a repository's own
-     *  additions are appended after them. */
+    /** Technologies to start with. They come first, so each level's own are appended after them.
+     *  `Repository.create` passes the ones already on the application. */
     platforms?: Platform[];
     /**
      * rman's own presets, laid under the **root**'s config. Defaults to `["node"]` (`DEFAULT_PRESETS`); an

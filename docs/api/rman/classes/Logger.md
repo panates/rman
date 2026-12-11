@@ -7,7 +7,16 @@
 # Logger
 
 Gates console output by verbosity (`--log-level`/`.rmanrc logLevel`) so a command's routine
-narration can be turned down without losing failure output.
+narration can be turned down without losing failure output. Every method writes with
+`console.log` (stdout), `error` included.
+
+## Example
+
+```ts
+const logger = new Logger(resolveRootLogLevel(repository));
+logger.info('Starting...'); // suppressed if logLevel is 'silent' or 'error'
+logger.error('Something failed'); // shown unless logLevel is 'silent'
+```
 
 ## Constructors
 

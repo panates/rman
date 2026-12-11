@@ -386,7 +386,7 @@ function platformNames(value: string | string[], packages: Package[]): Set<strin
       `--platform "${name}" matches no package in this repository. ` +
         (present.size
           ? `It holds: ${[...present].sort().join(', ')}.`
-          : 'No package here belongs to a platform - its ".rmanrc" names no "plugins".'),
+          : 'No package here belongs to a platform - no technology claims it (".rmanrc" "platforms" or "extends").'),
     );
   }
   return new Set(wanted);

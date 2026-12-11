@@ -16,6 +16,9 @@ export const OCI_VERSION_LABEL = 'org.opencontainers.image.version';
  * Only ever *rewrites*: a Dockerfile that doesn't declare the label is left exactly as it is rather
  * than having one inserted.
  *
+ * Only a `LABEL` instruction is read, including one continued over several lines with trailing
+ * backslashes; the same key in an `ARG`, an `ENV` or a comment is left alone.
+ *
  * The existing quoting style is preserved, so the diff is the version and nothing else.
  */
 /* Which labels an image carries is the author's decision; keeping one they already declared
@@ -46,7 +49,8 @@ export function stampVersionLabel(content: string, version: string): string | un
 }
 
 /**
- * Rewrites the **quoted string assigned to `name`** (default `version`) to `version`, returning the
+ * Rewrites the **quoted string assigned to `name`** (default `version`, matched as a whole
+ * identifier) to `version`, keeping its quotes, and returning the
  * new content - or `undefined` when nothing matched. A file that already holds `version` returns
  * its content unchanged, so a caller that wants to skip the write compares the two. Both an assignment and an object property are matched:
  *

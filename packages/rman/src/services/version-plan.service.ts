@@ -29,7 +29,11 @@ import { ConventionalCommitsService } from './conventional-commits.service.js';
  * `VersionPlanService.getPlanner(app)`. `getPlan` is a template over `protected` pieces; a
  * technology it does not fit overrides it outright and keeps the pieces it still wants.
  *
- * The two abstract members are the ones a plugin must answer:
+ * The two abstract members are the ones a plugin must answer. They are asked of each package's own
+ * platform planner (`Platform.versionPlanner`), falling back to the instance running `getPlan`;
+ * that instance (`app.versionPlanner`, the last one registered) only orchestrates - groups, the
+ * reading of commits, the cross-group ripple and the root's release identity. A group whose members'
+ * planners answer `cascade` differently takes the widest answer.
  *
  * - **`detectBoundary`** - since when is a package unreleased. Git tags are the usual answer and
  *   `ChangeHashService.detect` is exported for it; which registry to fall back to when a package
@@ -76,11 +80,9 @@ export abstract class VersionPlanService {
    *
    * Across groups: a package depending on another group's bumped package always gets its scheme's
    * **smallest** bump of its own (never inheriting the source's) - the dependency reference itself
-   * is the only thing that changed for it. Whether that re-triggers its own group's cascade is
-   * `cascade`'s answer for that smallest bump (`'dependents'` under npm, so its own in-group
-   * dependents move with it), and it can
-   * itself ripple into a third group, and so on, until nothing new is affected - see
-   * `rippleCrossGroup`.
+   * is the only thing that changed for it. That bump does not cascade inside the receiving group:
+   * its in-group dependents stay where they are. It can ripple on into a third group, and so on,
+   * until nothing new is affected - see `rippleCrossGroup`.
    *
    * A monorepo's root package is never a real member of any group (it's never published on its
    * own) - it gets one trailing entry instead, carrying the repository's own release identity: the
@@ -1012,9 +1014,10 @@ export namespace VersionPlanService {
    *  platform and dependency edge. */
   export interface Options extends PackageFilterOptions {
     /** One of the root scheme's own `bumpNames` (applied to every group that has real changes) or a
-     *  concrete version it recognizes (applied as the literal new version wherever something
-     *  changed) - either way, this replaces auto-detection entirely. Omit to auto-detect the bump
-     *  per group from conventional-commit subjects since each package's/group's last release tag. */
+     *  concrete version it recognizes (the new version of every group with an eligible package,
+     *  changed or not) - either way, this replaces auto-detection entirely. Omit to auto-detect the
+     *  bump per group from conventional-commit subjects since each package's/group's last release
+     *  tag. */
     bump?: string;
     /** A package with uncommitted local changes is excluded from bumping (status `'skip'`)
      *  instead of aborting the whole plan (status `'error'`). Default false. */

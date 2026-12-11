@@ -15,6 +15,11 @@ import { NodeVersionPlanService } from './services/version-plan.service.js';
  *  reach a shell it would do nothing - but it is filtered out above instead. */
 const PLACEHOLDER = '#';
 
+/**
+ * **The Node.js ecosystem**: `package.json` read and written, `pnpm-workspace.yaml` and
+ * `workspaces` listed, `package.json#scripts` run, `node_modules/.bin` on PATH, versions planned and
+ * dependencies updated - laid under every repository root by the `node` preset.
+ */
 export class NodePlatform implements Platform {
   /** The ecosystem, not the file - this is what every package it reads reports as
    *  `pkg.provider === 'node'`. `manifestProvider.fileName` already says `package.json`. */
@@ -30,6 +35,10 @@ export class NodePlatform implements Platform {
    * The workspace members of `dir`: the directories its `pnpm-workspace.yaml` `packages` globs
    * match when it has that list, else its `package.json` `workspaces` globs - each one holding a
    * `package.json`. Throws for a `pnpm-workspace.yaml` that is not valid YAML.
+   *
+   * pnpm's globs match at any depth, honour `!` patterns and never enter `node_modules`;
+   * `workspaces` globs match one level. Asked of every directory the walk reaches, so a Node
+   * sub-workspace inside a larger repository is found too.
    */
   /* **pnpm's list first, when there is one** - pnpm reads `pnpm-workspace.yaml` and ignores
    * `package.json#workspaces`, so in a pnpm repository that file is the one the installed tree

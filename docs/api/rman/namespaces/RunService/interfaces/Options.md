@@ -189,7 +189,8 @@ Exclude packages whose selector matches at least one of these globs (or `"/"`) -
 <td>
 
 Verbosity of the classic per-step log (only applies when the live panel is off). Falls back to
- the root's `.rmanrc logLevel`, then 'info' - see `resolveRootLogLevel`.
+ the package's `run.<script>.logLevel`, then the root's `.rmanrc logLevel`, then 'info' - see
+ `resolveRootLogLevel`.
 
 </td>
 </tr>
@@ -245,7 +246,8 @@ there.
 </td>
 <td>
 
-Show the live progress panel. Default true; auto-disabled when stdout isn't a TTY.
+Show the live progress panel. Default: the root's `run.<script>.progress`, else true;
+ auto-disabled when stdout isn't a TTY.
 
 </td>
 </tr>
@@ -284,7 +286,8 @@ Only include packages whose selector (`Package.selector`, the name for a Node pa
 Respect the package dependency graph: a package waits for its dependencies and is skipped
  if one fails. Default true (right for `build`). Set false for scripts like `lint`/`test`
  where packages are independent - order becomes alphabetical and one package's failure
- (or its dependency's) never skips another.
+ (or its dependency's) never skips another. Omitted: the root's `run.<script>.topo` picks
+ the order and each package's own decides whether it waits, else true.
 
 </td>
 </tr>

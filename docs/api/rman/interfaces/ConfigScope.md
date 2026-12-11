@@ -15,6 +15,22 @@ name.
 **Bare `${{ version }}` is the `version` *options block*, not the package's version string** -
 that is `${{ pkg.version }}`.
 
+`value` - what the key resolved to in the layers below - is bound in an expression too, exactly
+as `ConfigValueContext.value` describes it for a value function.
+
+How an expression is evaluated:
+
+- The contents are JavaScript, run in a fresh V8 context holding only these bindings. That is a
+  clean scope, not a sandbox. An expression still running after one second fails.
+- A string that is nothing but one expression keeps that value's own type
+  (`"${{ pkg.manifest.private === true }}"` is a boolean). Embedded in other text the result is
+  stringified, and a `null` or `undefined` result there is an error.
+- A failing expression throws, naming the config path that holds it and the file it was written
+  in.
+- A bare `{{ ... }}` is left alone. To emit a literal `${{`, write `${{ '${{' }}`.
+- `version.before`/`.exec`/`.after` are evaluated by `version` itself, which is why
+  `pkg.targetVersion` can be read there and nowhere else.
+
 ## Extended by
 
 - [`ConfigValueContext`](ConfigValueContext.md)

@@ -21,11 +21,12 @@ export const NPM_TARGET = 'npm';
  * is this file: eight flags, one registry question, and one push. A Cargo or Maven target is the
  * same size.
  *
- * **`claims` is the other half, and it fixes a real bug.** The core used to default a package with
- * no `publish.target` to `['npm']`, which is a statement only an ecosystem can make - so a Cargo
- * package beside a Node one was reported by `rman list --json` as shipping to npm, and treated by
- * `publish` as an npm candidate. Asking `pkg.provider === 'node'` puts the answer where the
- * knowledge is: this plugin read that manifest, so this plugin is the one that can say so.
+ * **`platforms` is the other half, and it fixes a real bug.** The core used to default a package
+ * with no `publish.target` to `['npm']`, which is a statement only an ecosystem can make - so a
+ * Cargo package beside a Node one was reported by `rman list --json` as shipping to npm, and
+ * treated by `publish` as an npm candidate. `platforms: ['node']` (once a `claims` asking
+ * `pkg.provider === 'node'`) puts the answer where the knowledge is: this plugin read that
+ * manifest, so this plugin is the one that can say so.
  *
  * A class, like `NodeManifestProvider`: a config declares it as
  * `publishTargets: [new NpmPublishTarget()]`, which is one shape for everything a plugin package

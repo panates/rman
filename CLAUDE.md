@@ -55,8 +55,9 @@ when there is nothing else.
 - **A new spec gets a control run**: revert the fix, check that it fails.
 - **Run `pnpm run smoke` after any move that changes who imports whom**: `core/` must not statically
   import a platform or a preset (the ESM cycle only the built CLI shows).
-- **A change to the public API regenerates `docs/api` in the same commit** (`pnpm run docs`); CI's
-  `docs:check` fails otherwise. A symbol's TSDoc goes on its declaration, never on an
+- **A change to the public API regenerates `docs/api` in the same commit** (`pnpm run docs`), and
+  so does a change to a command's `config` options (`docs/config-keys.md`); CI's `docs:check` fails
+  otherwise. A symbol's TSDoc goes on its declaration, never on an
   `export { } from` line. Details in [repository.md](docs/decisions/repository.md).
 - **Docs baselines**: `docs/cli-rman.md` and `docs/rman.md` each start with a `docs-baseline`
   block. Diff `src/` from its commit before updating, update only what changed, then bump the
@@ -70,8 +71,8 @@ when there is nothing else.
 | [config.md](docs/decisions/config.md) | `ConfigReader`, `Workspace`'s cascade, `"[selector]"` blocks, `vars`, `${{ }}`, `extends`, presets, the missing JSON Schema |
 | [config-types.md](docs/decisions/config-types.md) | `rman-config.interface.ts`, `Resolved`, contributed keys, `packageManager`, `dependencies`, `PublishTarget` |
 | [config-functions.md](docs/decisions/config-functions.md) | value functions, `value`, function steps, `STEP_PATHS`, the console capture |
-| [platforms.md](docs/decisions/platforms.md) | `builtins/` layout, `Platform` / `Plugin`, `Package.provider`, discovery, selectors, `BinPath`, `plugins` / `platforms` |
-| [commands.md](docs/decisions/commands.md) | declaring a command, `shadowable`, `skip` / `--from-root` / `--scope /`, `.rman/*.mjs` |
+| [platforms.md](docs/decisions/platforms.md) | `builtins/` layout, `Platform` / `Plugin`, `Package.provider`, discovery, selectors, `BinPath`, `plugins` / `platforms`, services and `RmanApplication`, `copyAssets` |
+| [commands.md](docs/decisions/commands.md) | declaring a command, `shadowable`, `skip` / `--from-root` / `--scope /`, `.rman/*.mjs`, `import` |
 | [output.md](docs/decisions/output.md) | `--json` / `--log-file`, reporters, the status line, progress panel, `rman config` |
 | [release-detection.md](docs/decisions/release-detection.md) | questions A / B / C, `ChangeHashService`, tag patterns, release identity |
 | [version.md](docs/decisions/version.md) | `VersionPlanService`, `VersionService`, cascade, `dependentRanges`, carries, stamping |

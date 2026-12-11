@@ -39,7 +39,9 @@ Reference docs follow the same split as the code:
 | --- | --- |
 | [`docs/cli-rman.md`](docs/cli-rman.md) | every command, plus global options, the shared option groups, and where a command can come from |
 | [`docs/cli/`](docs/cli) | one page per command |
-| [`docs/rman.md`](docs/rman.md) | the programmatic API, the config reference, and the `node` and `cargo` built-ins |
+| [`docs/rman.md`](docs/rman.md) | the guide: the programmatic API, the configuration, and the `node` and `cargo` built-ins |
+| [`docs/api`](docs/api/rman/README.md) | the API reference, generated from the source by TypeDoc |
+| [`docs/config-keys.md`](docs/config-keys.md) | the `.rmanrc` keys each command declares, generated from the commands |
 
 **There were four files, two per package, and there is one package now.** `rman-node` was folded
 into rman, so `docs/node.md` and `docs/cli-node.md` are gone rather than stale - what was true of

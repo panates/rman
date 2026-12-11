@@ -7,7 +7,7 @@ Design decisions moved out of `CLAUDE.md`. Covers `VersionPlanService`, `Version
 - **Question A** (`VersionPlanService.getPlanner().getPlan`); `VersionService.applyPlan` does the
   writes, and `--show`/`--json` stop before them.
 - **`VersionPlanService` is abstract - a technology supplies the planner** (`Platform.versionPlanner`,
-  `rman-node`'s `NodeVersionPlanService`), and `version`/`changed` fail naming that key when none
+  the `node` built-in's `NodeVersionPlanService`), and `version` fails naming that key when none
   is registered. It does not degrade to a built-in default - a wrong boundary or cascade releases a
   plausible, untrue set of packages.
 - **Two roles, and they resolve differently.** `app.versionPlanner` is the **orchestrator**: one
@@ -234,6 +234,16 @@ Design decisions moved out of `CLAUDE.md`. Covers `VersionPlanService`, `Version
     tagged at all. A spec written the obvious way tests nothing (measured).
   - `GitHelper.commit` returns the new short sha for this, instead of `void`. A commit helper that
     cannot say what it committed leaves every caller unable to report itself.
+- **`applyPlan` refuses a plan holding an `'error'` entry, before it writes anything**, naming each
+  such package and its reason. Applying the rest would release part of the repository: the command
+  already stopped on an error row, but a programmatic caller handing the plan straight to
+  `applyPlan` did not.
+- **The root's version-sync commit goes in ahead of the group commits**, so the last commit
+  `applyPlan` makes is always a tagged group release commit and the release tag lands on `HEAD`.
+  Committed after them, the tag sat one commit behind `HEAD`, and anything reading back the tag it
+  just released with `git tag --points-at HEAD` (a CI step, say) came up empty in a monorepo. The
+  repository release tag is created last for the same reason. See also the `--points-at` trap in
+  release-detection.md, under "The one configured exception: `githubRelease.perGroup`".
 - Writes more than `package.json`: a bumped package's Dockerfile
   `org.opencontainers.image.version` label is rewritten to the new version and folded into the
   **same commit** (`stampVersionLabel`). Keep it here, not in a build script - the label is by

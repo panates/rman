@@ -383,18 +383,32 @@ beside a `readDirConfig` in `config.ts`; both are `ConfigReader`'s methods now, 
 the gap below about a `.cjs` base loading differently from a `.cjs` config.
 
 - **`extends`** names configs merged *underneath* the file naming them (a package, a path, or a list
-  in declaration order). Resolved **per directory**, after that directory's own forms combine, so
-  the directory chain still layers on top unchanged. A bare name resolves through **that file's**
-  `node_modules` - `createRequire` must be based on the config file, not on rman's own location, or
-  it searches rman's dependencies instead of the repository's.
-  - Top level only. `extends` inside a `"[selector]"` block **throws**: the recursive type makes it
-    look valid and it would simply never resolve, and each form is checked against *its own* path so
-    the error names the file that holds it.
+  in declaration order). Resolved **per directory**, after that directory's one config file is
+  read, so the directory chain still layers on top unchanged. A bare name resolves through **that
+  file's** `node_modules` - `createRequire` must be based on the config file, not on rman's own
+  location, or it searches rman's dependencies instead of the repository's.
+  - Top level only. `extends` inside a `"[selector]"` block **throws**, for two reasons: the
+    recursive type makes it look valid and it would simply never resolve, and inheritance is a
+    statement about the config, not about the packages a selector names, so there is no audience for
+    it to narrow to. The error names the file that holds it.
   - **An inherited unmarked key behaves exactly like one written in that directory**: it reaches the
     directory's own package *and every package below it*. The rule doesn't bend for a base, in
     either direction - a shared config aiming at the root alone writes `"[/]"`, and one aiming at
     the packages writes `"[*]"`. (This bullet said the opposite until the selector redesign, and was
     measured wrong: a base declaring `group` unmarked resolves onto the root **and** `pkg-a`.)
+- **A CommonJS base used to vanish without a word.** Through 2.0.0-beta.2 a `.cjs` `extends` target
+  came back as an empty object under an ESM loader hook - and an empty object is a valid config, so
+  it contributed nothing and reported nothing. A base and a directory's own config now go through
+  one loader (`ConfigReader._loadConfigModule`).
+- **This is why `Repository.create()` is async.** A `.rmanrc.mjs`, or a `.rmanrc.js` under
+  `"type": "module"`, is genuinely ESM, and loading one needs a dynamic `import()`, which cannot
+  happen synchronously.
+- **An empty key keeps what it inherited** (`mergeConfig` skips `null`/`undefined`). YAML reads
+  `run:` with nothing after it as `null`, and replacing with it erased the inherited value whole:
+  measured on `abisena/syncbridge-iomt`, an empty `run:` under `"[*]"` wiped the shared preset's
+  entire `run` block and `rman build` answered `No package defines a "build" script.` Nothing in
+  rman uses `null` to unset a key, so there was no meaning to lose. (Also recorded in
+  `merge-config.ts`.)
 - **A bare `extends` package that cannot be found is a warning and a question, not a refusal**
   (`ConfigReader`'s `onMissingExtends`, `cli.ts`'s `confirmMissingPresets`). The case: a repository
   whose `node_modules` is not installed has its shared preset nowhere, and refusing to start left

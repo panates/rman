@@ -143,7 +143,7 @@ export class RmanApplication {
    * The repository this application serves.
    *
    * @throws Error until a repository is attached - for example inside a plugin's
-   * `afterInitApplication`, which runs before any package is known.
+   * `afterInitApplication`, which runs before `Repository.create` attaches one.
    */
   /* **Not a constructor field, and that is forced by the order things happen in.** Configs and the
    * plugins they name are read while the packages are being found, so the application has to exist

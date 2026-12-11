@@ -67,8 +67,8 @@ export interface Platform {
 
   /** Directories to put in front of a child process's PATH, so a command an author wrote
    *  (`eslint .`) runs the repository's pinned copy - `node_modules/.bin` walked up the tree, for
-   *  npm. Every plugin contributes, unlike the seams above where the first answer wins. */
-  /* Every plugin contributes because a PATH is a list, and a polyglot repository wants both
+   *  npm. Every platform contributes, unlike the seams above where the first answer wins. */
+  /* Every platform contributes because a PATH is a list, and a polyglot repository wants both
    * ecosystems' binaries reachable. */
   getBinPaths?: BinPath.Provider;
 
@@ -112,11 +112,14 @@ export interface Plugin {
   name: string;
 
   /**
-   * Run once the application exists and this plugin is on it, **before anything has been
-   * discovered** - no packages, no configs, no repository.
+   * Run inside `Repository.create` once this plugin is on the application, **before the repository
+   * is attached** - `ctx.app.repository` throws here.
    *
    * This is where a plugin registers what the config keys have no word for: a service, a seam the
    * core does not name yet. Reached through `ctx.app`.
+   *
+   * The configs have already been read and the directories walked by then, so a platform added to
+   * `ctx.app.platforms` here claims no directory - a technology belongs in the `platforms` key.
    */
   /* **The front door is the config, not this.** Technologies, commands and publish targets are
    * `platforms`, `commands` and `publishTargets` keys - a plugin contributing any of those declares
@@ -128,7 +131,7 @@ export interface Plugin {
    * dependency graph linked.
    *
    * The stage `afterInitApplication` cannot reach: that one runs inside `Repository.create` before
-   * any package is known, so `ctx.app.repository` throws there.
+   * the repository is attached, so `ctx.app.repository` throws there.
    */
   /* **`afterInit…`, because the name has to answer *when*.** `initRepository` was the first
    * spelling and it reads as *initialize the repository*, which is not what a plugin does here -

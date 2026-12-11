@@ -9,6 +9,10 @@
 **Where a package's artifact ships, as a contribution** - one answer to "is this version on the
 registry, and how do I push it", registered by a plugin and used by the `publish` command.
 
+A config contributes targets through its `publishTargets` key, in declaration order. The core
+registers `docker`, `cloudflare` and `spm`; the `node` built-in contributes `npm`
+([NpmPublishTarget](../classes/NpmPublishTarget.md)).
+
 A target owns three things:
 
 - **Which packages are its own by default** (`platforms`, `claims`).
@@ -92,8 +96,8 @@ The name `publish.target` and `--target` use, and the label printed beside a pac
 
 This target's own flags, merged into `publish`'s options.
 
-Flat, not namespaced; two targets declaring the same name are refused by the command. Name a
-flag for the target when it genuinely belongs to one (`--docker-namespace`).
+Flat, not namespaced; two targets declaring the same name make `publish` throw, naming both.
+Name a flag for the target when it genuinely belongs to one (`--docker-namespace`).
 
 </td>
 </tr>
@@ -338,6 +342,9 @@ answered from the config and the manifest alone, with no registry and no build.
 
 `publish.skip` is the core's and is asked before this (see `skipReasonFor`); a target answers
 only what is its own, such as npm's `private`.
+
+A target implementing it should call the same function from its own `getPlan`, or `rman list`
+and the plan can disagree about which packages ship.
 
 #### Parameters
 

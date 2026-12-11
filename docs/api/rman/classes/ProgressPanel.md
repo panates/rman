@@ -11,9 +11,15 @@ header (progress bar, running/failed counts, elapsed time) plus one or two lines
 currently-running item, redrawn in place instead of scrolling - the panel `run`/`build` and
 other package-fanning commands (e.g. `ci`) use.
 
+A failed item stays listed, one line each, below the running ones.
+
 Renders nothing when `enabled` is false (a non-TTY, or a command's own `--no-progress`) -
 callers are expected to fall back to their own plain logging in that case, the way `run`
 falls back to its "classic" per-step log.
+
+For work that runs once per package, use [RunService.forEachPackage](RunService.md#foreachpackage) instead: it builds
+and drives a panel, with concurrency, bail and console capture. Drive a panel by hand only for
+work that is not a per-package run.
 
 ## Implements
 
@@ -35,6 +41,9 @@ new ProgressPanel(
 is drawn - **stdout by default**. A command whose *answer* goes to stdout passes
 `process.stderr`, or redirecting that answer into a file captures the panel's cursor-movement
 codes along with it.
+
+The usual `enabled` is `!!stream.isTTY && progress !== false && !app.logSink?.json`: on a
+terminal, not turned off by the command's own `--no-progress`, and not during a `--json` run.
 
 #### Parameters
 

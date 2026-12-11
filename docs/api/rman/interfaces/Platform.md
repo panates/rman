@@ -57,7 +57,7 @@ How this technology's dependencies are checked against their registry and moved 
 
 Directories to put in front of a child process's PATH, so a command an author wrote
  (`eslint .`) runs the repository's pinned copy - `node_modules/.bin` walked up the tree, for
- npm. Every plugin contributes, unlike the seams above where the first answer wins.
+ npm. Every platform contributes, unlike the seams above where the first answer wins.
 
 </td>
 </tr>

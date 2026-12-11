@@ -29,6 +29,9 @@ export class ExecService extends Service {
    * set. A package its own `.rmanrc "skip"` excludes never runs. When no package matches, it logs
    * "No package matched." and returns without an error.
    *
+   * No `.rmanrc "run.<script>"` block is read: each option is one setting for the whole run, with
+   * no per-package override.
+   *
    * @param command - The shell command, run as written in each package directory.
    * @throws Error when `platform` names a platform no package belongs to.
    * @throws Error when `topo` is on and the packages form a dependency cycle.
