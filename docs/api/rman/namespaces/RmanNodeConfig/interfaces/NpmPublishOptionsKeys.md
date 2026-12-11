@@ -6,6 +6,8 @@
 
 # NpmPublishOptionsKeys
 
+The keys of `publish.npm` in `.rmanrc`, without the `vars` that [RmanNodeConfig.NpmPublishOptions](NpmPublishOptions.md) adds.
+
 ## Extends
 
 - `PublishFilesKeys`

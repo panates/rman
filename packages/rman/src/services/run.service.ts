@@ -20,7 +20,8 @@ import { runBin } from '../utils/run-bin.js';
 
 /**
  * Runs a script, or a function or a list of tasks, across the repository's packages under one
- * scheduler: concurrency, bail, dependency order and the progress panel.
+ * scheduler: concurrency, bail, dependency order and the progress panel. Reach it with
+ * `app.getService('run')`.
  */
 /* A service class - see `ListService` for the shape and `Service` for the three measured
  * consequences a namespace had.
@@ -34,6 +35,45 @@ export class RunService extends Service {
    *  one `runKey` per line, so a nested rman can tell it was asked to run one of them again. */
   protected readonly runStackVar: string = 'RMAN_RUN_STACK';
 
+  /**
+   * Runs `script` in every selected package, in dependency order by default, with the live
+   * progress panel when stdout is a terminal.
+   *
+   * A package's steps for `script` are its `.rmanrc "run.<script>"` `before`/`exec`/`after`
+   * together with what its platform contributes (for a Node package, `package.json#scripts` with
+   * `pre<script>`/`post<script>`). The config's `before` runs first and its `after` last; for
+   * `exec` the package's own script wins unless `override: true` is set.
+   *
+   * - **The monorepo root never runs `script` itself.** Only its `before` and `after` steps run,
+   *   once each: before every package and after every package.
+   * - **Inside a package directory** only that package runs, and the root's steps do not, unless
+   *   `options.fromRoot` is set.
+   * - **A package is left out** when its `.rmanrc "skip"` or `run.<script>.skip` is `true`, when its
+   *   `run.<script>.if` does not match, or when it has no steps for `script`.
+   * - **When every package was filtered out** but some package defines `script`, it reports
+   *   "Nothing to run" and returns without an error.
+   * - `run.<script>.bail` in a package's config wins over `options.bail` for that package.
+   *
+   * @param script - The script name, e.g. `build`.
+   * @param options - Package selection and scheduling. `commandName` is the word the plain log
+   * lines use for this run and part of what detects a script that runs itself; default `run`.
+   * @throws Error `No package defines a "<script>" script.` when no package (the monorepo root not
+   * counted) has steps for it.
+   * @throws Error when the same script of the same package is already running in a parent rman
+   * (a script that calls rman to run itself).
+   * @throws Error `"<script>" failed` when a step fails in any package.
+   * @throws Error when a `run.<script>` step value is malformed, when `platform` names a platform no
+   * package belongs to, when the packages form a dependency cycle under `topo`, or when
+   * `changedSince` is not a commit git can diff against.
+   *
+   * The first three errors carry `logged: true`: the message was already printed.
+   *
+   * @example
+   * ```ts
+   * await app.getService('run').runScript('build');
+   * await app.getService('run').runScript('test', { changed: true, parallel: false, bail: false });
+   * ```
+   */
   async runScript(script: string, options: RunService.Options & { commandName?: string } = {}): Promise<void> {
     const repository = this.repository;
     const commandName = options.commandName || 'run';
@@ -505,6 +545,17 @@ export class RunService extends Service {
    * that package's directory and this run's log level, and a `logger`.
    *
    * Ordering is **off** unless `topo` asks for it. An empty `packages` list returns at once.
+   * `packages` is used as given: no filter and no `.rmanrc "skip"` is applied.
+   *
+   * @throws Error `"<label>" failed` when `fn` fails for any package, with `logged: true`.
+   * @throws Error when one of the packages is already running the same sweep in a parent rman.
+   *
+   * @example
+   * ```ts
+   * await app.getService('run').forEachPackage(packages, async function check({ runBin }) {
+   *   await runBin('dpdm', ['-T', 'src/index.ts']);
+   * }, { label: 'check' });
+   * ```
    */
   /* `check` was that loop: `await runBin(...)` per package, which ignores `--parallel` outright,
    * draws no panel, and had re-implemented `--bail`, the package filters, the two-endings rule and a
@@ -658,7 +709,11 @@ export class RunService extends Service {
   }
 }
 
+/** Types and helpers used by {@link RunService}. */
 export namespace RunService {
+  /** Options of `RunService.runScript`. The inherited fields select packages by name, platform and
+   *  dependency edge. An option left out falls back to the `.rmanrc "run.<script>"` block, as each
+   *  field says. */
   export interface Options extends PackageFilterOptions {
     /** Max packages built at once: a number = that many, `false` = serial (1), `true` = CPU count.
      *  Omitted: the root's `.rmanrc run.<script>.concurrency`, else the CPU count. */
@@ -668,8 +723,14 @@ export namespace RunService {
      *  where packages are independent - order becomes alphabetical and one package's failure
      *  (or its dependency's) never skips another. */
     topo?: boolean;
+    /** Abort the rest of the run once a package fails. Default true. A package's own
+     *  `run.<script>.bail` wins over this for that package. */
     bail?: boolean;
+    /** Only run in packages with uncommitted changes, or with commits not yet on the upstream
+     *  branch. Default: `run.<script>.changed` of the root, else false. */
     changed?: boolean;
+    /** Only run in packages with a file that differs from this commit (any ref git accepts),
+     *  committed or not. Default: `run.<script>.changedSince` of the root. */
     changedSince?: string;
     /** Show the live progress panel. Default true; auto-disabled when stdout isn't a TTY. */
     progress?: boolean;
@@ -696,9 +757,11 @@ export namespace RunService {
     topo?: boolean;
     /** Show the live progress panel. Default true; auto-disabled when stdout isn't a TTY. */
     progress?: boolean;
+    /** Verbosity of the classic per-package log (only applies when the live panel is off). Default:
+     *  the root's `.rmanrc logLevel`, then `'info'`. */
     logLevel?: LogLevel;
     /** The panel's title, the row's step name and the word in the failure - the command's own name
-     *  (`check`) reads best. */
+     *  (`check`) reads best. Default `'each'`. */
     label?: string;
   }
 
@@ -712,12 +775,14 @@ export namespace RunService {
    * mean anything. A `(() => Promise<void>)[]` carries neither, which is what makes it the wrong
    * shape for this even though it is the obvious one. */
   export interface PackagePlan {
+    /** The package the steps belong to - the root package for a bookend. */
     pkg: Package;
     /** The panel row's name and the task's - unique within the run, and a package's own name, which
      *  is what lets dependency edges be handed to power-tasks as names. */
     name: string;
     /** What the panel-off log line calls it: the package's name, or `root` for a bookend. */
     label: string;
+    /** The steps to run, in order. */
     steps: ScriptStep[];
     /** The directory the steps run in - the package's own, or the repository root for a bookend. */
     cwd: string;
@@ -726,8 +791,11 @@ export namespace RunService {
     /** Where this script sits in the config (`['run', 'build']`) - what `RunStepContext.vars` is
      *  scoped to. Unset for a run with no script of its own, whose steps see the top-level `vars`. */
     at?: readonly string[];
+    /** Wait for the package's dependencies in the same run before its first waiting step. */
     topo: boolean;
+    /** Abort the whole run when this package fails. */
     bail: boolean;
+    /** Verbosity of this package's plain log lines. */
     logLevel: LogLevel;
   }
 
@@ -783,21 +851,30 @@ export namespace RunService {
     if?: string | RunConditionFn;
   }
 
+  /** A step that runs a shell command. */
   export interface CommandStep extends StepBase {
+    /** The shell command, run in the package directory. */
     command: string;
+    /** Never set on a command step. */
     run?: undefined;
   }
 
+  /** A step that calls a function. */
   export interface FunctionStep extends StepBase {
+    /** The function to call, with the package's step context. */
     run: RunStepFn;
+    /** Never set on a function step. */
     command?: undefined;
   }
 
   /** The three slots a script is made of, each one step or several run in sequence. The same three
    *  names a `.rmanrc "run.<script>"` block uses, because they are the same three things. */
   export interface ScriptSlots {
+    /** Steps that run before the script. */
     before?: RunStepValue[];
+    /** The script itself. */
     exec?: RunStepValue[];
+    /** Steps that run after the script. */
     after?: RunStepValue[];
   }
 
@@ -939,6 +1016,11 @@ export namespace RunService {
     }
   }
 
+  /**
+   * The package's resolved `.rmanrc "run.<script>"` block. A bare value (a string, a function or a
+   * list) is returned as `{ exec: value }`. Returns `{}` when the package configures nothing for
+   * `script`.
+   */
   export function getConfig(pkg: Package, script: string): Record<string, unknown> {
     const runCfg = pkg.config?.run;
     const cfg = runCfg && typeof runCfg === 'object' ? (runCfg as Record<string, unknown>)[script] : undefined;
@@ -1129,7 +1211,17 @@ export namespace RunService {
     return value.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name: string) => process.env[name] ?? '');
   }
 
-  /** Recursive-descent parser over `tokenizeIf`'s output: expr := or ; or := and ('or' and)* ;
+  /**
+   * Parses an `if` expression into a tree. Returns `undefined` for a value that is not a string or
+   * is blank.
+   *
+   * `and`, `or` and `not` are matched case-insensitively. A `{NAME}` in a value is replaced by the
+   * environment variable `NAME`, or by an empty string when it is not set. Tokens after a complete
+   * expression are ignored: `changed dirty` parses as `changed`.
+   *
+   * @throws Error when a `( )` group is empty.
+   */
+  /* Recursive-descent parser over `tokenizeIf`'s output: expr := or ; or := and ('or' and)* ;
    *  and := unary ('and' unary)* ; unary := 'not' unary | GROUP | NAME ['=' VALUE] */
   export function parseIfExpr(raw: unknown): IfNode | undefined {
     if (typeof raw !== 'string' || !raw.trim()) return undefined;
@@ -1181,8 +1273,19 @@ export namespace RunService {
     return parseOr();
   }
 
-  /** Evaluates a parsed `if` expression for one package. `statusCache` avoids repeat `git` calls
-   *  for the same reference hash across packages/scripts in a single run. */
+  /**
+   * Evaluates a parsed `if` expression for one package. `statusCache` avoids repeat `git` calls
+   * for the same reference hash across packages/scripts in a single run.
+   *
+   * The known atoms are `changed`, `dirty` and `committed`, each optionally `= <commit>`; they test
+   * the package's change status (see `Repository.listStatus`). `and` and `or` stop at the first
+   * operand that decides the answer.
+   *
+   * - An atom whose `= <value>` is empty (an unset `{NAME}`) is false, with a warning.
+   * - An unknown atom is true, with a warning printed once per name: the package still runs.
+   * - With `= <commit>`, `committed` never matches: that status exists only against the upstream
+   *   branch.
+   */
   export async function evaluateIf(
     repository: Repository,
     pkg: Package,
@@ -1658,6 +1761,7 @@ export function resolveLogLevel(
 
 declare module '../core/classes/service.js' {
   interface ServiceMap {
+    /** The {@link RunService}. */
     run: RunService;
   }
 }

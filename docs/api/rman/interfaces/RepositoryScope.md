@@ -92,7 +92,8 @@ about (`${{ pkg.manifest.engines.node }}`).
 </td>
 <td>
 
-&hyphen;
+`true` when the repository has packages below its root, `false` for a single-package
+ repository.
 
 </td>
 </tr>
@@ -232,7 +233,8 @@ The name with its scope stripped (`builder`).
 </td>
 <td>
 
-&hyphen;
+The version the package's manifest holds now (`1.4.2`) - not the one a `version` run is about
+ to write; that is `targetVersion`.
 
 </td>
 </tr>

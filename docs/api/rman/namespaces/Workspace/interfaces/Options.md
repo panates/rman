@@ -6,6 +6,8 @@
 
 # Options
 
+What [Workspace.create](../../../classes/Workspace.md#create) takes.
+
 ## Properties
 
 <table>

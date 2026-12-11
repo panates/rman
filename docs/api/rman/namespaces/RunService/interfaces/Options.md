@@ -6,10 +6,9 @@
 
 # Options
 
-Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `list`, `ci`,
- `clean`, `version`, `publish`, `changelog`) - narrows *which* packages a command applies to,
- independent of what the command actually does to them. The repository's own standing filter,
- `.rmanrc "skip"`, is not an option here: `filterPackages` applies it itself.
+Options of `RunService.runScript`. The inherited fields select packages by name, platform and
+ dependency edge. An option left out falls back to the `.rmanrc "run.<script>"` block, as each
+ field says.
 
 ## Extends
 
@@ -39,7 +38,8 @@ Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `li
 </td>
 <td>
 
-&hyphen;
+Abort the rest of the run once a package fails. Default true. A package's own
+ `run.<script>.bail` wins over this for that package.
 
 </td>
 </tr>
@@ -56,7 +56,8 @@ Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `li
 </td>
 <td>
 
-&hyphen;
+Only run in packages with uncommitted changes, or with commits not yet on the upstream
+ branch. Default: `run.<script>.changed` of the root, else false.
 
 </td>
 </tr>
@@ -73,7 +74,8 @@ Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `li
 </td>
 <td>
 
-&hyphen;
+Only run in packages with a file that differs from this commit (any ref git accepts),
+ committed or not. Default: `run.<script>.changedSince` of the root.
 
 </td>
 </tr>

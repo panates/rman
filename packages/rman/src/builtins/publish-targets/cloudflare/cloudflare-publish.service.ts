@@ -18,6 +18,8 @@ export const CLOUDFLARE_TARGET = 'cloudflare';
  * **Question B, like every target**: is *this version* already deployed? Each deploy is labelled
  * with the version - a Pages deployment's commit message is `<name>@<version>`, a Worker version's
  * tag is `v<version>` - and the plan reads those labels back, so a release run twice deploys once.
+ *
+ * Reach it with `app.getService('cloudflarePublish')`.
  */
 /* **Pages is asked through Cloudflare's API, Workers through wrangler**, and the asymmetry is
  * wrangler's. `wrangler versions list --json` returns a version's annotations, `workers/tag`
@@ -34,6 +36,16 @@ export class CloudflarePublishService extends Service {
    * dirty (unless `ignoreDirty`), or that runs without `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`
    * is an `'error'`; otherwise it is `'up-to-date'` when its version is already deployed and
    * `'publish'` when it is not.
+   *
+   * A Pages package deploys `dist` to branch `main` unless `publish.cloudflare.directory` or
+   * `branch` says otherwise. A Workers package uses `publish.cloudflare.config`, or the first of
+   * `wrangler.jsonc`, `wrangler.json` and `wrangler.toml` in its directory.
+   *
+   * A check that cannot reach Cloudflare reads as "not deployed". A package's problem becomes an
+   * `'error'` entry; the method does not throw for it.
+   *
+   * @param deps - Test seams. Leave empty to ask Cloudflare.
+   * @returns One entry per candidate package, in topological order.
    */
   async getPlan(
     options: CloudflarePublishService.Options = {},
@@ -84,6 +96,12 @@ export class CloudflarePublishService extends Service {
   /**
    * Deploys every `'publish'` entry with `wrangler`, one package after another. A failure is that
    * package's alone and is reported on its entry.
+   *
+   * A Pages deploy fails when its directory does not exist. `wrangler` runs from `node_modules`
+   * when installed, otherwise through `npx --yes wrangler`.
+   *
+   * @param plan - The entries from {@link CloudflarePublishService.getPlan}. Only `publish` entries are deployed.
+   * @returns The plan's entries in the same order. A failed entry has status `error` and the reason.
    */
   async applyPlan(plan: CloudflarePublishService.Entry[]): Promise<CloudflarePublishService.Entry[]> {
     const result: CloudflarePublishService.Entry[] = [];
@@ -266,12 +284,15 @@ export class CloudflarePublishService extends Service {
   }
 }
 
+/** Types used by {@link CloudflarePublishService}. */
 export namespace CloudflarePublishService {
   /** Injectable "is this version deployed" check, so a spec needs neither network nor wrangler. */
   export interface Deps {
+    /** Answers whether `deploy`'s version is already deployed. Absent means Cloudflare is asked. */
     isDeployed?: (deploy: Deploy) => Promise<boolean>;
   }
 
+  /** Options of {@link CloudflarePublishService.getPlan}. */
   export interface Options extends PackageFilterOptions {
     /** A package with uncommitted local changes is excluded (`'skip'`) instead of aborting the
      *  plan (`'error'`) - the same option every target takes. */
@@ -287,15 +308,21 @@ export namespace CloudflarePublishService {
     label: string;
   }
 
+  /** A deploy to Cloudflare Pages with `wrangler pages deploy`. */
   export interface PagesDeploy extends DeployBase {
+    /** Always `pages`. */
     kind: 'pages';
+    /** The Pages project name, from `publish.cloudflare.project`. */
     project: string;
+    /** The branch to deploy to, from `publish.cloudflare.branch`. Default `main`. */
     branch: string;
-    /** Absolute. */
+    /** The directory to upload, absolute. From `publish.cloudflare.directory`, default `dist`. */
     directory: string;
   }
 
+  /** A deploy of a Cloudflare Worker with `wrangler deploy`. */
   export interface WorkersDeploy extends DeployBase {
+    /** Always `workers`. */
     kind: 'workers';
     /** `v<version>` - the Worker version's tag, which the plan looks for. */
     tag: string;
@@ -307,6 +334,7 @@ export namespace CloudflarePublishService {
     variables: Record<string, string>;
   }
 
+  /** Where and how one package deploys. */
   export type Deploy = PagesDeploy | WorkersDeploy;
 
   /** One package's outcome - a `PublishTarget.Entry` carrying where it deploys. */
@@ -318,6 +346,7 @@ export namespace CloudflarePublishService {
 
 declare module '../../../core/classes/service.js' {
   interface ServiceMap {
+    /** The {@link CloudflarePublishService}. */
     cloudflarePublish: CloudflarePublishService;
   }
 }

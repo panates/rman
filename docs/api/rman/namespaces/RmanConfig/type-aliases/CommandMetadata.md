@@ -10,6 +10,9 @@
 type CommandMetadata = object;
 ```
 
+What a command declares: its command string, options, help text and handler. Returned by the
+factory passed to [declareCommand](../../../functions/declareCommand.md) or [registerCommand](../../../functions/registerCommand.md).
+
 ## Properties
 
 ### aliases?
@@ -27,6 +30,10 @@ Other names the command answers to - `list` is also `ls`.
 ```ts
 command: string;
 ```
+
+The yargs command string: the name, then its positionals - `'run <script> [args..]'`. The
+first word is the command's name and the default `configKey`. Write it `as const`, or the
+config key cannot be derived from it.
 
 ***
 
@@ -77,6 +84,8 @@ Neither is `version`'s to declare.
 describe?: string;
 ```
 
+The one-line description `rman --help` shows for the command.
+
 ***
 
 ### examples?
@@ -84,6 +93,8 @@ describe?: string;
 ```ts
 examples?: object[];
 ```
+
+Usage examples for the command's `--help`. `$0` in `command` is replaced by the program name.
 
 #### command
 
@@ -209,7 +220,12 @@ command like `rman config` (a loadable YAML document), `list` (a table) or `chan
 notes themselves).
 
 Every command without it gets a line naming the command when it starts and one giving the
-result and the elapsed time when it ends.
+result and the elapsed time when it ends. Those lines go to stderr, and they are also left out
+under `--json`, `--config` and `--log-level silent`, whether this is set or not.
+
+It does not change what `--json` does. A command that declares its own `json` option prints
+its result as JSON under the global `--json`; any other command writes its log, if it has one,
+to stdout as JSON Lines.
 
 ***
 
@@ -222,6 +238,11 @@ shadowable?: boolean;
 **Whether a contributed command may take this name.** Among the built-ins, `build` and `test`
 set it. A contributed command of the same name replaces it, and the override is announced at
 `--log-level verbose`.
+
+The replaced built-in is not registered at all, so `--help` lists one command under the name.
+Only a built-in's own setting counts: a contributed command that takes the name of any other
+built-in, or one of its aliases, or `completion`, is an error ("would shadow rman's
+built-in").
 
 ***
 

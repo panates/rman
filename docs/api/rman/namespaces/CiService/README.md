@@ -6,6 +6,10 @@
 
 # CiService
 
+The Node install steps behind `rman ci` and `rman install`: choosing the package manager, building
+its install argv, wiping `node_modules` and lockfiles, and the clean reinstall. Plain functions,
+not a service registered with the application.
+
 ## Interfaces
 
 - [InstallOptions](interfaces/InstallOptions.md)

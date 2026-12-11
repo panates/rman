@@ -6,6 +6,8 @@
 
 # ChangelogService
 
+Types used by [ChangelogService](../../classes/ChangelogService.md).
+
 ## Interfaces
 
 - [Entry](interfaces/Entry.md)

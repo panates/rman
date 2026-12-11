@@ -6,6 +6,8 @@
 
 # Item
 
+One package as `ListService.getPackages` reports it.
+
 ## Properties
 
 <table>
@@ -142,7 +144,8 @@ Whether this row *is* the root package - present only when `includeRoot` asked f
 </td>
 <td>
 
-&hyphen;
+The package directory, relative to the repository root, with the platform's separator.
+ `"."` for the root package.
 
 </td>
 </tr>
@@ -159,7 +162,7 @@ Whether this row *is* the root package - present only when `includeRoot` asked f
 </td>
 <td>
 
-&hyphen;
+The package's name, from its manifest.
 
 </td>
 </tr>
@@ -194,7 +197,8 @@ The technology that claimed this package's directory - `Package.provider`. Empty
 </td>
 <td>
 
-&hyphen;
+Whether the package is private (`Package.isPrivate`) - for npm, `"private": true` in
+ `package.json`.
 
 </td>
 </tr>
@@ -268,7 +272,9 @@ The entries of `publishTargets` that `publish` would leave this package alone fo
 </td>
 <td>
 
-&hyphen;
+The package's change status: `dirty` (uncommitted changes under it), `committed` (committed
+but not yet on the upstream branch), `changed` (differs from `changedSince`), or `clean`.
+`dirty` wins over the other two.
 
 </td>
 </tr>
@@ -304,7 +310,7 @@ What the table shows in place of a target's name, where the target says more for
 </td>
 <td>
 
-&hyphen;
+The package's version, from its manifest.
 
 </td>
 </tr>

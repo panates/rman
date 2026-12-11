@@ -6,6 +6,8 @@
 
 # Settings
 
+The access and registry one package publishes with.
+
 ## Properties
 
 <table>
@@ -13,6 +15,7 @@
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -27,6 +30,11 @@
 `"public"` \| `"private"`
 
 </td>
+<td>
+
+`spm publish --access`. Absent means spm's default.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -37,6 +45,11 @@
 <td>
 
 `string`
+
+</td>
+<td>
+
+`spm publish --registry`. Absent means spm's default registry.
 
 </td>
 </tr>

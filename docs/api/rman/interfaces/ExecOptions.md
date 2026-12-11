@@ -6,6 +6,8 @@
 
 # ExecOptions
 
+What [exec](../functions/exec.md) takes. Every field is optional.
+
 ## Properties
 
 <table>
@@ -51,7 +53,8 @@ also what a repository naming no plugin gets.
 </td>
 <td>
 
-&hyphen;
+The directory the command runs in, and the one binary directories are resolved from. Default
+ `process.cwd()`.
 
 </td>
 </tr>
@@ -68,7 +71,8 @@ also what a repository naming no plugin gets.
 </td>
 <td>
 
-&hyphen;
+Variables laid **over** the child's environment - `process.env` with the repository's binary
+ directories on PATH. A `PATH` given here replaces that PATH whole.
 
 </td>
 </tr>
@@ -85,7 +89,8 @@ also what a repository naming no plugin gets.
 </td>
 <td>
 
-&hyphen;
+Called once per line of output, with the stream it came from, as the child writes it. Only
+ with `stdio: 'pipe'`; empty lines are passed too.
 
 </td>
 </tr>

@@ -19,6 +19,9 @@ against.
 Already prints its own message and marks the error `logged` before throwing - callers just need
 to `await` it before doing anything else.
 
+Each of the two is resolved on its own: `--allow-branch` replaces `allowBranch` and leaves
+`ignoreBranch` from the config in force. Globs are matched with micromatch.
+
 ## Parameters
 
 <table>
@@ -59,3 +62,8 @@ to `await` it before doing anything else.
 ## Returns
 
 `Promise`\<`void`\>
+
+## Throws
+
+Error (marked `logged`) when the branch matches no `allowBranch` glob, or matches an
+  `ignoreBranch` glob.

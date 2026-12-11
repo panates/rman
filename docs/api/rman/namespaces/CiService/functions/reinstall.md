@@ -61,3 +61,12 @@ named, with whatever output they produced, followed by one completed/failed line
 ## Returns
 
 `Promise`\<`void`\>
+
+## Throws
+
+Error when the package manager cannot be resolved, before anything is deleted.
+
+## Throws
+
+Error `"ci" failed` when any package or the root install failed, after the failures are
+logged.

@@ -85,7 +85,12 @@ shape through, which is the opposite of the point.
 </td>
 <td>
 
-&hyphen;
+Branch globs (micromatch) a command may run on - the others are refused. Unset means every
+branch. Read off the repository root only.
+
+Checked by `run`, `build`, `test`, `exec`, `version`, `publish`, `github-release`, and the
+`node` built-in's `ci` and `clean`. `--allow-branch` replaces this value when given; the two are
+never merged. A detached HEAD, or a directory that is not a git repository, is never refused.
 
 </td>
 </tr>
@@ -254,11 +259,23 @@ manifest, and the only way a repository whose manifests rman cannot read has a g
 <td>
 
 Configs to inherit from, merged **underneath** this one - a shared package
-(`"@panates/rman-monorepo"`), a relative path, or an array applied in declaration order.
+(`"@panates/rman-monorepo"`), one of rman's own presets (`"rman:node"`), a relative path, or
+an array applied in declaration order, later entries winning.
 
 A bare name resolves through *this* file's own `node_modules`, so a subpath works too. The
-target may be YAML, JSON, or a module exporting a config via `defineConfig`, and may itself
-`extends` another.
+target may be YAML, JSON, or a module exporting a config via `defineConfig` - ESM or CommonJS
+(`.mjs`, `.cjs`, or a `.js` read as its nearest `package.json` says). It may itself `extends`
+another; a cycle is an error naming the chain.
+
+**A key set to `null` in this file keeps the inherited value** rather than clearing it - the
+merge skips `null` and `undefined`. In YAML that is a key with nothing after it (`run:`).
+`extends` itself must be a non-empty string or a list of them; anything else is an error.
+
+**A target that cannot be found**: a relative or absolute path that does not exist is always
+an error. A package or `rman:` preset that does not resolve is an error too, unless the caller
+passed `onMissingExtends` to `Repository.create`; then it is reported there and left out. The
+CLI passes one: it lists the missing presets, goes on under `--yes`, asks on a terminal, and
+fails with no terminal to ask on (CI) unless `--yes` was given.
 
 Top level only: a `"[selector]"` block naming one is an error rather than a no-op.
 
@@ -294,7 +311,13 @@ Top level only: a `"[selector]"` block naming one is an error rather than a no-o
 </td>
 <td>
 
-&hyphen;
+The version group this package releases with. Per-package cascaded.
+
+- `true`, unset or `''` - the repository's default group.
+- a name - joins the other packages naming the same group. At most 15 characters: a letter or
+  digit, then letters, digits, `.`, `-` and `_`. Any other name is an error when a command reads
+  the group, since `changelog.groupBy: 'group'` writes it into a file name.
+- `false` - a group of its own: the package versions independently.
 
 </td>
 </tr>
@@ -311,7 +334,9 @@ Top level only: a `"[selector]"` block naming one is an error rather than a no-o
 </td>
 <td>
 
-&hyphen;
+Branch globs (micromatch) a command refuses to run on. Unset means none. Read off the
+repository root only, by the same commands as `allowBranch`. `--ignore-branch` replaces this
+value when given. A branch must pass both keys.
 
 </td>
 </tr>
@@ -328,7 +353,9 @@ Top level only: a `"[selector]"` block naming one is an error rather than a no-o
 </td>
 <td>
 
-&hyphen;
+The default verbosity of every command - `info` when unset. Read off the repository root
+only. `--log-level` wins when given, and a value that is not one of the four is ignored (the
+default `info` applies). Also the fallback for `run.<script>.logLevel`.
 
 </td>
 </tr>
@@ -386,6 +413,14 @@ address and fails the uniqueness check. Declare it in the package's own `.rmanrc
 
 Which package manager each technology uses, keyed by `Platform.name` - `{ node: 'pnpm' }`.
 Cascades per package. A technology with no choice to make (Cargo has `cargo`) adds no entry.
+
+Under the `node` built-in, `packageManager.node` is `'npm'`, `'yarn'`, `'pnpm'` or `'bun'`.
+The order is: `--package-manager` when given, then this entry, then the lockfile nearest the
+package (its own directory, then each one up to the repository root), then `npm`. Two package
+managers' lockfiles in that nearest directory are an error. `ci`, `install` and `info` read the
+root's entry, `publish` each package's own. `deps` is the exception: it uses the root's
+lockfile first and this entry only when there is no lockfile, or two. The old bare string
+(`packageManager: pnpm`) is an error naming the spelling to use.
 
 </td>
 </tr>

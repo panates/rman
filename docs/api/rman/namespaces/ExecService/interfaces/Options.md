@@ -6,10 +6,8 @@
 
 # Options
 
-Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `list`, `ci`,
- `clean`, `version`, `publish`, `changelog`) - narrows *which* packages a command applies to,
- independent of what the command actually does to them. The repository's own standing filter,
- `.rmanrc "skip"`, is not an option here: `filterPackages` applies it itself.
+Options of `ExecService.exec`. The inherited fields select packages by name, platform and
+ dependency edge.
 
 ## Extends
 
@@ -39,7 +37,8 @@ Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `li
 </td>
 <td>
 
-&hyphen;
+Abort the rest of the run once one package fails. Default true. With `false` every package
+ still runs, except one whose dependency failed under `topo`.
 
 </td>
 </tr>
@@ -56,7 +55,8 @@ Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `li
 </td>
 <td>
 
-&hyphen;
+Only run in packages with uncommitted changes, or with commits not yet on the upstream
+ branch.
 
 </td>
 </tr>
@@ -73,7 +73,8 @@ Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `li
 </td>
 <td>
 
-&hyphen;
+Only run in packages with a file that differs from this commit (any ref git accepts),
+ committed or not.
 
 </td>
 </tr>

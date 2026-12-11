@@ -6,6 +6,9 @@
 
 # ProgressItem
 
+One row of a [ProgressPanel](../classes/ProgressPanel.md), usually one package. [ProgressPanel.addItem](../classes/ProgressPanel.md#additem) returns
+it; the caller sets its fields and the panel shows them on the next redraw.
+
 ## Properties
 
 <table>
@@ -82,7 +85,8 @@ Label of the step currently running, for work with more than one step (e.g. `run
 </td>
 <td>
 
-&hyphen;
+When the item ended, in milliseconds since the epoch (`Date.now()`). Absent until set. A
+ duration is shown only when both this and `startedAt` are set.
 
 </td>
 </tr>
@@ -148,7 +152,7 @@ Captured output, printed back out if the item ends up failing.
 </td>
 <td>
 
-&hyphen;
+The label shown for the row, as given to `addItem`. Items are keyed by it.
 
 </td>
 </tr>
@@ -170,7 +174,7 @@ Captured output, printed back out if the item ends up failing.
 </td>
 <td>
 
-&hyphen;
+When the item started, in milliseconds since the epoch (`Date.now()`). Absent until set.
 
 </td>
 </tr>
@@ -192,7 +196,7 @@ Captured output, printed back out if the item ends up failing.
 </td>
 <td>
 
-&hyphen;
+Where the item stands. Starts as `pending`.
 
 </td>
 </tr>
@@ -214,7 +218,7 @@ Captured output, printed back out if the item ends up failing.
 </td>
 <td>
 
-&hyphen;
+The 0-based index of the step now running. The row shows it as `index + 1` of `stepsTotal`.
 
 </td>
 </tr>
@@ -260,7 +264,7 @@ prints the output of the one that failed; without it, `log` is printed whole.
 </td>
 <td>
 
-&hyphen;
+How many steps the item has, from `addItem`. Absent for single-step work.
 
 </td>
 </tr>

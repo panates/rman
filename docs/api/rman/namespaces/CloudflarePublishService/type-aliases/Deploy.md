@@ -11,3 +11,5 @@ type Deploy =
   | PagesDeploy
   | WorkersDeploy;
 ```
+
+Where and how one package deploys.

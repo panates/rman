@@ -19,6 +19,7 @@ What [Plugin.afterInitApplication](Plugin.md#afterinitapplication) is handed.
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -31,6 +32,12 @@ What [Plugin.afterInitApplication](Plugin.md#afterinitapplication) is handed.
 <td>
 
 [`RmanApplication`](../classes/RmanApplication.md)
+
+</td>
+<td>
+
+The running application. Its `repository` throws in `afterInitApplication` - none exists
+ yet.
 
 </td>
 </tr>

@@ -9,3 +9,5 @@
 ```ts
 type ApplyOptions = Options;
 ```
+
+Options of an apply. The same as [DockerPublishService.Options](../interfaces/Options.md); `applyPlan` takes none today.

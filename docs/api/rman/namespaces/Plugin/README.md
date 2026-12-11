@@ -6,6 +6,8 @@
 
 # Plugin
 
+Types used by [Plugin](../../interfaces/Plugin.md).
+
 ## Type Aliases
 
 - [DeclaredKind](type-aliases/DeclaredKind.md)

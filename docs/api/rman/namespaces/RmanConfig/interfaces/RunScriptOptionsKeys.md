@@ -13,8 +13,9 @@ The options of one `run.<script>` entry.
 block declaring them is silently ignored. `logLevel`, `skip`, `if`, `override` and the step
 slots are per package. `topo` and `bail` are read **both** ways and mean different things at
 each: the root's `topo` picks the sort (topological vs alphabetical), a package's own decides
-whether *it* waits for its dependencies; the root's `bail` is the default, a package's own
-outranks even an explicit CLI flag.
+whether *it* waits for its dependencies. `bail` is read per package, and a package's resolved
+value outranks even an explicit CLI flag - a root-level unmarked one reaches every package by
+cascade, and then beats the flag too.
 
 ## Extended by
 
@@ -44,7 +45,8 @@ outranks even an explicit CLI flag.
 </td>
 <td>
 
-Same, for its `post<script>` hook.
+Step(s) to run after the script, after the package's own `post<script>` script - see
+ `before`.
 
 </td>
 </tr>
@@ -61,7 +63,8 @@ Same, for its `post<script>` hook.
 </td>
 <td>
 
-&hyphen;
+Whether this package's failure stops the run. Default `true`. A package's value outranks an
+ explicit `--bail`/`--no-bail`; with no value the flag decides.
 
 </td>
 </tr>
@@ -78,7 +81,8 @@ Same, for its `post<script>` hook.
 </td>
 <td>
 
-Same, for this script's `pre<script>` hook.
+Step(s) to run before the script. They add to the package's own `pre<script>` script rather
+than replace it: `before -> pre<script> -> <script> -> post<script> -> after`.
 
 </td>
 </tr>
@@ -113,7 +117,8 @@ Only run in packages that have changed since their last release - the config twi
 </td>
 <td>
 
-&hyphen;
+Only run in packages changed since this commit or ref. Root only; used when
+ `--changed-since` is not given.
 
 </td>
 </tr>
@@ -130,7 +135,9 @@ Only run in packages that have changed since their last release - the config twi
 </td>
 <td>
 
-&hyphen;
+How many packages run at once. Root only; default the CPU count. `--parallel` wins when
+ given: a number is that many, `false` is one at a time, a bare `--parallel` the CPU
+ count.
 
 </td>
 </tr>
@@ -147,8 +154,12 @@ Only run in packages that have changed since their last release - the config twi
 </td>
 <td>
 
-Command(s) to run as this script itself, when the package's `package.json` doesn't define
- it. An array runs them in sequence, and may mix shell commands with functions.
+Step(s) to run as this script itself. A list runs in sequence and may mix shell commands,
+functions and step objects.
+
+The package's own script (its `package.json` one, under the `node` built-in) wins over an
+`exec` it inherited, so this runs for a package that does not define the script. An `exec`
+in the package's own config file wins over its `package.json` script, with a warning.
 
 </td>
 </tr>
@@ -185,7 +196,8 @@ Whether this script runs for a package at all - the small `changed and not priva
 </td>
 <td>
 
-&hyphen;
+This package's verbosity for the script. Per package. `--log-level` wins when given; unset,
+ the root's `logLevel`, then `info`.
 
 </td>
 </tr>
@@ -202,7 +214,8 @@ Whether this script runs for a package at all - the small `changed and not priva
 </td>
 <td>
 
-&hyphen;
+Use the config's steps even where the package defines its own. Per package; default
+ `false`. Slot by slot: a slot the config leaves empty keeps the package's own steps.
 
 </td>
 </tr>
@@ -219,7 +232,9 @@ Whether this script runs for a package at all - the small `changed and not priva
 </td>
 <td>
 
-&hyphen;
+Whether to draw the live progress panel. Root only; default `true`. `--progress`/
+ `--no-progress` wins when given. The panel is off anyway when stdout is not a terminal or
+ under `--json`.
 
 </td>
 </tr>
@@ -236,7 +251,8 @@ Whether this script runs for a package at all - the small `changed and not priva
 </td>
 <td>
 
-&hyphen;
+Leave this package out of the script. Per package. On the root it also drops the root's own
+ steps.
 
 </td>
 </tr>
@@ -253,7 +269,9 @@ Whether this script runs for a package at all - the small `changed and not priva
 </td>
 <td>
 
-&hyphen;
+Dependency order. Default `true`. The root's value picks the sort for the whole list
+ (topological, or alphabetical when `false`); a package's own decides whether it waits for
+ its dependencies. `--topo`/`--no-topo` wins at both levels.
 
 </td>
 </tr>

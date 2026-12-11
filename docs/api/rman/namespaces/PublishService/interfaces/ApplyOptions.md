@@ -6,10 +6,7 @@
 
 # ApplyOptions
 
-Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `list`, `ci`,
- `clean`, `version`, `publish`, `changelog`) - narrows *which* packages a command applies to,
- independent of what the command actually does to them. The repository's own standing filter,
- `.rmanrc "skip"`, is not an option here: `filterPackages` applies it itself.
+Options of [PublishService.applyPlan](../functions/applyPlan.md).
 
 ## Extends
 
@@ -186,7 +183,8 @@ A package with uncommitted local changes is excluded (status `'skip'`) instead o
 </td>
 <td>
 
-&hyphen;
+The package manager whose `publish` command runs. Absent means
+ [CiService.resolvePackageManager](../../CiService/functions/resolvePackageManager.md) decides, per package.
 
 </td>
 </tr>

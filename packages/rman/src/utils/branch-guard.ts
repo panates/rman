@@ -8,7 +8,11 @@ import { GitHelper } from './git.js';
 /** Same idea as GitHub Actions' own `branches`/`branches-ignore` workflow filters - restricts a
  *  command to running only from certain branches (or refuses certain ones), instead of any. */
 export interface BranchGuardOptions {
+  /** Globs the current branch must match one of (`--allow-branch`). Unset falls back to the root
+   *  config's `allowBranch`. */
   allowBranch?: string | string[];
+  /** Globs the current branch must match none of (`--ignore-branch`). Unset falls back to the root
+   *  config's `ignoreBranch`. */
   ignoreBranch?: string | string[];
 }
 
@@ -68,6 +72,12 @@ export function applyBranchGuardOptions<T>(cmd: Argv<T>): Argv<T> {
     });
 }
 
+/**
+ * Reads `--allow-branch` / `--ignore-branch` back off a command's parsed argv. A flag not given is
+ * `undefined`, so `assertAllowedBranch` falls back to the config for it.
+ *
+ * @param args - the parsed argv, camel-cased (`args.allowBranch`)
+ */
 export function readBranchGuardOptions(args: any): BranchGuardOptions {
   return {
     allowBranch: args.allowBranch as string | string[] | undefined,
@@ -84,6 +94,12 @@ export function readBranchGuardOptions(args: any): BranchGuardOptions {
  *
  * Already prints its own message and marks the error `logged` before throwing - callers just need
  * to `await` it before doing anything else.
+ *
+ * Each of the two is resolved on its own: `--allow-branch` replaces `allowBranch` and leaves
+ * `ignoreBranch` from the config in force. Globs are matched with micromatch.
+ *
+ * @throws Error (marked `logged`) when the branch matches no `allowBranch` glob, or matches an
+ *   `ignoreBranch` glob.
  */
 /* CLI-over-config is the same precedence as `packageManager`'s own. Purely opt-in, same as GitHub
  * Actions' workflows running on every branch until a `branches:` filter is added. Printing and

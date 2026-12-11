@@ -6,6 +6,8 @@
 
 # ExecResult
 
+What [exec](../functions/exec.md) resolves with.
+
 ## Properties
 
 <table>
@@ -13,6 +15,7 @@
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -27,6 +30,12 @@
 `number`
 
 </td>
+<td>
+
+The exit code. `null` when the child was ended by a signal, which is not treated as a
+ failure.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -39,6 +48,12 @@
 `Error`
 
 </td>
+<td>
+
+Set when the command failed - a non-zero exit, or the shell could not be spawned. Only seen
+ with `throwOnError: false`; otherwise the promise rejects with it.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -49,6 +64,12 @@
 <td>
 
 `string`
+
+</td>
+<td>
+
+Everything the child wrote, **stdout and stderr together** in arrival order. Empty unless
+ `stdio` is `'pipe'`.
 
 </td>
 </tr>

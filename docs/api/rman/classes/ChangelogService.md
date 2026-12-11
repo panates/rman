@@ -7,6 +7,7 @@
 # ChangelogService
 
 Generates changelog entries from commits and writes them into each package's changelog file.
+Reach it with `app.getService('changelog')`.
 
 ## Extends
 
@@ -63,7 +64,18 @@ generateToFile(options?): Promise<Entry[]>;
 
 Same as `getEntries`, and additionally - for every returned entry -
 prepends `entry.content` into that package's own changelog file (see `ChangelogService.Entry.filePath`).
-Prints nothing: reporting what happened is the caller's job.
+Reporting what happened is the caller's job; the only output is the stale-marker warning below.
+
+- A missing file is created, with any missing directory, under a `# Changelog` heading. A new
+  entry goes right below that heading, and a `---` line separates it from the older ones.
+- Each written file carries one `<!-- rman:documented-up-to <sha> -->` marker below the
+  heading: the last commit it documents. The next run starts after that commit.
+- A file that does not exist yet is filled from the whole history. A file without a marker
+  falls back to the usual detection. A marker naming a commit that is not in HEAD's history is
+  ignored, with a warning on stderr.
+- `options.rebuild` deletes every file this run has an entry for before writing, and ignores
+  the markers: each file is rebuilt from the whole history. An explicit `options.from` still
+  sets the start.
 
 #### Parameters
 
@@ -93,6 +105,19 @@ Prints nothing: reporting what happened is the caller's job.
 #### Returns
 
 `Promise`\<[`Entry`](../namespaces/ChangelogService/interfaces/Entry.md)[]\>
+
+The entries written, oldest first per file.
+
+#### Throws
+
+Error for the same reasons as `getEntries`.
+
+#### Example
+
+```ts
+const entries = await app.getService('changelog').generateToFile({ scope: '@my/pkg', fromRoot: true });
+for (const entry of entries) console.log(`${entry.label}: ${entry.file}`);
+```
 
 ***
 
@@ -128,9 +153,12 @@ Formatting comes from `.rmanrc changelog.template` - a *path* to a template file
 template text itself). The default is
 `## {{title}} ({{date}})\n\n{{commits}}`. Placeholders:
 
-- `{{title}}` - the entry's heading: the release tag that closes it, or
-  `Unreleased — <label>` for an untagged segment;
-- `{{date}}` - the tag's committer date, or today for an untagged segment;
+- `{{title}}` - the entry's heading: the release tag that closes it. For the untagged segment
+  it is the tag `options.version` will get, or `Unreleased — <label>` without `options.version`.
+  Under `groupBy: 'group'` with a `{name}` tag pattern, a group of several packages is headed
+  `<label> <version>` instead of one member's tag;
+- `{{date}}` - `YYYY-MM-DD`: the tagged commit's committer date, or today (UTC) for the untagged
+  segment;
 - `{{commits}}` - the full grouped block, every section with its heading;
 - `{{features}}` / `{{fixes}}` / `{{other}}` - the bullet lists alone, for a template with its
   own headings;
@@ -140,6 +168,16 @@ template text itself). The default is
 
 Run from inside a single package's own directory, it only covers that package unless
 `options.fromRoot` says otherwise (see `Repository.currentPackage`).
+
+More rules a caller may meet:
+
+- A commit counts as repo-wide when it touches at least 3 packages and more than half of all
+  packages. It then goes to the root's entry only.
+- A package that moved keeps its older commits: the move is followed through the manifest's
+  renames (`git log --follow`).
+- A release tag inside the range ends a release, so one package can get several entries,
+  oldest first.
+- A package with `.rmanrc "publish.skip"` is left out unless `options.includeSkipped` is set.
 
 #### Parameters
 
@@ -169,3 +207,31 @@ Run from inside a single package's own directory, it only covers that package un
 #### Returns
 
 `Promise`\<[`Entry`](../namespaces/ChangelogService/interfaces/Entry.md)[]\>
+
+#### Throws
+
+Error when `changelog.template` names a file that does not exist.
+
+#### Throws
+
+Error when `changelog.startingAt` is not a version, release tag, date or commit.
+
+#### Throws
+
+Error when `changelog.scopes` or `changelog.groupFiles` is malformed, names a group or
+package that does not exist, points outside the repository, or makes two groups share a file.
+
+#### Throws
+
+Error when `options.from` is not a commit git can list commits from.
+
+#### Throws
+
+Error when `options.platform` names a platform no package belongs to.
+
+#### Example
+
+```ts
+const entries = await app.getService('changelog').getEntries({ from: 'v1.2.0' });
+console.log(entries.map(e => e.content).join('\n'));
+```

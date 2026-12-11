@@ -35,7 +35,7 @@ ecosystem they are in.
 </td>
 <td>
 
-&hyphen;
+What the package calls itself in its manifest. The directory name when no provider read one.
 
 </td>
 </tr>
@@ -88,7 +88,7 @@ The document as the ecosystem wrote it. The `node` built-in's own commands read 
 </td>
 <td>
 
-&hyphen;
+The package's current version, as written in the manifest. `0.0.0` when no provider read one.
 
 </td>
 </tr>

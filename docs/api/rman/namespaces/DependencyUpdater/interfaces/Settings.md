@@ -32,7 +32,9 @@ One package's settings, once the command line has been laid over its config.
 </td>
 <td>
 
-&hyphen;
+Days a version must have been published before it is offered; fractions allowed. `0` when
+ neither `--min-age` nor `deps.minAge` sets it - an updater may then apply an ecosystem
+ policy of its own (the `node` one, in a pnpm repository, reads pnpm's `minimumReleaseAge`).
 
 </td>
 </tr>
@@ -49,7 +51,8 @@ One package's settings, once the command line has been laid over its config.
 </td>
 <td>
 
-&hyphen;
+Globs over dependency names to leave alone - `deps.reject` first, then `--reject`. Empty when
+ neither sets any.
 
 </td>
 </tr>

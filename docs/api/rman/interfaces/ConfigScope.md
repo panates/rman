@@ -43,7 +43,7 @@ that is `${{ pkg.version }}`.
 </td>
 <td>
 
-&hyphen;
+A copy of `process.env` taken when the scope was built. Writing to it changes nothing.
 
 </td>
 </tr>
@@ -140,8 +140,15 @@ where `file` answers only where one is. Resolved against `pkg.dirname` like `fil
 
 `.json`, `.yml`/`.yaml`, `.ini` and XML (`.xml`, `.csproj`, `.vbproj`, `.fsproj`, `.props`,
 `.targets`, `.nuspec`, `.plist`, returned as a DOM document) by extension, or name the format
-for a file that does not say (`read('.npmrc', 'ini')`). **Throws** when the file is absent, as `file.resolve` does - compose
-with `file.exists` when its absence is a case to handle.
+for a file that does not say (`read('.npmrc', 'ini')`). The extension is matched without regard
+to case.
+
+**Throws** when:
+- the file is absent, as `file.resolve` does - compose with `file.exists` when its absence is a
+  case to handle;
+- the path is empty or not a string, or names a directory;
+- the extension is none of the above and no format was named;
+- the file does not parse in its format (malformed XML included).
 
 A package's manifest is `pkg.manifest`, not `read('package.json')`.
 
@@ -162,7 +169,8 @@ The result is **deeply frozen and shared** - see `readStructuredFile`. Spread it
 </td>
 <td>
 
-&hyphen;
+The repository root, as a package, plus what only the repository knows (`monorepo`,
+ `packages`, `package()`). The same object for every package.
 
 </td>
 </tr>

@@ -123,7 +123,7 @@ Printed after the package name - docker's resolved `<namespace>/<image>`, for in
 </td>
 <td>
 
-&hyphen;
+The package this entry is about.
 
 </td>
 </tr>
@@ -140,7 +140,8 @@ Printed after the package name - docker's resolved `<namespace>/<image>`, for in
 </td>
 <td>
 
-&hyphen;
+Why the entry is `'skip'`, `'up-to-date'` or `'error'`, in one line. Usually absent on
+ `'publish'`.
 
 </td>
 </tr>
@@ -157,7 +158,10 @@ Printed after the package name - docker's resolved `<namespace>/<image>`, for in
 </td>
 <td>
 
-&hyphen;
+- `'publish'`: in a plan, to be published; returned by `applyPlan`, published.
+- `'skip'`: deliberately left alone (a dirty package under `ignoreDirty`, say).
+- `'up-to-date'`: the registry already has this version.
+- `'error'`: cannot be, or failed to be, published - `reason` says why.
 
 </td>
 </tr>
@@ -174,7 +178,7 @@ Printed after the package name - docker's resolved `<namespace>/<image>`, for in
 </td>
 <td>
 
-&hyphen;
+The version to publish, or already published - normally the package's current version.
 
 </td>
 </tr>

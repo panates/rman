@@ -6,6 +6,8 @@
 
 # ParsedSubject
 
+A commit subject split into its Conventional Commits parts, as `parseSubject` returns it.
+
 ## Properties
 
 <table>
@@ -48,7 +50,7 @@ A `!` right before the `:` (e.g. `feat!:`) - Conventional Commits' inline breaki
 </td>
 <td>
 
-&hyphen;
+Everything after the `:` and the spaces that follow it, as written.
 
 </td>
 </tr>
@@ -65,7 +67,7 @@ A `!` right before the `:` (e.g. `feat!:`) - Conventional Commits' inline breaki
 </td>
 <td>
 
-&hyphen;
+The text inside the parentheses, as written. Absent when the subject has no scope.
 
 </td>
 </tr>
@@ -82,7 +84,7 @@ A `!` right before the `:` (e.g. `feat!:`) - Conventional Commits' inline breaki
 </td>
 <td>
 
-&hyphen;
+The commit type (`feat`, `fix`, ...), lower-cased.
 
 </td>
 </tr>

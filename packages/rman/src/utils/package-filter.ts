@@ -213,6 +213,14 @@ export function applyPackageFilterOptions<T>(cmd: Argv<T>): Argv<T> {
     });
 }
 
+/**
+ * Reads the package filter options from parsed command arguments - `scope`, `ignore`, `platform`,
+ * `commandPlatforms`, `deps` and `dependents`. Copies the values as they are; nothing is validated
+ * or split here.
+ *
+ * @param args - The parsed arguments of a command that declared {@link packageFilterOptions}.
+ * @returns The options to pass to {@link filterPackages}. A flag that was not given is `undefined`.
+ */
 export function readPackageFilterOptions(args: any): PackageFilterOptions {
   return {
     scope: args.scope as string[] | undefined,
@@ -234,10 +242,14 @@ export function readPackageFilterOptions(args: any): PackageFilterOptions {
  * `Package.dependencies` (the full transitive closure) and their results are unioned in - so
  * `--deps --dependents` together never re-expands one direction's additions through the other.
  *
+ * `platform` values are split on commas and compared case-insensitively, so `['node,cargo']` and
+ * `['Node', 'cargo']` select the same packages. The result keeps the order of `packages`.
+ *
  * A package excluded by its own `.rmanrc "skip"` is dropped **first**, before any of that - so
  * `--deps` never drags a skipped package back in through a dependency edge.
  *
- * @throws Error when `options.platform` names a platform no package in `packages` belongs to.
+ * @throws Error when `options.platform` names a platform no package in `packages` belongs to. The
+ *   message lists the platforms the packages do belong to.
  */
 /* `Package.dependencies` is already the full transitive closure - see `Repository`'s own
  * `_updateDependencies`. Re-expanding one direction's additions through the other would otherwise

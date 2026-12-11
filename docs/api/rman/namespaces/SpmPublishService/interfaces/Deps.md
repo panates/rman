@@ -16,6 +16,9 @@ Injectable registry lookup, so a spec needs neither network nor spm.
 publishedVersions?(pkg, registry): Promise<string[]>;
 ```
 
+Lists the versions of `pkg` the registry has. Rejects when the lookup failed. Absent means
+`spm view <name> --json` runs.
+
 #### Parameters
 
 <table>
@@ -23,6 +26,7 @@ publishedVersions?(pkg, registry): Promise<string[]>;
 <tr>
 <th align="left">Parameter</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -37,6 +41,11 @@ publishedVersions?(pkg, registry): Promise<string[]>;
 [`Package`](../../../classes/Package.md)
 
 </td>
+<td>
+
+&hyphen;
+
+</td>
 </tr>
 <tr>
 <td>
@@ -47,6 +56,11 @@ publishedVersions?(pkg, registry): Promise<string[]>;
 <td>
 
 `string` \| `undefined`
+
+</td>
+<td>
+
+The registry URL, or `undefined` for spm's default.
 
 </td>
 </tr>

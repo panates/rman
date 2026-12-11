@@ -3,12 +3,17 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import semver from 'semver';
 
+/** What {@link GitHelper} is constructed with. */
 export interface GitOptions {
+  /** The directory every git command runs in. Defaults to `process.cwd()`. */
   cwd?: string;
 }
 
+/** One commit, as {@link GitHelper.listCommits} and {@link GitHelper.listAllCommits} return it. */
 export interface CommitInfo {
+  /** The commit's full sha. */
   sha: string;
+  /** The first line of the message, trimmed. */
   subject: string;
   /** Everything after the subject line (blank line included) - where Conventional Commits'
    *  footers/trailers live (`BREAKING CHANGE:`, `Release-As:`, ...) - see `conventional-commits.ts`. */
@@ -17,7 +22,26 @@ export interface CommitInfo {
   files: string[];
 }
 
+/**
+ * Thin async wrappers over the `git` command line, all run in one directory.
+ *
+ * Most queries git cannot answer - outside a repository, no upstream, an unknown ref - return
+ * `undefined`, `false` or an empty list. A method that changes something (`commit`, `createTag`,
+ * `push`, `formatPatches`, `applyPatches`) or needs a given ref (`listChangedSince`, `listCommits`
+ * with a `hash`, `diff`) throws an `Error` carrying git's message instead.
+ *
+ * Paths git reports are relative to the repository root, and the `absolute` forms join them to
+ * `cwd` - so construct it with the repository root when you want absolute paths.
+ *
+ * @example
+ * ```ts
+ * const git = new GitHelper({ cwd: repository.dirname });
+ * const branch = await git.currentBranch();
+ * const commits = await git.listCommits({ hash: 'v1.2.0' });
+ * ```
+ */
 export class GitHelper {
+  /** The directory every git command runs in - `options.cwd`, else `process.cwd()` at construction. */
   cwd: string;
 
   /** `movedShare`'s per-commit rename lists. */
@@ -546,6 +570,7 @@ export class GitHelper {
   }
 }
 
+/** Types used by {@link GitHelper}. */
 export namespace GitHelper {
   /** Called once with `(0, total)` before the first commit, then after each one - so a caller can
    *  show the total while the count is still zero. */

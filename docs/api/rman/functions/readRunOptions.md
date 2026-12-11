@@ -10,6 +10,10 @@
 function readRunOptions(args): Options;
 ```
 
+Reads the run options (`runOptions`, plus the package filters) back off a command's parsed argv
+as `RunService.Options`. A flag not given is `undefined` there, which leaves the decision to
+`.rmanrc run.<script>` or the service's default.
+
 ## Parameters
 
 <table>
@@ -17,6 +21,7 @@ function readRunOptions(args): Options;
 <tr>
 <th align="left">Parameter</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -29,6 +34,11 @@ function readRunOptions(args): Options;
 <td>
 
 `any`
+
+</td>
+<td>
+
+the parsed argv, camel-cased (`args.changedSince`)
 
 </td>
 </tr>

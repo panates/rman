@@ -103,7 +103,7 @@ The repository root - a release covers the whole source tree, not one package. U
 </td>
 <td>
 
-&hyphen;
+Why the entry has its status, in words. Set for every status the service produces.
 
 </td>
 </tr>
@@ -137,7 +137,8 @@ The repository root - a release covers the whole source tree, not one package. U
 </td>
 <td>
 
-&hyphen;
+`'publish'` to create, `'up-to-date'` when GitHub already has a release for the tag,
+ `'skip'` when it is left out on purpose, `'error'` when it cannot go ahead.
 
 </td>
 </tr>

@@ -16,6 +16,7 @@ Same idea as GitHub Actions' own `branches`/`branches-ignore` workflow filters -
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -30,6 +31,12 @@ Same idea as GitHub Actions' own `branches`/`branches-ignore` workflow filters -
 `string` \| `string`[]
 
 </td>
+<td>
+
+Globs the current branch must match one of (`--allow-branch`). Unset falls back to the root
+ config's `allowBranch`.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -40,6 +47,12 @@ Same idea as GitHub Actions' own `branches`/`branches-ignore` workflow filters -
 <td>
 
 `string` \| `string`[]
+
+</td>
+<td>
+
+Globs the current branch must match none of (`--ignore-branch`). Unset falls back to the root
+ config's `ignoreBranch`.
 
 </td>
 </tr>

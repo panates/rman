@@ -6,6 +6,8 @@
 
 # Repository
 
+Types used by [Repository](../../classes/Repository.md).
+
 ## Type Aliases
 
 - [PackageStatus](type-aliases/PackageStatus.md)

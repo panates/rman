@@ -53,3 +53,14 @@ The argv `manager` is run with for `options`. Throws, before anything runs, for 
 ## Returns
 
 `string`[]
+
+The arguments after the binary name: `install ...`, or `ci ...` for npm with
+`frozenLockfile`. `extra` comes last.
+
+## Throws
+
+Error when `frozenLockfile` and `lockfileOnly` are both set.
+
+## Throws
+
+Error when `manager` has no flag for a set option (yarn has only `frozenLockfile`).

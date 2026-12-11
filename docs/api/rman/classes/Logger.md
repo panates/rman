@@ -24,6 +24,7 @@ new Logger(level): Logger;
 <tr>
 <th align="left">Parameter</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -36,6 +37,11 @@ new Logger(level): Logger;
 <td>
 
 [`LogLevel`](../type-aliases/LogLevel.md)
+
+</td>
+<td>
+
+The current level. Assign to it to change what the following calls print.
 
 </td>
 </tr>
@@ -54,6 +60,7 @@ new Logger(level): Logger;
 <th align="left">Property</th>
 <th align="left">Modifier</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -71,6 +78,11 @@ new Logger(level): Logger;
 <td>
 
 [`LogLevel`](../type-aliases/LogLevel.md)
+
+</td>
+<td>
+
+The current level. Assign to it to change what the following calls print.
 
 </td>
 </tr>

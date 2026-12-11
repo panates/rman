@@ -20,6 +20,7 @@ Injectable registry lookup - mainly for tests, so they don't depend on network a
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -32,6 +33,12 @@ Injectable registry lookup - mainly for tests, so they don't depend on network a
 <td>
 
 (`name`, `cwd`) => `Promise`\<[`NpmPackageView`](../../../interfaces/NpmPackageView.md) \| `undefined`\>
+
+</td>
+<td>
+
+Looks up a package on the registry. Resolves `undefined` when the package was never published
+ and rejects when the registry gave no answer. Absent means `npm view` runs.
 
 </td>
 </tr>

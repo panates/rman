@@ -1,6 +1,11 @@
 import type { Repository } from './repository.js';
 
+/**
+ * How much a {@link Logger} prints. `silent` prints nothing; `error` prints failures only; `info`
+ * adds routine progress; `verbose` adds extra detail. Each level includes the ones before it.
+ */
 export type LogLevel = 'silent' | 'error' | 'info' | 'verbose';
+/** Every {@link LogLevel}, from least to most output. A level's index is its rank. */
 export const LOG_LEVELS: LogLevel[] = ['silent', 'error', 'info', 'verbose'];
 
 /**
@@ -11,7 +16,10 @@ export const LOG_LEVELS: LogLevel[] = ['silent', 'error', 'info', 'verbose'];
  * `services/run.service.ts`), centralized here so every command can respect `--log-level` instead
  * of reimplementing the checks, or ignoring it altogether via plain `console.log`. */
 export class Logger {
-  constructor(public level: LogLevel) {}
+  constructor(
+    /** The current level. Assign to it to change what the following calls print. */
+    public level: LogLevel,
+  ) {}
 
   /** Routine narration - hidden at 'silent'/'error', shown at 'info'/'verbose'. */
   info(...args: unknown[]): void {

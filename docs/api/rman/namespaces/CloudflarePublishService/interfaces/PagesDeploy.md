@@ -6,6 +6,8 @@
 
 # PagesDeploy
 
+A deploy to Cloudflare Pages with `wrangler pages deploy`.
+
 ## Extends
 
 - `DeployBase`
@@ -34,7 +36,7 @@
 </td>
 <td>
 
-&hyphen;
+The branch to deploy to, from `publish.cloudflare.branch`. Default `main`.
 
 </td>
 </tr>
@@ -51,7 +53,7 @@
 </td>
 <td>
 
-Absolute.
+The directory to upload, absolute. From `publish.cloudflare.directory`, default `dist`.
 
 </td>
 </tr>
@@ -68,7 +70,7 @@ Absolute.
 </td>
 <td>
 
-&hyphen;
+Always `pages`.
 
 </td>
 </tr>
@@ -137,7 +139,7 @@ What the plan prints beside the package.
 </td>
 <td>
 
-&hyphen;
+The Pages project name, from `publish.cloudflare.project`.
 
 </td>
 </tr>

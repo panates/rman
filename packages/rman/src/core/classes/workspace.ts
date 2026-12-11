@@ -60,7 +60,25 @@ export class Workspace {
    * A subclass inherits this and gets an instance of itself. Its declared return type stays
    * `Workspace`, so a subclass wanting its own declares a one-line `create` that calls this.
    *
+   * Config files are read and plugins loaded along the way; `${{ }}` expressions are left
+   * unevaluated.
+   *
    * @param rootDir - the repository root
+   * @param options - the application, and what to start with
+   * @throws Error when two packages below the root answer to one selector.
+   * @throws Error when a `"name"` is not a non-empty string.
+   * @throws Error when a `"platform"` names a platform nobody registered, names one that does not
+   *   recognize the directory, is an expression, or is not a non-empty string.
+   * @throws Error when `"packages"` is not a glob or a list of them, or lists a directory no
+   *   registered platform recognizes.
+   * @throws Error when a level's config is refused while it is read - two config files in one
+   *   directory, an `extends` cycle, a misplaced selector block, or a `plugins` / `platforms` entry
+   *   not declared with `definePlugin` / `definePlatform`.
+   * @example
+   * ```ts
+   * const workspace = await Workspace.create('/path/to/repo', { app });
+   * for (const pkg of workspace.packages) console.log(pkg.selector, pkg.dirname);
+   * ```
    */
   /* **`new this()`, not `new Workspace()`.** In a static method `this` is the class the call was
    * made on, so a subclass inheriting this factory builds itself; hard-coding the name would let
@@ -606,6 +624,7 @@ export namespace Workspace {
     platform: string;
   }
 
+  /** What {@link Workspace.create} takes. */
   export interface Options {
     /** The application every `Package` is constructed against. */
     /* Required only because `Package` takes one. A package needs it once, to find out which

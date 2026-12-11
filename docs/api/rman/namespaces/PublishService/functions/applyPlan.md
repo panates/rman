@@ -28,6 +28,8 @@ conflict, a registry 5xx or 429, a dropped connection - is tried again, up to
 `deps.retryDelaysMs.length` more times (default after 10 and 30 seconds). Before each retry the
 registry is asked whether the version landed anyway; if it did, the entry counts as published.
 
+It does not throw for a failed package: the failure is recorded on the returned entry.
+
 ## Parameters
 
 <table>
@@ -35,6 +37,7 @@ registry is asked whether the version landed anyway; if it did, the entry counts
 <tr>
 <th align="left">Parameter</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -49,6 +52,11 @@ registry is asked whether the version landed anyway; if it did, the entry counts
 [`Repository`](../../../classes/Repository.md)
 
 </td>
+<td>
+
+&hyphen;
+
+</td>
 </tr>
 <tr>
 <td>
@@ -59,6 +67,11 @@ registry is asked whether the version landed anyway; if it did, the entry counts
 <td>
 
 [`Entry`](../interfaces/Entry.md)[]
+
+</td>
+<td>
+
+The entries from [PublishService.getPlan](getPlan.md). Only `publish` entries are acted on.
 
 </td>
 </tr>
@@ -73,6 +86,11 @@ registry is asked whether the version landed anyway; if it did, the entry counts
 [`ApplyOptions`](../interfaces/ApplyOptions.md)
 
 </td>
+<td>
+
+&hyphen;
+
+</td>
 </tr>
 <tr>
 <td>
@@ -85,6 +103,11 @@ registry is asked whether the version landed anyway; if it did, the entry counts
 [`ApplyDeps`](../interfaces/ApplyDeps.md)
 
 </td>
+<td>
+
+Test seams and retry delays.
+
+</td>
 </tr>
 </tbody>
 </table>
@@ -92,3 +115,6 @@ registry is asked whether the version landed anyway; if it did, the entry counts
 ## Returns
 
 `Promise`\<[`Entry`](../interfaces/Entry.md)[]\>
+
+The plan's entries in the same order. A failed or blocked entry has status `error` and
+the reason.

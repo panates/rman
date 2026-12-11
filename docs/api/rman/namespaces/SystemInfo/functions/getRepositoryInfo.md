@@ -10,6 +10,8 @@
 function getRepositoryInfo(repository): RepositoryInfo;
 ```
 
+Describes `repository`: its kind, root package, location, package count and loaded platforms.
+
 ## Parameters
 
 <table>

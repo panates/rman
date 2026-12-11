@@ -6,6 +6,8 @@
 
 # CommitInfo
 
+One commit, as [GitHelper.listCommits](../classes/GitHelper.md#listcommits) and [GitHelper.listAllCommits](../classes/GitHelper.md#listallcommits) return it.
+
 ## Properties
 
 <table>
@@ -65,7 +67,7 @@ Absolute paths of every file this commit touched.
 </td>
 <td>
 
-&hyphen;
+The commit's full sha.
 
 </td>
 </tr>
@@ -82,7 +84,7 @@ Absolute paths of every file this commit touched.
 </td>
 <td>
 
-&hyphen;
+The first line of the message, trimmed.
 
 </td>
 </tr>

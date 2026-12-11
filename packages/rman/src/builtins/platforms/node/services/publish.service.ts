@@ -1,19 +1,3 @@
-/**
- * Prepares the `package.json` that `npm publish` will actually read, and returns a function that
- * undoes it - always call that from a `finally`, so a failed publish leaves nothing behind.
- *
- * Which file that is depends on where the output lives:
- *
- * - **Publishing the package directory itself** - its own `package.json` is the manifest, rewritten
- *   in place: every `"workspace:"` range becomes a real, registry-consumable one (the same
- *   substitution pnpm/yarn's own publish performs - see `resolveWorkspaceRange`), since
- *   `npm publish` reads what is on disk rather than packing from a staging tarball.
- * - **Publishing a build directory** - there is no manifest there until something writes one, and
- *   that something is this: see `derivePublishManifest`.
- *
- * Returns `undefined` when there is nothing to do at all (the package directory, with no
- * `"workspace:"` range in it) - no disk write, nothing to restore.
- */
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Package } from '../../../../core/classes/package.js';
@@ -30,6 +14,22 @@ import { consumerNeeds } from '../utils/consumer-needs.js';
 import { parseWorkspaceRange, resolveWorkspaceRange } from '../utils/workspace-range.js';
 import { CiService } from './ci.service.js';
 
+/**
+ * Prepares the `package.json` that `npm publish` will actually read, and returns a function that
+ * undoes it - always call that from a `finally`, so a failed publish leaves nothing behind.
+ *
+ * Which file that is depends on where the output lives:
+ *
+ * - **Publishing the package directory itself** - its own `package.json` is the manifest, rewritten
+ *   in place: every `"workspace:"` range becomes a real, registry-consumable one (the same
+ *   substitution pnpm/yarn's own publish performs - see `resolveWorkspaceRange`), since
+ *   `npm publish` reads what is on disk rather than packing from a staging tarball.
+ * - **Publishing a build directory** - there is no manifest there until something writes one, and
+ *   that something is this: see `derivePublishManifest`.
+ *
+ * Returns `undefined` when there is nothing to do at all (the package directory, with no
+ * `"workspace:"` range in it) - no disk write, nothing to restore.
+ */
 function preparePublishManifest(
   pkg: Package,
   publishDir: string,
@@ -132,10 +132,17 @@ function resolveWorkspaceRanges(json: Record<string, any>, packagesByName: Map<s
   }
 }
 
+/**
+ * The work behind the `npm` publish target: plan which packages to publish, publish them with the
+ * repository's package manager, and wait until the registry serves them. Plain functions, not a
+ * service registered with the application.
+ */
 export namespace PublishService {
   /** Injectable registry lookup - mainly for tests, so they don't depend on network access or a
    *  real published package. */
   export interface Deps {
+    /** Looks up a package on the registry. Resolves `undefined` when the package was never published
+     *  and rejects when the registry gave no answer. Absent means `npm view` runs. */
     npmViewPackage?: (name: string, cwd: string) => Promise<NpmPackageView | undefined>;
   }
 
@@ -145,6 +152,7 @@ export namespace PublishService {
     retryDelaysMs?: readonly number[];
   }
 
+  /** Options of {@link PublishService.getPlan}. */
   export interface Options extends PackageFilterOptions {
     /** A package with uncommitted local changes is excluded (status `'skip'`) instead of aborting
      *  the whole plan (status `'error'`) - same as `version`'s own option. Default false. */
@@ -189,7 +197,10 @@ export namespace PublishService {
     contents?: string;
   }
 
+  /** Options of {@link PublishService.applyPlan}. */
   export interface ApplyOptions extends Options {
+    /** The package manager whose `publish` command runs. Absent means
+     *  {@link CiService.resolvePackageManager} decides, per package. */
     packageManager?: CiService.PackageManager;
     /** `npm publish --access <access>` - required by the registry for a *new* scoped package. */
     access?: 'public' | 'restricted';
@@ -199,8 +210,12 @@ export namespace PublishService {
 
   /** One package's outcome in a publish plan - see `getPlan`. */
   export interface Entry {
+    /** The package this entry is for. */
     package: Package;
+    /** The package's local version, the one that would be published. */
     version: string;
+    /** `publish` when the registry lacks this version, `up-to-date` when it has it, `skip` when the
+     *  package is left out, `error` when it cannot be published. */
     status: 'publish' | 'skip' | 'up-to-date' | 'error';
     /** What the registry's **`latest` dist-tag** points at, if anything - only set once a registry
      *  check actually ran. Reported only: `getPlan` decides whether *this* version is published from
@@ -240,6 +255,7 @@ export namespace PublishService {
     /* Carried here so where a version is going is visible without the core knowing anything about
      * npm. */
     detail?: string;
+    /** Why the entry has its status, in words for the plan's output. */
     reason?: string;
   }
 
@@ -303,6 +319,9 @@ export namespace PublishService {
    *
    * A monorepo's root package is never a candidate; in a single-package repository the root is the
    * package.
+   *
+   * @param deps - Test seams. Leave empty to ask the real registry.
+   * @returns One entry per package the filters keep, in topological order.
    */
   /* The dirty rule is the same one `version` uses, since publishing untracked local edits is worse
    * than a bad commit. The dist-tag case is about the invocation rather than the package, so it is
@@ -425,9 +444,11 @@ export namespace PublishService {
     return packages.map(pkg => entries.get(pkg.name)!);
   }
 
+  /** Options of {@link PublishService.waitUntilAvailable}. */
   export interface WaitOptions {
     /** As in `Options` - the registry each package is asked on is resolved the same way. */
     registry?: string;
+    /** Path to a custom `.npmrc` for the registry lookups. */
     userconfig?: string;
     /** How long to keep asking, in milliseconds. Default five minutes. */
     timeoutMs?: number;
@@ -489,6 +510,13 @@ export namespace PublishService {
    * conflict, a registry 5xx or 429, a dropped connection - is tried again, up to
    * `deps.retryDelaysMs.length` more times (default after 10 and 30 seconds). Before each retry the
    * registry is asked whether the version landed anyway; if it did, the entry counts as published.
+   *
+   * It does not throw for a failed package: the failure is recorded on the returned entry.
+   *
+   * @param plan - The entries from {@link PublishService.getPlan}. Only `publish` entries are acted on.
+   * @param deps - Test seams and retry delays.
+   * @returns The plan's entries in the same order. A failed or blocked entry has status `error` and
+   * the reason.
    */
   /* Sequential, not concurrent: unlike `run`/`build`, a package genuinely needs its own
    * dependencies to have landed on the registry first, and publishing is rare enough (once per

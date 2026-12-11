@@ -9,6 +9,16 @@
 Plans and runs `publish --target docker` for the application's repository: `getPlan` says what
 would be pushed, `applyPlan` builds and pushes it.
 
+Reach it with `app.getService('dockerPublish')`.
+
+## Example
+
+```ts
+const docker = app.getService('dockerPublish');
+const plan = await docker.getPlan({ ignoreDirty: true });
+const result = await docker.applyPlan(plan);
+```
+
 ## Extends
 
 - [`Service`](Service.md)
@@ -69,6 +79,21 @@ build-contexts, build-args, an optional `cwd` override). A package's `publish.do
 file (default `DOCKER_README.md`), if present, updates the DockerHub repo description
 afterward. A package's own failure doesn't stop unrelated packages elsewhere in the plan.
 
+Defaults: `architectures` is `["linux/amd64"]` and `dockerfile` is `Dockerfile`. `dockerfile`,
+`buildContexts`, a file in `secrets` and `readme` are relative to the package's directory; `cwd`
+is relative to the repository root and defaults to the package's directory.
+
+A `buildArgs` value of exactly `"$NAME"` is replaced with `process.env.NAME`, or an empty string
+when it is not set. A `secrets` value of `"$NAME"` reads the variable at build time and fails the
+package when it is not set.
+
+Each image is pushed as `<image>:<version>`, then `latest` for a release or the prerelease
+identifier for a prerelease (none when the prerelease has no word, as in `2.0.0-1`), then every
+`publish.docker.tags` entry. A calendar version counts as a release.
+
+Updating the description needs the same DockerHub credentials. If it fails, the entry becomes
+`'error'` even though the image was pushed.
+
 #### Parameters
 
 <table>
@@ -76,6 +101,7 @@ afterward. A package's own failure doesn't stop unrelated packages elsewhere in 
 <tr>
 <th align="left">Parameter</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -90,6 +116,11 @@ afterward. A package's own failure doesn't stop unrelated packages elsewhere in 
 [`Entry`](../namespaces/DockerPublishService/interfaces/Entry.md)[]
 
 </td>
+<td>
+
+The entries from [DockerPublishService.getPlan](#getplan). Only `publish` entries are built.
+
+</td>
 </tr>
 </tbody>
 </table>
@@ -97,6 +128,14 @@ afterward. A package's own failure doesn't stop unrelated packages elsewhere in 
 #### Returns
 
 `Promise`\<[`Entry`](../namespaces/DockerPublishService/interfaces/Entry.md)[]\>
+
+The plan's entries in the same order. A pushed entry carries `artifact` with the image
+and its digest when buildx reported one. A failed entry has status `'error'` and the reason.
+
+#### Throws
+
+Error when there is a `'publish'` entry and `DOCKERHUB_USERNAME` or `DOCKERHUB_PASSWORD`
+is not set, or when `docker login` fails. Nothing is built then.
 
 ***
 
@@ -117,6 +156,13 @@ uncommitted local changes is `'error'` too, unless `options.ignoreDirty` downgra
 the registry (via `docker manifest inspect`, queried concurrently) decides the rest:
 `'up-to-date'` if so, `'publish'` if not.
 
+A bare `publish.docker.image` (no `/`) is prefixed with `options.namespace`, then with the
+`DOCKERHUB_NAMESPACE` environment variable; with neither, the entry is `'error'`. A registry
+check that fails for any reason reads as "not published". Each entry's `detail` lists every
+tag it would push.
+
+A package's problem becomes an `'error'` entry; the method does not throw for it.
+
 #### Parameters
 
 <table>
@@ -124,6 +170,7 @@ the registry (via `docker manifest inspect`, queried concurrently) decides the r
 <tr>
 <th align="left">Parameter</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -138,6 +185,11 @@ the registry (via `docker manifest inspect`, queried concurrently) decides the r
 [`Options`](../namespaces/DockerPublishService/interfaces/Options.md)
 
 </td>
+<td>
+
+&hyphen;
+
+</td>
 </tr>
 <tr>
 <td>
@@ -150,6 +202,11 @@ the registry (via `docker manifest inspect`, queried concurrently) decides the r
 [`Deps`](../namespaces/DockerPublishService/interfaces/Deps.md)
 
 </td>
+<td>
+
+Test seams. Leave empty to ask the registry with `docker manifest inspect`.
+
+</td>
 </tr>
 </tbody>
 </table>
@@ -157,3 +214,5 @@ the registry (via `docker manifest inspect`, queried concurrently) decides the r
 #### Returns
 
 `Promise`\<[`Entry`](../namespaces/DockerPublishService/interfaces/Entry.md)[]\>
+
+One entry per candidate package, in topological order.

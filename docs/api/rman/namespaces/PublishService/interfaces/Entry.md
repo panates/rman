@@ -69,7 +69,7 @@ which npm puts on `latest`. Decided in the plan and read back by `applyPlan`.
 </td>
 <td>
 
-&hyphen;
+The package this entry is for.
 
 </td>
 </tr>
@@ -86,7 +86,7 @@ which npm puts on `latest`. Decided in the plan and read back by `applyPlan`.
 </td>
 <td>
 
-&hyphen;
+Why the entry has its status, in words for the plan's output.
 
 </td>
 </tr>
@@ -144,7 +144,8 @@ run repeated before the approval proposes the same package again.
 </td>
 <td>
 
-&hyphen;
+`publish` when the registry lacks this version, `up-to-date` when it has it, `skip` when the
+ package is left out, `error` when it cannot be published.
 
 </td>
 </tr>
@@ -161,7 +162,7 @@ run repeated before the approval proposes the same package again.
 </td>
 <td>
 
-&hyphen;
+The package's local version, the one that would be published.
 
 </td>
 </tr>

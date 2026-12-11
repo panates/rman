@@ -18,6 +18,7 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -32,6 +33,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 [`ChangelogService`](../classes/ChangelogService.md)
 
 </td>
+<td>
+
+The [ChangelogService](../classes/ChangelogService.md).
+
+</td>
 </tr>
 <tr>
 <td>
@@ -42,6 +48,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 <td>
 
 [`CloudflarePublishService`](../classes/CloudflarePublishService.md)
+
+</td>
+<td>
+
+The [CloudflarePublishService](../classes/CloudflarePublishService.md).
 
 </td>
 </tr>
@@ -56,6 +67,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 `ConfigService`
 
 </td>
+<td>
+
+The `config` service. It has no methods of its own yet.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -66,6 +82,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 <td>
 
 [`DockerPublishService`](../classes/DockerPublishService.md)
+
+</td>
+<td>
+
+The [DockerPublishService](../classes/DockerPublishService.md).
 
 </td>
 </tr>
@@ -80,6 +101,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 [`ExecService`](../classes/ExecService.md)
 
 </td>
+<td>
+
+The [ExecService](../classes/ExecService.md).
+
+</td>
 </tr>
 <tr>
 <td>
@@ -90,6 +116,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 <td>
 
 [`GithubReleaseService`](../classes/GithubReleaseService.md)
+
+</td>
+<td>
+
+The [GithubReleaseService](../classes/GithubReleaseService.md).
 
 </td>
 </tr>
@@ -104,6 +135,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 [`ImportService`](../classes/ImportService.md)
 
 </td>
+<td>
+
+The [ImportService](../classes/ImportService.md).
+
+</td>
 </tr>
 <tr>
 <td>
@@ -114,6 +150,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 <td>
 
 [`ListService`](../classes/ListService.md)
+
+</td>
+<td>
+
+The [ListService](../classes/ListService.md).
 
 </td>
 </tr>
@@ -128,6 +169,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 [`RunService`](../classes/RunService.md)
 
 </td>
+<td>
+
+The [RunService](../classes/RunService.md).
+
+</td>
 </tr>
 <tr>
 <td>
@@ -140,6 +186,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 [`SpmPublishService`](../classes/SpmPublishService.md)
 
 </td>
+<td>
+
+The [SpmPublishService](../classes/SpmPublishService.md).
+
+</td>
 </tr>
 <tr>
 <td>
@@ -150,6 +201,11 @@ own from its own package with `declare module 'rman'`. That is what keeps `getSe
 <td>
 
 [`VersionService`](../classes/VersionService.md)
+
+</td>
+<td>
+
+The [VersionService](../classes/VersionService.md).
 
 </td>
 </tr>

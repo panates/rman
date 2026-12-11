@@ -25,6 +25,10 @@ import { Workspace } from './workspace.js';
  * {@link Repository.create}.
  */
 export class Repository extends Package {
+  /**
+   * The package at the repository root. In a single-package repository it is also the one entry
+   * of `packages`; in a monorepo it is not in `packages`.
+   */
   readonly rootPackage: Package;
   /**
    * Cached repository scope - see `_repositoryScope`.
@@ -76,7 +80,11 @@ export class Repository extends Package {
   protected constructor(
     app: RmanApplication,
     readonly dirname: string,
+    /** `true` when the root's technology names child packages, `false` for a single-package
+     *  repository. */
     readonly monorepo: boolean,
+    /** Every package in the repository, in discovery order. A monorepo's root is not included; a
+     *  single-package repository holds just `rootPackage`. */
     readonly packages: Package[],
     /** The directory `Repository.create()` was actually invoked from - unlike `dirname` (the
      *  resolved repository root, possibly several levels up), this is where the user's shell
@@ -124,6 +132,18 @@ export class Repository extends Package {
     return best;
   }
 
+  /**
+   * Returns the repository's packages, optionally narrowed and ordered. The list is a new array;
+   * the root of a monorepo is never in it.
+   *
+   * @param options - `scope` keeps only the packages whose `name` equals one of the given names
+   *   (exact match, no globs - use {@link filterPackages} for those). `toposort: true` puts every
+   *   package after the packages it depends on, keeping the original order among the others. Only
+   *   dependencies inside the narrowed list count.
+   * @returns The selected packages, in discovery order unless `toposort` is set.
+   * @throws Error when `toposort` is set and the selected packages form a dependency cycle. The
+   *   message names the cycle (`Dependency cycle: a -> b -> a`).
+   */
   getPackages(options?: { scope?: string | string[]; toposort?: boolean }): Package[] {
     let result = [...this.packages];
     if (options?.scope) {
@@ -134,6 +154,10 @@ export class Repository extends Package {
     return result;
   }
 
+  /**
+   * Finds a package by its exact `name`. Returns `undefined` when no package has that name. A
+   * monorepo's root is not searched.
+   */
   getPackage(name: string): Package | undefined {
     return this.packages.find(p => p.name === name);
   }
@@ -607,6 +631,28 @@ export class Repository extends Package {
    * are laid under every root (see `DEFAULT_PRESETS`), so a plain Node repository needs no config
    * file to say so; anything else arrives through `extends` or `platforms`. `options.presets`
    * replaces that list - `[]` for none.
+   *
+   * @param root - Where to start looking. Defaults to `process.cwd()`. The walk goes up from here,
+   *   at most `options.deep` levels, and stops at the first directory holding `.git`. The root is
+   *   the outermost directory on that path holding an `.rmanrc*` file; without one it is the
+   *   directory holding `.git`; without that it is `root` itself.
+   * @param options - `deep` limits both the upward walk and the descent into packages (default
+   *   `10`). `app` is the {@link RmanApplication} to use instead of a new one, for example to set the
+   *   log level first. `presets` replaces the presets laid under the root config (default
+   *   `['node']`; `[]` for none). `onMissingExtends` is called for an `extends` target that cannot
+   *   be found, and the target is then skipped instead of failing the read.
+   * @returns The repository, with every package's config resolved and its dependency graph built.
+   *   It is attached to the application as `app.repository`.
+   * @throws Error when a config is invalid - for example two packages with the same selector, a
+   *   declared `platform` that does not recognize its directory, or a `publishTargets` entry that
+   *   is not a target.
+   * @throws Error when `options.app` already has a repository attached.
+   *
+   * @example
+   * ```ts
+   * const repository = await Repository.create();
+   * for (const pkg of repository.getPackages({ toposort: true })) console.log(pkg.name, pkg.version);
+   * ```
    */
   /* **A repository no technology recognizes has no packages beyond itself**, and that is the
    * boundary working rather than failing: `workspaces` in a `package.json` is npm's idea, so it
@@ -722,7 +768,13 @@ export class Repository extends Package {
   }
 }
 
+/** Types used by {@link Repository}. */
 export namespace Repository {
+  /**
+   * A package's git state, as {@link Repository.listStatus} reports it: `dirty` has uncommitted
+   * changes; `committed` has commits not yet in the upstream branch (no `hash` given); `changed`
+   * differs from the given `hash`; `clean` is none of these.
+   */
   export type PackageStatus = 'dirty' | 'committed' | 'changed' | 'clean';
 }
 

@@ -23,6 +23,9 @@ whatever it left. `commandPlatforms` and then `platform` narrow by `Package.prov
 `Package.dependencies` (the full transitive closure) and their results are unioned in - so
 `--deps --dependents` together never re-expands one direction's additions through the other.
 
+`platform` values are split on commas and compared case-insensitively, so `['node,cargo']` and
+`['Node', 'cargo']` select the same packages. The result keeps the order of `packages`.
+
 A package excluded by its own `.rmanrc "skip"` is dropped **first**, before any of that - so
 `--deps` never drags a skipped package back in through a dependency edge.
 
@@ -114,4 +117,5 @@ that reports on packages rather than acting on them, as `list` does.
 
 ## Throws
 
-Error when `options.platform` names a platform no package in `packages` belongs to.
+Error when `options.platform` names a platform no package in `packages` belongs to. The
+  message lists the platforms the packages do belong to.

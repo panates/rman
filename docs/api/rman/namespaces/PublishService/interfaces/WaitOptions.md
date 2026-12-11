@@ -6,6 +6,8 @@
 
 # WaitOptions
 
+Options of [PublishService.waitUntilAvailable](../functions/waitUntilAvailable.md).
+
 ## Properties
 
 <table>
@@ -81,7 +83,7 @@ How long to keep asking, in milliseconds. Default five minutes.
 </td>
 <td>
 
-&hyphen;
+Path to a custom `.npmrc` for the registry lookups.
 
 </td>
 </tr>

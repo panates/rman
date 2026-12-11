@@ -54,3 +54,8 @@ function install(repository, options?): Promise<void>;
 ## Returns
 
 `Promise`\<`void`\>
+
+## Throws
+
+Error when the package manager cannot be resolved (see [CiService.resolvePackageManager](resolvePackageManager.md)),
+or when an option has no spelling for it (see [CiService.installArgv](installArgv.md)).

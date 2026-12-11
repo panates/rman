@@ -18,7 +18,8 @@ import { VersionPlanService } from './version-plan.service.js';
 
 /**
  * Applying a version plan: the writes. Every manifest edit, dependency-range refresh, stamp,
- * commit and tag lives here; **what** to write is `VersionPlanService`'s answer.
+ * commit and tag lives here; **what** to write is `VersionPlanService`'s answer. Reach it with
+ * `app.getService('version')`.
  */
 /* Nothing here knows what a `package.json` is, names an npm script, or runs a command: the version
  * goes through `Manifest`/`Plugin`'s manifest members, refreshing a sibling's dependency range goes through
@@ -43,6 +44,46 @@ export class VersionService extends Service {
    * `.rmanrc version.before`/`.exec`/`.after` around the write, then commits and tags **once per
    * group**. Pushes only when `options.push` is set - same as a plain `npm version`, this never
    * reaches the network on its own otherwise.
+   *
+   * Only `'bump'` entries are written. A monorepo root's entry is not a release: its version is
+   * written and committed alone, with no package in the commit.
+   *
+   * **`'error'` entries are not checked.** A plan with one is still applied for every `'bump'`
+   * entry, which releases part of the repository. Refuse such a plan before calling this, as
+   * `rman version` does.
+   *
+   * For each bumped package, in this order: the `before` hook; the new version and the sibling
+   * ranges in the manifest; the `exec` hook; the manifest saved; the Dockerfile
+   * `org.opencontainers.image.version` label and the `.rmanrc "version.stamp"` files rewritten; the
+   * `after` hook.
+   *
+   * Then the commits, in this order:
+   *
+   * 1. In a monorepo whose root version moved, `chore: sync root version to <version>` with the root
+   *    manifest (and the root's changelog when no group commit carries it).
+   * 2. One commit per group, holding the group's manifests, the files stamped for them and, with
+   *    `options.changelog`, their changelog files. Each commit gets the group's tags; a tag that
+   *    already exists is kept and reported with `created: false`.
+   * 3. The repository release tag, last, so it sits on HEAD. On a calendar root version it is always
+   *    a new tag. On a semver one it is added only when no group tag already has that name. There is
+   *    none under `githubRelease.perGroup`.
+   *
+   * @returns What was written, committed, tagged and pushed.
+   * @throws Error before anything is written when a `version.stamp` file exists but holds no
+   * version its ecosystem can rewrite, unless the entry is `optional`.
+   * @throws Error when the calendar release tag already exists (a second release in the same
+   * minute).
+   * @throws Error when a hook, `git commit` or `git tag` fails. Files written so far stay on disk.
+   * @throws Error when the push fails. Nothing was pushed then; the message lists the local commits
+   * and tags and the command to push them.
+   *
+   * @example
+   * ```ts
+   * const plan = await VersionPlanService.getPlanner(app).getPlan(repository);
+   * if (plan.some(e => e.status === 'error')) throw new Error('The version plan has errors');
+   * const result = await app.getService('version').applyPlan(plan, { changelog: true });
+   * console.log(result.tags.map(t => t.name));
+   * ```
    */
   /* The hooks run through the `hook` closure below. Once per group, so independently-versioned
    * groups each get their own clean commit/tag rather than one entangled commit spanning unrelated
@@ -345,10 +386,13 @@ export class VersionService extends Service {
   }
 }
 
+/** Types used by {@link VersionService}. */
 export namespace VersionService {
+  /** Options of `VersionService.applyPlan`. */
   export interface ApplyOptions {
     /** Push the resulting commit(s) and tag(s) to the remote once applied. Default false - same
-     *  as a plain `npm version`, which never pushes on its own either. */
+     *  as a plain `npm version`, which never pushes on its own either. The branch and every tag of
+     *  the release go up in one atomic push. Nothing is pushed when no package was bumped. */
     push?: boolean;
     /** Overrides `.rmanrc version.commitMessage` (and the built-in default) for every group's
      *  commit this run produces - `{version}` is still substituted the same way. */
@@ -378,6 +422,8 @@ export namespace VersionService {
     /** The entries whose manifest was actually written. **Not every `'bump'` entry**: a monorepo
      *  root's is informational, and `updated` is the number worth reporting. */
     updated: VersionPlanService.Entry[];
+    /** Every commit made, in order: the monorepo root's sync commit first when there is one, then
+     *  one per group. */
     commits: Commit[];
     /** Every tag this run considered, in creation order. `created: false` means it was already
      *  there and left alone - which is a different outcome from having made it. */
@@ -388,16 +434,21 @@ export namespace VersionService {
     pushed: boolean;
   }
 
+  /** One commit `VersionService.applyPlan` made. */
   export interface Commit {
     /** Short sha. */
     sha: string;
+    /** The full commit message. */
     message: string;
     /** The packages whose version this commit carries - empty for the root's informational sync. */
     packages: string[];
   }
 
+  /** One tag `VersionService.applyPlan` created or found. */
   export interface Tag {
+    /** The tag name, e.g. `v1.2.0` or `pkg-a@1.2.0`. */
     name: string;
+    /** `true` when this run created the tag, `false` when it already existed and was left alone. */
     created: boolean;
     /** True for the repository's own release tag, which belongs to no single package. */
     release?: boolean;
@@ -520,8 +571,14 @@ export namespace VersionService {
    * **A listed file a package does not have stays a silent no-op** - that is what lets one `"[*]"`
    * declaration cover a repo where only some packages carry one.
    *
-   * **A listed file that exists and cannot be stamped throws**, unless its entry is `optional`. The
-   * error names the file and, when the package's ecosystem declared none, says so.
+   * **A listed file that exists and cannot be stamped throws**, unless its entry is `optional`
+   * (`{ file, optional: true }`). The error names the file and, when the package's ecosystem
+   * declared none, says so.
+   *
+   * A file already at `version` is not written and not returned.
+   *
+   * @throws Error when a listed file exists, is not `optional`, and holds no version that can be
+   * rewritten.
    */
   /* Explicitly listed rather than discovered: unlike the OCI Dockerfile label there is no standard
    * saying "this file holds the version".
@@ -671,6 +728,7 @@ function changelogCalls(
 
 declare module '../core/classes/service.js' {
   interface ServiceMap {
+    /** The {@link VersionService}. */
     version: VersionService;
   }
 }

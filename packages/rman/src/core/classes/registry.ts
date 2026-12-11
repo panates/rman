@@ -4,6 +4,8 @@
  *
  * For a question whose answer is the *sum* of what was contributed. A question with exactly one
  * answer is a service, replaceable through `RmanApplication.setService`.
+ *
+ * A registry is iterable: `for (const item of registry)` visits the items in registration order.
  */
 /* Every registry rman had was a module-level array (`const providers: Provider[] = []` in
  * `manifest.ts`, `workspace.ts`, `bin-path.ts`, `run.service.ts`), which made it process-global:
@@ -26,6 +28,7 @@ export class Registry<T> implements Iterable<T> {
     return this.items;
   }
 
+  /** How many items are registered. */
   get size(): number {
     return this.items.length;
   }
@@ -49,6 +52,7 @@ export class Registry<T> implements Iterable<T> {
     return undefined;
   }
 
+  /** Iterates the items in registration order. */
   [Symbol.iterator](): Iterator<T> {
     return this.items[Symbol.iterator]();
   }

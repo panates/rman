@@ -15,12 +15,16 @@ export interface NodeConfigKeys {}
 
 /**
  * Node's entry in `.rmanrc "packageManager"`: which package manager `ci` installs with, `publish`
- * publishes with and `info` reports - `packageManager: { node: pnpm }`. Default `npm`.
+ * publishes with and `info` reports - `packageManager: { node: pnpm }`. Unset, the nearest lockfile
+ * decides, then `npm`.
  */
 export interface NodePackageManagers {
+  /** The package manager for Node packages: `npm`, `yarn`, `pnpm` or `bun`. Absent means the one whose
+   *  lockfile is nearest, then `npm`. */
   node?: CiService.PackageManager;
 }
 
+/** Types used by {@link RmanNodeConfig}. */
 export namespace RmanNodeConfig {
   /**
    * **`publish.npm.*`** - the `npm` publish target's own block, contributed through the
@@ -32,6 +36,7 @@ export namespace RmanNodeConfig {
    * genuinely `publish`'s own; `directory` never was. */
   export interface NpmPublishOptions extends NpmPublishOptionsKeys, ScopedVars {}
 
+  /** The keys of `publish.npm` in `.rmanrc`, without the `vars` that {@link RmanNodeConfig.NpmPublishOptions} adds. */
   export interface NpmPublishOptionsKeys extends PublishFilesKeys, PublishHookKeys {
     /** Where this package's publishable output lives, relative to its own directory (e.g.
      *  `"build"`). Per-package cascaded, so a root `"[*]"` block can say it once for the whole

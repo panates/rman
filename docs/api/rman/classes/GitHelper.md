@@ -6,6 +6,24 @@
 
 # GitHelper
 
+Thin async wrappers over the `git` command line, all run in one directory.
+
+Most queries git cannot answer - outside a repository, no upstream, an unknown ref - return
+`undefined`, `false` or an empty list. A method that changes something (`commit`, `createTag`,
+`push`, `formatPatches`, `applyPatches`) or needs a given ref (`listChangedSince`, `listCommits`
+with a `hash`, `diff`) throws an `Error` carrying git's message instead.
+
+Paths git reports are relative to the repository root, and the `absolute` forms join them to
+`cwd` - so construct it with the repository root when you want absolute paths.
+
+## Example
+
+```ts
+const git = new GitHelper({ cwd: repository.dirname });
+const branch = await git.currentBranch();
+const commits = await git.listCommits({ hash: 'v1.2.0' });
+```
+
 ## Constructors
 
 ### Constructor
@@ -50,6 +68,7 @@ new GitHelper(options?): GitHelper;
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -62,6 +81,11 @@ new GitHelper(options?): GitHelper;
 <td>
 
 `string`
+
+</td>
+<td>
+
+The directory every git command runs in - `options.cwd`, else `process.cwd()` at construction.
 
 </td>
 </tr>

@@ -239,6 +239,9 @@ Builds a workspace and resolves it: discovery, selectors, and every package's ra
 A subclass inherits this and gets an instance of itself. Its declared return type stays
 `Workspace`, so a subclass wanting its own declares a one-line `create` that calls this.
 
+Config files are read and plugins loaded along the way; `${{ }}` expressions are left
+unevaluated.
+
 #### Parameters
 
 <table>
@@ -280,7 +283,7 @@ the repository root
 </td>
 <td>
 
-&hyphen;
+the application, and what to start with
 
 </td>
 </tr>
@@ -290,3 +293,34 @@ the repository root
 #### Returns
 
 `Promise`\<`Workspace`\>
+
+#### Throws
+
+Error when two packages below the root answer to one selector.
+
+#### Throws
+
+Error when a `"name"` is not a non-empty string.
+
+#### Throws
+
+Error when a `"platform"` names a platform nobody registered, names one that does not
+  recognize the directory, is an expression, or is not a non-empty string.
+
+#### Throws
+
+Error when `"packages"` is not a glob or a list of them, or lists a directory no
+  registered platform recognizes.
+
+#### Throws
+
+Error when a level's config is refused while it is read - two config files in one
+  directory, an `extends` cycle, a misplaced selector block, or a `plugins` / `platforms` entry
+  not declared with `definePlugin` / `definePlatform`.
+
+#### Example
+
+```ts
+const workspace = await Workspace.create('/path/to/repo', { app });
+for (const pkg of workspace.packages) console.log(pkg.selector, pkg.dirname);
+```

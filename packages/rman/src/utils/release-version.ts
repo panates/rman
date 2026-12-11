@@ -26,6 +26,16 @@ export function releaseTagPattern(root: Package): string {
   return typeof cfg === 'string' && cfg ? cfg : DEFAULT_RELEASE_TAG_PATTERN;
 }
 
+/**
+ * Whether `version` is a calendar release version (`2026.9.15-1430`), as rman writes it for a
+ * repository with several version lines.
+ *
+ * A calendar version's time part is a semver prerelease identifier, so check this first before
+ * asking whether a version is a prerelease.
+ *
+ * @param version - The version string, without a tag prefix.
+ * @returns `true` when `version` matches `YYYY.M.D-HHmm` with unpadded parts.
+ */
 export function isCalendarVersion(version: string): boolean {
   return CALENDAR_VERSION_PATTERN.test(version);
 }

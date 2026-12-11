@@ -14,6 +14,10 @@ The platform a package gets when **none** claimed its directory - a repository n
 platform, or a directory none of the named ones recognized. Its `name` is empty, so
 `Package.platform` is never `undefined`.
 
+**A package on this platform is named after its directory, at version `0.0.0`** - its manifest
+reads as nothing. A directory a config's `packages` key lists, or one whose `platform` key names
+a technology that does not recognize it, is refused instead of falling back to this.
+
 Every optional member is absent, and the absences are the behaviour:
 
 - a reader that recognizes nothing → `Manifest.read` falls through to its own empty manifest,

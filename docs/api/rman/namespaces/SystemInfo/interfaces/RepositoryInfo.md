@@ -6,6 +6,8 @@
 
 # RepositoryInfo
 
+The repository half of `rman info`, as returned by `getRepositoryInfo`.
+
 ## Properties
 
 <table>
@@ -30,7 +32,7 @@
 </td>
 <td>
 
-&hyphen;
+The root package's name.
 
 </td>
 </tr>
@@ -47,7 +49,8 @@
 </td>
 <td>
 
-&hyphen;
+How many packages the repository has. The monorepo root is not counted; a single-package
+ repository counts as 1.
 
 </td>
 </tr>
@@ -82,7 +85,7 @@ The technologies this run loaded, by `Platform.name`, in the order a directory i
 </td>
 <td>
 
-&hyphen;
+The repository root, absolute.
 
 </td>
 </tr>
@@ -99,7 +102,8 @@ The technologies this run loaded, by `Platform.name`, in the order a directory i
 </td>
 <td>
 
-&hyphen;
+`'monorepo'` when the root declares workspace packages, `'package'` for a single-package
+ repository.
 
 </td>
 </tr>
@@ -116,7 +120,7 @@ The technologies this run loaded, by `Platform.name`, in the order a directory i
 </td>
 <td>
 
-&hyphen;
+The root package's version.
 
 </td>
 </tr>

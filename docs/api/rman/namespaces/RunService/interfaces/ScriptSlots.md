@@ -16,6 +16,7 @@ The three slots a script is made of, each one step or several run in sequence. T
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -30,6 +31,11 @@ The three slots a script is made of, each one step or several run in sequence. T
 [`RunStepValue`](../../../type-aliases/RunStepValue.md)[]
 
 </td>
+<td>
+
+Steps that run after the script.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -42,6 +48,11 @@ The three slots a script is made of, each one step or several run in sequence. T
 [`RunStepValue`](../../../type-aliases/RunStepValue.md)[]
 
 </td>
+<td>
+
+Steps that run before the script.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -52,6 +63,11 @@ The three slots a script is made of, each one step or several run in sequence. T
 <td>
 
 [`RunStepValue`](../../../type-aliases/RunStepValue.md)[]
+
+</td>
+<td>
+
+The script itself.
 
 </td>
 </tr>

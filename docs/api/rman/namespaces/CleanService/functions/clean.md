@@ -72,3 +72,7 @@ ends with a per-package tally.
 ## Returns
 
 `Promise`\<`void`\>
+
+## Throws
+
+Error `"clean" failed` when any package failed, after the tally is printed.

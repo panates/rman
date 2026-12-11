@@ -6,6 +6,8 @@
 
 # RunBinOptions
 
+What [runBin](../functions/runBin.md) takes. Every field is optional.
+
 ## Properties
 
 <table>
@@ -68,7 +70,9 @@ Where to run it, and the directory `node_modules/.bin` is resolved from. Default
 </td>
 <td>
 
-&hyphen;
+The child's whole environment, **replacing** `process.env` rather than added to it - spread
+ `process.env` in yourself to extend it. The repository's binary directories are still
+ prepended to its PATH. Default `process.env`.
 
 </td>
 </tr>

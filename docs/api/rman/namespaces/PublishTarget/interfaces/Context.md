@@ -40,7 +40,7 @@ What a target is handed, once per call.
 </td>
 <td>
 
-&hyphen;
+The running application - its logger and services.
 
 </td>
 </tr>
@@ -106,7 +106,7 @@ The filters every target shares, read off argv once by the command.
 </td>
 <td>
 
-&hyphen;
+The repository being published.
 
 </td>
 </tr>

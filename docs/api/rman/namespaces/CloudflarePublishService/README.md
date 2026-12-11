@@ -6,6 +6,8 @@
 
 # CloudflarePublishService
 
+Types used by [CloudflarePublishService](../../classes/CloudflarePublishService.md).
+
 ## Interfaces
 
 - [Deps](interfaces/Deps.md)

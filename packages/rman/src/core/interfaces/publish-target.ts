@@ -131,6 +131,7 @@ export interface PublishTarget {
   applyPlan(ctx: PublishTarget.Context, plan: PublishTarget.Entry[]): Promise<PublishTarget.Entry[]>;
 }
 
+/** Types used by {@link PublishTarget}. */
 export namespace PublishTarget {
   /**
    * What a target is handed, once per call.
@@ -141,7 +142,9 @@ export namespace PublishTarget {
    * names and types, and the core cannot be made to know them without becoming the thing this
    * interface exists to stop it being. */
   export interface Context {
+    /** The running application - its logger and services. */
     readonly app: RmanApplication;
+    /** The repository being published. */
     readonly repository: Repository;
     /** The filters every target shares, read off argv once by the command. */
     readonly options: Options;
@@ -164,11 +167,21 @@ export namespace PublishTarget {
    * so whatever a target wants shown beside a package goes there.
    */
   export interface Entry {
+    /** The package this entry is about. */
     package: Package;
+    /** The version to publish, or already published - normally the package's current version. */
     version: string;
+    /**
+     * - `'publish'`: in a plan, to be published; returned by `applyPlan`, published.
+     * - `'skip'`: deliberately left alone (a dirty package under `ignoreDirty`, say).
+     * - `'up-to-date'`: the registry already has this version.
+     * - `'error'`: cannot be, or failed to be, published - `reason` says why.
+     */
     status: 'publish' | 'skip' | 'up-to-date' | 'error';
     /** Printed after the package name - docker's resolved `<namespace>/<image>`, for instance. */
     detail?: string;
+    /** Why the entry is `'skip'`, `'up-to-date'` or `'error'`, in one line. Usually absent on
+     *  `'publish'`. */
     reason?: string;
     /**
      * What `applyPlan` actually pushed, when the registry names it by content: `ref` is where it went

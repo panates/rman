@@ -7,7 +7,8 @@
 # RunService
 
 Runs a script, or a function or a list of tasks, across the repository's packages under one
-scheduler: concurrency, bail, dependency order and the progress panel.
+scheduler: concurrency, bail, dependency order and the progress panel. Reach it with
+`app.getService('run')`.
 
 ## Extends
 
@@ -75,6 +76,7 @@ dependency order, the progress panel, and `console` routed to the right row.
 that package's directory and this run's log level, and a `logger`.
 
 Ordering is **off** unless `topo` asks for it. An empty `packages` list returns at once.
+`packages` is used as given: no filter and no `.rmanrc "skip"` is applied.
 
 #### Parameters
 
@@ -128,6 +130,22 @@ readonly [`Package`](Package.md)[]
 #### Returns
 
 `Promise`\<`void`\>
+
+#### Throws
+
+Error `"<label>" failed` when `fn` fails for any package, with `logged: true`.
+
+#### Throws
+
+Error when one of the packages is already running the same sweep in a parent rman.
+
+#### Example
+
+```ts
+await app.getService('run').forEachPackage(packages, async function check({ runBin }) {
+  await runBin('dpdm', ['-T', 'src/index.ts']);
+}, { label: 'check' });
+```
 
 ***
 
@@ -228,6 +246,24 @@ readonly (() => `Promise`\<`T`\>)[]
 runScript(script, options?): Promise<void>;
 ```
 
+Runs `script` in every selected package, in dependency order by default, with the live
+progress panel when stdout is a terminal.
+
+A package's steps for `script` are its `.rmanrc "run.<script>"` `before`/`exec`/`after`
+together with what its platform contributes (for a Node package, `package.json#scripts` with
+`pre<script>`/`post<script>`). The config's `before` runs first and its `after` last; for
+`exec` the package's own script wins unless `override: true` is set.
+
+- **The monorepo root never runs `script` itself.** Only its `before` and `after` steps run,
+  once each: before every package and after every package.
+- **Inside a package directory** only that package runs, and the root's steps do not, unless
+  `options.fromRoot` is set.
+- **A package is left out** when its `.rmanrc "skip"` or `run.<script>.skip` is `true`, when its
+  `run.<script>.if` does not match, or when it has no steps for `script`.
+- **When every package was filtered out** but some package defines `script`, it reports
+  "Nothing to run" and returns without an error.
+- `run.<script>.bail` in a package's config wins over `options.bail` for that package.
+
 #### Parameters
 
 <table>
@@ -235,6 +271,7 @@ runScript(script, options?): Promise<void>;
 <tr>
 <th align="left">Parameter</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -249,6 +286,11 @@ runScript(script, options?): Promise<void>;
 `string`
 
 </td>
+<td>
+
+The script name, e.g. `build`.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -261,6 +303,12 @@ runScript(script, options?): Promise<void>;
 [`Options`](../namespaces/RunService/interfaces/Options.md) & `object`
 
 </td>
+<td>
+
+Package selection and scheduling. `commandName` is the word the plain log
+lines use for this run and part of what detects a script that runs itself; default `run`.
+
+</td>
 </tr>
 </tbody>
 </table>
@@ -268,3 +316,32 @@ runScript(script, options?): Promise<void>;
 #### Returns
 
 `Promise`\<`void`\>
+
+#### Throws
+
+Error `No package defines a "<script>" script.` when no package (the monorepo root not
+counted) has steps for it.
+
+#### Throws
+
+Error when the same script of the same package is already running in a parent rman
+(a script that calls rman to run itself).
+
+#### Throws
+
+Error `"<script>" failed` when a step fails in any package.
+
+#### Throws
+
+Error when a `run.<script>` step value is malformed, when `platform` names a platform no
+package belongs to, when the packages form a dependency cycle under `topo`, or when
+`changedSince` is not a commit git can diff against.
+
+The first three errors carry `logged: true`: the message was already printed.
+
+#### Example
+
+```ts
+await app.getService('run').runScript('build');
+await app.getService('run').runScript('test', { changed: true, parallel: false, bail: false });
+```

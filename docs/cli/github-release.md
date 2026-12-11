@@ -70,7 +70,8 @@ notes would silently cover the entire history instead of what actually shipped.
 ## Release notes
 
 Notes come from [`changelog`](changelog.md) itself: one entry per package, each bounded by the
-**previous repository release** (the whole history when there is none). Each entry is headed the
+**previous repository release**. With none, each package starts after its own previous tag, and a
+package never tagged covers its whole history. Each entry is headed the
 way `changelog` heads one - by the release tag that closes it, which under independent versioning
 is the package's own (`pkg-a@1.3.0`), so a repo whose packages sit on different version lines still
 reads correctly. A package with nothing in that range contributes nothing, which is also how one

@@ -15,6 +15,7 @@ One entry a resolver's refusal is about, and the reason to show for it.
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -29,6 +30,11 @@ One entry a resolver's refusal is about, and the reason to show for it.
 [`Entry`](Entry.md)
 
 </td>
+<td>
+
+The `'update'` entry to hold back - one of the plan's own objects.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -39,6 +45,11 @@ One entry a resolver's refusal is about, and the reason to show for it.
 <td>
 
 `string`
+
+</td>
+<td>
+
+Why, in one line - shown as the held entry's `reason`.
 
 </td>
 </tr>

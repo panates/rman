@@ -84,7 +84,7 @@ Install exactly what the lockfile says, failing rather than changing it.
 </td>
 <td>
 
-&hyphen;
+Do not run the packages' lifecycle scripts. Not available with yarn.
 
 </td>
 </tr>
@@ -118,7 +118,7 @@ Bring the lockfile up to date with the manifests, installing nothing.
 </td>
 <td>
 
-&hyphen;
+Verbosity of the install's output. Falls back to the root's `.rmanrc logLevel`, then `info`.
 
 </td>
 </tr>
@@ -135,7 +135,7 @@ Bring the lockfile up to date with the manifests, installing nothing.
 </td>
 <td>
 
-&hyphen;
+Install from the local cache only, without the network. Not available with yarn.
 
 </td>
 </tr>
@@ -152,7 +152,7 @@ Bring the lockfile up to date with the manifests, installing nothing.
 </td>
 <td>
 
-&hyphen;
+The package manager to install with. Absent means [CiService.resolvePackageManager](../functions/resolvePackageManager.md) decides.
 
 </td>
 </tr>
@@ -169,7 +169,7 @@ Bring the lockfile up to date with the manifests, installing nothing.
 </td>
 <td>
 
-&hyphen;
+Use the local cache first and the network only for what is missing. Not available with yarn.
 
 </td>
 </tr>
@@ -203,7 +203,7 @@ Production dependencies only - no `devDependencies`.
 </td>
 <td>
 
-&hyphen;
+The registry URL to install from. Not available with yarn.
 
 </td>
 </tr>

@@ -100,11 +100,16 @@ export class RmanApplication {
    * whichever plugin registered last. */
   versionPlanner?: VersionPlanService;
 
+  /**
+   * The application's logger, which services reach as `this.logger`. Its level is the
+   * constructor's `logLevel` (default `info`). rman does not change it afterwards: `--log-level` and
+   * the root's `logLevel` are read by each command, which builds its own `Logger`. Assign
+   * `logger.level` to change it.
+   */
   readonly logger: Logger;
 
   /** Creates an application with the core services and publish targets registered. The logger
-   *  starts at `options.logLevel`, default `info`, until `--log-level` or `.rmanrc "logLevel"` is
-   *  resolved. */
+   *  starts at `options.logLevel`, default `info`. */
   /* `info` because resolving the level cannot happen here, since reading the config is itself work
    * the application does. */
   constructor(options?: { logLevel?: LogLevel }) {

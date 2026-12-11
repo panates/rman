@@ -6,6 +6,8 @@
 
 # EnvOptions
 
+What [BinPath.env](../functions/env.md) takes.
+
 ## Properties
 
 <table>

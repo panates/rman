@@ -25,8 +25,9 @@ import { ConventionalCommitsService } from './conventional-commits.service.js';
  * writes nothing, touches no manifest, makes no commit. `VersionService.applyPlan` does the writes.
  *
  * **Abstract** - a repository gets its planner from its platform (the `node` built-in's
- * `NodeVersionPlanService` for a Node repository). `getPlan` is a template over `protected` pieces;
- * a technology it does not fit overrides it outright and keeps the pieces it still wants.
+ * `NodeVersionPlanService` for a Node repository); reach it with
+ * `VersionPlanService.getPlanner(app)`. `getPlan` is a template over `protected` pieces; a
+ * technology it does not fit overrides it outright and keeps the pieces it still wants.
  *
  * The two abstract members are the ones a plugin must answer:
  *
@@ -87,6 +88,43 @@ export abstract class VersionPlanService {
    * `buildRootEntry`.
    *
    * "Since its own last release" is `detectBoundary`'s answer.
+   *
+   * More rules a caller may meet:
+   *
+   * - **An exact version** in `options.bump` becomes the new version of every group with an
+   *   eligible package, changed or not. Commits are not read and the registry is not asked.
+   * - **The registry is a floor.** When something bumps, each package's published versions are
+   *   read (`publishedVersions`). A computed version that is not above the highest one on the same
+   *   line is planned past it instead, and the reason says so:
+   *   `registry has 1.0.0, so 1.0.0 -> 2.0.0`. Releases always count; prereleases count only under
+   *   the `preid` being planned.
+   * - **A `Release-As: <bump>` footer** sets that commit's bump, when the scheme knows the word. A
+   *   commit with such a footer that touches no package counts for every package.
+   * - **`.rmanrc "version.cascade"`** can widen how far a bump reaches inside a group, never narrow
+   *   it.
+   * - **A package with uncommitted changes** is `'error'` (with the `to` it would get), or `'skip'`
+   *   under `options.ignoreDirty`.
+   * - **The number of version lines is counted repo-wide**, whatever `scope` this run has. It decides
+   *   whether a monorepo root takes a calendar version.
+   * - **Under `githubRelease.perGroup`** the root follows the version of the group
+   *   `githubRelease.latest` names, and is `'no-change'` when only another group moves.
+   *
+   * Entries come in the order of the selected packages, with the monorepo root's entry last.
+   *
+   * @param repository - The repository to plan for.
+   * @throws Error when `options.bump` is neither one of the root scheme's bump names nor a version
+   * it recognizes.
+   * @throws Error when a group's members declare different `version.preid` values, or use
+   * different version schemes.
+   * @throws Error when a registry cannot be read while something bumps.
+   * @throws Error when `options.platform` names a platform no package belongs to.
+   *
+   * @example
+   * ```ts
+   * const planner = VersionPlanService.getPlanner(app);
+   * const plan = await planner.getPlan(repository, { bump: 'minor', preid: 'beta' });
+   * for (const e of plan) console.log(e.package.name, e.status, e.from, e.to ?? '');
+   * ```
    */
   /* For every platform so far `detectBoundary` is the shared `ChangeHashService.detect` - the same
    * boundary `changelog` measures from, so the two never disagree about which commits are
@@ -397,6 +435,33 @@ export abstract class VersionPlanService {
   }
 
   /**
+   * The prerelease identifier a group's members declare in `.rmanrc "version.preid"`, or `undefined`
+   * when none does. Members declaring different ones are an error naming them: a group is one
+   * version line, and a line cannot be on two prerelease identifiers at once.
+   */
+  /* **A member saying nothing agrees with whoever does.** The usual shape is one declaration above
+   * the group (`"[*]"`, or a shared preset), which reaches every member; a group where only some
+   * members say it is still one line, and refusing it would make adding a package to a group a way
+   * to break its release. Two different words are the only disagreement, and that one has no
+   * answer: `4.13.3-rev.9` and `4.13.3-beta.0` cannot both be the group's next version. */
+  protected declaredPreid(members: Package[], label: string): string | undefined {
+    const declared = new Map<string, string[]>();
+    for (const m of members) {
+      const preid = m.config?.version?.preid;
+      if (typeof preid !== 'string' || !preid) continue;
+      declared.set(preid, [...(declared.get(preid) ?? []), m.name]);
+    }
+    if (declared.size > 1) {
+      const sides = [...declared].map(([preid, names]) => `"${preid}" (${names.join(', ')})`).join(' and ');
+      throw new Error(
+        `Group ${label} is one version line, but its members declare different "version.preid": ${sides}. ` +
+          'Declare one identifier for the whole group.',
+      );
+    }
+    return declared.keys().next().value;
+  }
+
+  /**
    * `.rmanrc "version.cascade"` for a group, or `undefined` where no member declares one - in which
    * case the technology's own `cascade` answers. Members disagreeing take the widest, the same rule
    * and the same direction `cascadeFor` applies to two technologies.
@@ -432,33 +497,6 @@ export abstract class VersionPlanService {
    * `^1.0.0` does not admit `2.0.0` and an in-group dependent left at the old number would declare
    * a range its own group no longer satisfies. So `changed` means "no floor of my own", not "never
    * more than the changed packages". */
-  /**
-   * The prerelease identifier a group's members declare in `.rmanrc "version.preid"`, or `undefined`
-   * when none does. Members declaring different ones are an error naming them: a group is one
-   * version line, and a line cannot be on two prerelease identifiers at once.
-   */
-  /* **A member saying nothing agrees with whoever does.** The usual shape is one declaration above
-   * the group (`"[*]"`, or a shared preset), which reaches every member; a group where only some
-   * members say it is still one line, and refusing it would make adding a package to a group a way
-   * to break its release. Two different words are the only disagreement, and that one has no
-   * answer: `4.13.3-rev.9` and `4.13.3-beta.0` cannot both be the group's next version. */
-  protected declaredPreid(members: Package[], label: string): string | undefined {
-    const declared = new Map<string, string[]>();
-    for (const m of members) {
-      const preid = m.config?.version?.preid;
-      if (typeof preid !== 'string' || !preid) continue;
-      declared.set(preid, [...(declared.get(preid) ?? []), m.name]);
-    }
-    if (declared.size > 1) {
-      const sides = [...declared].map(([preid, names]) => `"${preid}" (${names.join(', ')})`).join(' and ');
-      throw new Error(
-        `Group ${label} is one version line, but its members declare different "version.preid": ${sides}. ` +
-          'Declare one identifier for the whole group.',
-      );
-    }
-    return declared.keys().next().value;
-  }
-
   protected declaredCascade(members: Package[]): VersionPlanService.Cascade | undefined {
     const declared = new Set(
       members.map(m => m.config?.version?.cascade).filter((c): c is VersionPlanService.Cascade => !!c),
@@ -949,6 +987,7 @@ export abstract class VersionPlanService {
   }
 }
 
+/** Types used by {@link VersionPlanService}. */
 export namespace VersionPlanService {
   /**
    * How far into its own group a bump reaches - `VersionPlanService.cascade`'s answer, per bump.
@@ -963,10 +1002,14 @@ export namespace VersionPlanService {
    *  (in its scheme's names, or `undefined` when an explicit version makes the question moot) and
    *  why, which becomes the plan entry's `reason`. */
   export interface Change {
+    /** The bump the commits ask for, in the scheme's own names. Absent under an explicit version. */
     bump?: string;
+    /** Why the package changed, e.g. `changed since v1.2.0`. */
     reason: string;
   }
 
+  /** Options of `VersionPlanService.getPlan`. The inherited fields select packages by name,
+   *  platform and dependency edge. */
   export interface Options extends PackageFilterOptions {
     /** One of the root scheme's own `bumpNames` (applied to every group that has real changes) or a
      *  concrete version it recognizes (applied as the literal new version wherever something
@@ -981,7 +1024,11 @@ export namespace VersionPlanService {
      *  `npm version <type> --preid <name>`. A group already sitting on a matching prerelease (same
      *  identifier) just has its prerelease counter incremented instead of jumping to a new base
      *  version - see `VersionScheme.next`. Has no effect when `bump` is an explicit semver version
-     *  rather than a keyword (there's no bump left to "pre-fix" at that point). */
+     *  rather than a keyword (there's no bump left to "pre-fix" at that point).
+     *
+     *  A new prerelease line starts at `.1`. Switching to another identifier keeps the version when
+     *  it already holds the change (`2.19.0-alpha.2` → `2.19.0-beta.1`) and moves it on when it does
+     *  not (a breaking change: `3.0.0-beta.1`). Default: the group's `.rmanrc "version.preid"`. */
     preid?: string;
     /** Clock behind a monorepo root's calendar release version - injectable so tests are
      *  deterministic. Default `() => new Date()`. */
@@ -990,13 +1037,18 @@ export namespace VersionPlanService {
 
   /** One package's outcome in a version plan - see `getPlan`. */
   export interface Entry {
+    /** The package this entry is about. */
     package: Package;
     /** Internal group identity packages are batched by (not for display) - see `resolveGroupKey`. */
     groupKey: string;
     /** Human-readable group name: `'default'` for the implicit repo-wide group, the configured
      *  name for a named `group`, or the package's own name when it isn't grouped with anyone. */
     group: string;
+    /** `'bump'` to write `to`, `'no-change'` when nothing calls for a release, `'skip'` when the
+     *  package is left out on purpose (not versioned, or dirty under `ignoreDirty`), `'error'` when
+     *  the run must not go ahead. */
     status: 'bump' | 'skip' | 'error' | 'no-change';
+    /** The package's current version, from its manifest. */
     from: string;
     /** The version this package would receive. Set for `'bump'`, and for an `'error'` entry that
      *  earned one (a package with uncommitted changes). **Never** set for `'skip'`. So `status`,

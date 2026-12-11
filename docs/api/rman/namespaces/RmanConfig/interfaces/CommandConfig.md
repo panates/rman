@@ -6,6 +6,9 @@
 
 # CommandConfig
 
+A loose shape for one command's config block: the common `skip`, `logLevel` and `vars` keys,
+and any other key untyped.
+
 ## Indexable
 
 ```ts
@@ -19,6 +22,7 @@
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -33,6 +37,11 @@
 `"silent"` \| `"error"` \| `"info"` \| `"verbose"`
 
 </td>
+<td>
+
+The command's verbosity for this package.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -45,6 +54,11 @@
 `boolean`
 
 </td>
+<td>
+
+Whether the command leaves the package alone.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -55,6 +69,11 @@
 <td>
 
 [`VarsMap`](VarsMap.md)
+
+</td>
+<td>
+
+Typed as [RmanConfig.VarsMap](VarsMap.md), an object that itself holds a `vars` key.
 
 </td>
 </tr>

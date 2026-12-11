@@ -10,6 +10,11 @@ The one key every nested config node may carry: `vars` scoping that node's subtr
 per level, merged per key over the level above. See `ConfigInterpolator._withScopedVars` in
 `core/config/config-interpolator.ts` for what it does at resolution time.
 
+The levels, outermost first: the top-level `vars`, then each object on the way down to the
+value - `run.vars`, then `run.build.vars`. The closest level wins per key, so redeclaring one
+var keeps the rest. A level's own block is resolved against the level above it. Nothing a level
+declares reaches the level above or a sibling.
+
 A hand-written nested options interface extends this; a command's contributed block gets it
 from `RmanConfig.ConfigBlock`.
 

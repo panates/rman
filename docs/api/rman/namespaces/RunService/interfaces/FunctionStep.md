@@ -6,6 +6,8 @@
 
 # FunctionStep
 
+A step that calls a function.
+
 ## Extends
 
 - `StepBase`
@@ -34,7 +36,7 @@
 </td>
 <td>
 
-&hyphen;
+Never set on a function step.
 
 </td>
 </tr>
@@ -103,7 +105,7 @@ The slot it came from - `before`/`exec`/`after`, which is what the log line show
 </td>
 <td>
 
-&hyphen;
+The function to call, with the package's step context.
 
 </td>
 </tr>

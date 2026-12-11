@@ -148,6 +148,7 @@ export interface Plugin {
   afterInitRepository?(ctx: PluginRepositoryContext): void | Promise<void>;
 }
 
+/** Types used by {@link Plugin}. */
 export namespace Plugin {
   /** What a value was declared as: `'platform'` or `'plugin'`. Tested by {@link isPlatform}. */
   export type DeclaredKind = 'platform' | 'plugin';
@@ -159,12 +160,15 @@ export namespace Plugin {
 /* An object rather than a bare parameter so a member added later breaks nothing already written
  * against it - the same reason `CommandContext` is one, which has already paid for itself twice. */
 export interface PluginContext {
+  /** The running application. Its `repository` throws in `afterInitApplication` - none exists
+   *  yet. */
   app: RmanApplication;
 }
 
 /** What {@link Plugin.afterInitRepository} is handed - the application, plus the repository that now
  *  exists. */
 export interface PluginRepositoryContext extends PluginContext {
+  /** The resolved repository - every package found and its config interpolated. */
   repository: Repository;
 }
 
@@ -198,13 +202,45 @@ export function isDeclared(value: unknown): boolean {
   return declaredKind(value) !== undefined;
 }
 
-/** Declares a **platform** - one technology, whole. Returns it unchanged apart from the mark. */
+/**
+ * Declares a **platform** - one technology, whole. Returns the same object, marked as a platform
+ * (the mark is non-enumerable).
+ *
+ * A config's `platforms` key refuses an object that did not come through here, and so does a
+ * module a `platforms` glob loads. A platform put in `plugins` is refused with a message naming
+ * `platforms`.
+ *
+ * @example
+ * ```ts
+ * import { definePlatform } from 'rman';
+ *
+ * export default definePlatform({ name: 'cargo', manifestProvider: cargoManifest });
+ * ```
+ */
 export function definePlatform(platform: Platform): Platform {
   return brand(platform, 'platform');
 }
 
-/** Declares a **plugin** - a name and whatever it wants to do at one of the two stages. Returns
- *  it unchanged apart from the mark. */
+/**
+ * Declares a **plugin** - a name and whatever it wants to do at one of the two stages. Returns the
+ * same object, marked as a plugin (the mark is non-enumerable).
+ *
+ * A config's `plugins` key refuses an object that did not come through here - a plain
+ * `{ name, ... }` object is how an rman 1.x plugin looks. A plugin put in `platforms` is refused
+ * too.
+ *
+ * @example
+ * ```ts
+ * import { definePlugin } from 'rman';
+ *
+ * export default definePlugin({
+ *   name: 'audit',
+ *   afterInitRepository({ repository }) {
+ *     // every package is known here
+ *   },
+ * });
+ * ```
+ */
 export function definePlugin(plugin: Plugin): Plugin {
   return brand(plugin, 'plugin');
 }
@@ -233,6 +269,10 @@ export function isPlugin(value: unknown): value is Plugin {
  * The platform a package gets when **none** claimed its directory - a repository naming no
  * platform, or a directory none of the named ones recognized. Its `name` is empty, so
  * `Package.platform` is never `undefined`.
+ *
+ * **A package on this platform is named after its directory, at version `0.0.0`** - its manifest
+ * reads as nothing. A directory a config's `packages` key lists, or one whose `platform` key names
+ * a technology that does not recognize it, is refused instead of falling back to this.
  *
  * Every optional member is absent, and the absences are the behaviour:
  *

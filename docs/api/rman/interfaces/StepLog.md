@@ -49,7 +49,7 @@ One step of an item, as the recap shows it - see `ProgressItem.steps`.
 </td>
 <td>
 
-&hyphen;
+The output lines the step printed, without line endings.
 
 </td>
 </tr>

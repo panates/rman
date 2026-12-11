@@ -6,6 +6,8 @@
 
 # GitHelper
 
+Types used by [GitHelper](../../classes/GitHelper.md).
+
 ## Type Aliases
 
 - [CommitProgress](type-aliases/CommitProgress.md)

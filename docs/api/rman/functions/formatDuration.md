@@ -10,6 +10,8 @@
 function formatDuration(ms): string;
 ```
 
+Formats a duration in milliseconds as seconds with one decimal: `1234` gives `"1.2s"`.
+
 ## Parameters
 
 <table>

@@ -10,8 +10,12 @@
 function definePlugin(plugin): Plugin;
 ```
 
-Declares a **plugin** - a name and whatever it wants to do at one of the two stages. Returns
- it unchanged apart from the mark.
+Declares a **plugin** - a name and whatever it wants to do at one of the two stages. Returns the
+same object, marked as a plugin (the mark is non-enumerable).
+
+A config's `plugins` key refuses an object that did not come through here - a plain
+`{ name, ... }` object is how an rman 1.x plugin looks. A plugin put in `platforms` is refused
+too.
 
 ## Parameters
 
@@ -41,3 +45,16 @@ Declares a **plugin** - a name and whatever it wants to do at one of the two sta
 ## Returns
 
 [`Plugin`](../interfaces/Plugin.md)
+
+## Example
+
+```ts
+import { definePlugin } from 'rman';
+
+export default definePlugin({
+  name: 'audit',
+  afterInitRepository({ repository }) {
+    // every package is known here
+  },
+});
+```

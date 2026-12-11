@@ -12,6 +12,8 @@ each `RmanApplication` starts empty.
 For a question whose answer is the *sum* of what was contributed. A question with exactly one
 answer is a service, replaceable through `RmanApplication.setService`.
 
+A registry is iterable: `for (const item of registry)` visits the items in registration order.
+
 ## Type Parameters
 
 <table>
@@ -72,6 +74,8 @@ readonly `T`[]
 ```ts
 get size(): number;
 ```
+
+How many items are registered.
 
 ##### Returns
 
@@ -182,6 +186,8 @@ The first non-`undefined` answer `ask` gives, in registration order - "first tha
 ```ts
 [iterator](): Iterator<T>;
 ```
+
+Iterates the items in registration order.
 
 #### Returns
 

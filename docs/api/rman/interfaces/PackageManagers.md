@@ -20,6 +20,7 @@ platform that has a package manager to choose adds its own entry by declaration 
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -32,6 +33,12 @@ platform that has a package manager to choose adds its own entry by declaration 
 <td>
 
 `"npm"` \| `"yarn"` \| `"pnpm"` \| `"bun"`
+
+</td>
+<td>
+
+The package manager for Node packages: `npm`, `yarn`, `pnpm` or `bun`. Absent means the one whose
+ lockfile is nearest, then `npm`.
 
 </td>
 </tr>

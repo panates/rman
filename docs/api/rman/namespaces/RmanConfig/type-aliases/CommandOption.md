@@ -88,7 +88,16 @@ The flag's spelling on the command line when it differs from the config key - `i
 </td>
 <td>
 
-&hyphen;
+Where the option may be set.
+
+- `'cli'` - a command-line flag only. It is not part of the config type.
+- `'config'` - a `.rmanrc` key only. It is never registered with yargs, so it has no flag and
+  its `default` never reaches argv.
+- `'both'` - a flag and a `.rmanrc` key.
+
+A `'config'` or `'both'` option becomes part of the command's contribution under its
+`configKey`, and makes `--config` show that key. rman does not copy a config value into argv:
+the handler reads it from `pkg.config`.
 
 </td>
 </tr>

@@ -7,7 +7,7 @@
 # ListService
 
 Lists the repository's packages, each with its version, location, release group, change status
-and publish targets.
+and publish targets. Reach it with `app.getService('list')`.
 
 ## Extends
 
@@ -67,6 +67,10 @@ have actually changed), each with its version, location, private flag, and chang
 relative to upstream. Pure data - no console output; `rman list`'s own command decides how to
 present it (table, JSON, parseable, names only, or a dependency graph).
 
+A package that its own `.rmanrc "skip"` excludes is still listed. Rows come in discovery order,
+or dependencies first with `toposort`. With `includeRoot` in a monorepo, the root package is the
+first row and no filter removes it.
+
 #### Parameters
 
 <table>
@@ -95,3 +99,22 @@ present it (table, JSON, parseable, names only, or a dependency graph).
 #### Returns
 
 `Promise`\<[`Item`](../namespaces/ListService/interfaces/Item.md)[]\>
+
+#### Throws
+
+Error when `platform` names a platform no package belongs to.
+
+#### Throws
+
+Error when `toposort` is set and the packages form a dependency cycle.
+
+#### Throws
+
+Error when `changedSince` is not a commit git can diff against.
+
+#### Example
+
+```ts
+const items = await app.getService('list').getPackages({ toposort: true });
+const graph = Object.fromEntries(items.map(i => [i.name, i.dependencies]));
+```

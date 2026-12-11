@@ -11,7 +11,12 @@ import type { Repository } from '../../../../core/classes/repository.js';
 import type { PackageFilterOptions } from '../../../../utils/package-filter.js';
 import { filterPackages } from '../../../../utils/package-filter.js';
 
+/**
+ * The work behind `rman clean`: removes TypeScript build output and the `clean.include` globs in
+ * every package. Plain functions, not a service registered with the application.
+ */
 export namespace CleanService {
+  /** Options of {@link CleanService.clean}. */
   export interface Options extends PackageFilterOptions {
     /** Show the live progress panel. Default true; auto-disabled when stdout isn't a TTY. */
     progress?: boolean;
@@ -48,6 +53,8 @@ export namespace CleanService {
    *
    * Uses the same live progress panel as `run`/`build` (see `core/classes/progress-panel.ts`) and
    * ends with a per-package tally.
+   *
+   * @throws Error `"clean" failed` when any package failed, after the tally is printed.
    */
   /* `clean` is the replacement for `ts-cleanup`.
    *

@@ -11,8 +11,9 @@ and what version would each get.** Reads git, the packages' current versions and
 writes nothing, touches no manifest, makes no commit. `VersionService.applyPlan` does the writes.
 
 **Abstract** - a repository gets its planner from its platform (the `node` built-in's
-`NodeVersionPlanService` for a Node repository). `getPlan` is a template over `protected` pieces;
-a technology it does not fit overrides it outright and keeps the pieces it still wants.
+`NodeVersionPlanService` for a Node repository); reach it with
+`VersionPlanService.getPlanner(app)`. `getPlan` is a template over `protected` pieces; a
+technology it does not fit overrides it outright and keeps the pieces it still wants.
 
 The two abstract members are the ones a plugin must answer:
 
@@ -78,6 +79,28 @@ single group's version when there is one, a calendar version once there are seve
 
 "Since its own last release" is `detectBoundary`'s answer.
 
+More rules a caller may meet:
+
+- **An exact version** in `options.bump` becomes the new version of every group with an
+  eligible package, changed or not. Commits are not read and the registry is not asked.
+- **The registry is a floor.** When something bumps, each package's published versions are
+  read (`publishedVersions`). A computed version that is not above the highest one on the same
+  line is planned past it instead, and the reason says so:
+  `registry has 1.0.0, so 1.0.0 -> 2.0.0`. Releases always count; prereleases count only under
+  the `preid` being planned.
+- **A `Release-As: <bump>` footer** sets that commit's bump, when the scheme knows the word. A
+  commit with such a footer that touches no package counts for every package.
+- **`.rmanrc "version.cascade"`** can widen how far a bump reaches inside a group, never narrow
+  it.
+- **A package with uncommitted changes** is `'error'` (with the `to` it would get), or `'skip'`
+  under `options.ignoreDirty`.
+- **The number of version lines is counted repo-wide**, whatever `scope` this run has. It decides
+  whether a monorepo root takes a calendar version.
+- **Under `githubRelease.perGroup`** the root follows the version of the group
+  `githubRelease.latest` names, and is `'no-change'` when only another group moves.
+
+Entries come in the order of the selected packages, with the monorepo root's entry last.
+
 #### Parameters
 
 <table>
@@ -85,6 +108,7 @@ single group's version when there is one, a calendar version once there are seve
 <tr>
 <th align="left">Parameter</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -99,6 +123,11 @@ single group's version when there is one, a calendar version once there are seve
 [`Repository`](Repository.md)
 
 </td>
+<td>
+
+The repository to plan for.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -111,6 +140,11 @@ single group's version when there is one, a calendar version once there are seve
 [`Options`](../namespaces/VersionPlanService/interfaces/Options.md)
 
 </td>
+<td>
+
+&hyphen;
+
+</td>
 </tr>
 </tbody>
 </table>
@@ -118,3 +152,29 @@ single group's version when there is one, a calendar version once there are seve
 #### Returns
 
 `Promise`\<[`Entry`](../namespaces/VersionPlanService/interfaces/Entry.md)[]\>
+
+#### Throws
+
+Error when `options.bump` is neither one of the root scheme's bump names nor a version
+it recognizes.
+
+#### Throws
+
+Error when a group's members declare different `version.preid` values, or use
+different version schemes.
+
+#### Throws
+
+Error when a registry cannot be read while something bumps.
+
+#### Throws
+
+Error when `options.platform` names a platform no package belongs to.
+
+#### Example
+
+```ts
+const planner = VersionPlanService.getPlanner(app);
+const plan = await planner.getPlan(repository, { bump: 'minor', preid: 'beta' });
+for (const e of plan) console.log(e.package.name, e.status, e.from, e.to ?? '');
+```

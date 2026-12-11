@@ -6,6 +6,8 @@
 
 # VersionPlanService
 
+Types used by [VersionPlanService](../../classes/VersionPlanService.md).
+
 ## Interfaces
 
 - [Change](interfaces/Change.md)

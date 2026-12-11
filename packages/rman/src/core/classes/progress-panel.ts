@@ -2,10 +2,21 @@ import colors from 'ansi-colors';
 import type { StatusRegion, TerminalRegion } from '../../utils/status-region.js';
 import { LiveRegion } from './live-region.js';
 
+/**
+ * Where a {@link ProgressItem} stands. An item starts `pending`; the caller moves it to `running`
+ * and then to `success`, `failed` or `skipped`. An item still `pending` when the summary is taken
+ * counts as `skipped`.
+ */
 export type ProgressStatus = 'pending' | 'running' | 'success' | 'failed' | 'skipped';
 
+/**
+ * One row of a {@link ProgressPanel}, usually one package. {@link ProgressPanel.addItem} returns
+ * it; the caller sets its fields and the panel shows them on the next redraw.
+ */
 export interface ProgressItem {
+  /** The label shown for the row, as given to `addItem`. Items are keyed by it. */
   readonly name: string;
+  /** Where the item stands. Starts as `pending`. */
   status: ProgressStatus;
   /** Label of the step currently running, for work with more than one step (e.g. `run`'s
    *  npm-script steps) - omit `stepsTotal` entirely for single-step work like a plain command. */
@@ -18,11 +29,16 @@ export interface ProgressItem {
    * `before (2/9)` for ten seconds with nothing on stdout is the case this exists for, and it is
    * the common one for a build. */
   currentCommand?: string;
+  /** The 0-based index of the step now running. The row shows it as `index + 1` of `stepsTotal`. */
   stepIndex?: number;
+  /** How many steps the item has, from `addItem`. Absent for single-step work. */
   stepsTotal?: number;
   /** Last captured output line, shown dimmed under the item while it's running. */
   lastLine?: string;
+  /** When the item started, in milliseconds since the epoch (`Date.now()`). Absent until set. */
   startedAt?: number;
+  /** When the item ended, in milliseconds since the epoch (`Date.now()`). Absent until set. A
+   *  duration is shown only when both this and `startedAt` are set. */
   finishedAt?: number;
   /** Captured output, printed back out if the item ends up failing. */
   log: string[];
@@ -40,15 +56,23 @@ export interface StepLog {
   label: string;
   /** Unset while it runs, and for a step that never got to end. */
   status?: 'success' | 'failed';
+  /** The output lines the step printed, without line endings. */
   lines: string[];
 }
 
+/** The final count of a {@link ProgressPanel}'s items, by outcome. */
 export interface ProgressSummary {
+  /** Items whose status is `success`. */
   successCount: number;
+  /** Items whose status is `failed`. */
   failedCount: number;
+  /** Items that are `skipped`, including those still `pending` (or `running`) when counted. */
   skippedCount: number;
 }
 
+/**
+ * Formats a duration in milliseconds as seconds with one decimal: `1234` gives `"1.2s"`.
+ */
 export function formatDuration(ms: number): string {
   return (ms / 1000).toFixed(1) + 's';
 }
@@ -66,6 +90,7 @@ export function formatDuration(ms: number): string {
 /* The same panel `run`/`build` use, pulled out so other package-fanning commands (e.g. `ci`) can
  * reuse it instead of reimplementing it. */
 export class ProgressPanel implements TerminalRegion {
+  /** The terminal region the panel draws into. */
   readonly live: LiveRegion;
   private readonly items = new Map<string, ProgressItem>();
   private renderLoop?: ReturnType<typeof setInterval>;
@@ -97,6 +122,7 @@ export class ProgressPanel implements TerminalRegion {
     this.live = new LiveRegion(enabled, stream);
   }
 
+  /** Whether the panel draws anything - the `enabled` value given to the constructor. */
   get enabled(): boolean {
     return this.live.enabled;
   }
@@ -130,7 +156,8 @@ export class ProgressPanel implements TerminalRegion {
 
   /** Writes `text` above the panel without corrupting it - erase, write, redraw underneath. The
    *  `TerminalRegion` half of the takeover: a `runBin` child's output goes here while a panel is
-   *  up. */
+   *  up. Always writes to stdout, whatever stream the panel draws on; when the panel is disabled it
+   *  only writes `text` to stdout. */
   passThrough(text: string): void {
     if (!this.live.enabled) {
       process.stdout.write(text);

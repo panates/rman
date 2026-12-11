@@ -10,6 +10,8 @@
 type ArgsOf<C, Cmd> = ArgsOf<C, Cmd>;
 ```
 
+The argv type of a command's handler. Same as [RmanConfig.ArgsOf](../namespaces/RmanConfig/type-aliases/ArgsOf.md).
+
 ## Type Parameters
 
 <table>

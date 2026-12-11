@@ -6,6 +6,8 @@
 
 # Tag
 
+One tag `VersionService.applyPlan` created or found.
+
 ## Properties
 
 <table>
@@ -30,7 +32,7 @@
 </td>
 <td>
 
-&hyphen;
+`true` when this run created the tag, `false` when it already existed and was left alone.
 
 </td>
 </tr>
@@ -65,7 +67,7 @@ The group whose release commit this tag names - the plan's `group` label. Unset 
 </td>
 <td>
 
-&hyphen;
+The tag name, e.g. `v1.2.0` or `pkg-a@1.2.0`.
 
 </td>
 </tr>

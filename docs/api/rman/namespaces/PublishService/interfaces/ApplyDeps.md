@@ -36,7 +36,8 @@
 </td>
 <td>
 
-&hyphen;
+Looks up a package on the registry. Resolves `undefined` when the package was never published
+ and rejects when the registry gave no answer. Absent means `npm view` runs.
 
 </td>
 </tr>

@@ -54,7 +54,8 @@ Extra `envinfo` categories, merged **over** the defaults - so an augmentation ca
 
 Report this package manager's version under `Binaries`, plus the `npmPackages` sections.
 
-Defaults to `.rmanrc "packageManager.node"` (read off `Options.repository`), then to `npm`.
+Defaults to `.rmanrc "packageManager.node"` (read off `Options.repository`), then to the
+package manager of the nearest lockfile, then to `npm`.
 
 </td>
 </tr>

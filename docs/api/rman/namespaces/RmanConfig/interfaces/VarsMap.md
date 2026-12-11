@@ -6,6 +6,8 @@
 
 # VarsMap
 
+An object with an optional `vars` block - the same shape as [ScopedVars](../../../interfaces/ScopedVars.md).
+
 ## Properties
 
 <table>
