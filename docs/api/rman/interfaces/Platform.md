@@ -1,0 +1,165 @@
+[**rman**](../../README.md)
+
+***
+
+[rman](../../README.md) / [rman](../README.md) / Platform
+
+# Platform
+
+**One technology, as a whole** - Node, Cargo, Maven. Everything rman needs in order to treat a
+directory as a package of that technology. Declare one with [definePlatform](../functions/definePlatform.md) and list it in
+a config's `platforms` key.
+
+**Everything optional is answered by its absence**, never by a default rman invented - see
+`basePlatform`.
+
+## Properties
+
+<table>
+<thead>
+<tr>
+<th align="left">Property</th>
+<th align="left">Type</th>
+<th align="left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+
+<a id="property-dependencyupdater"></a> `dependencyUpdater?`
+
+</td>
+<td>
+
+[`DependencyUpdater`](DependencyUpdater.md)
+
+</td>
+<td>
+
+How this technology's dependencies are checked against their registry and moved forward -
+ what `rman deps` asks. Absent, `deps` leaves this technology's packages alone.
+
+</td>
+</tr>
+<tr>
+<td>
+
+<a id="property-getbinpaths"></a> `getBinPaths?`
+
+</td>
+<td>
+
+[`Provider`](../namespaces/BinPath/type-aliases/Provider.md)
+
+</td>
+<td>
+
+Directories to put in front of a child process's PATH, so a command an author wrote
+ (`eslint .`) runs the repository's pinned copy - `node_modules/.bin` walked up the tree, for
+ npm. Every plugin contributes, unlike the seams above where the first answer wins.
+
+</td>
+</tr>
+<tr>
+<td>
+
+<a id="property-getrunsteps"></a> `getRunSteps?`
+
+</td>
+<td>
+
+[`StepSource`](../namespaces/RunService/type-aliases/StepSource.md)
+
+</td>
+<td>
+
+What the *package itself* declares for a lifecycle script, from this technology's own files -
+npm's `package.json` `scripts`, with `pre<script>`/`<script>`/`post<script>`.
+
+A query: it returns what the package declares and rman decides what to do with it.
+`run`/`build`/`test` ask, and so does `version`, whose `preversion`/`version`/`postversion` are
+the same shape.
+
+</td>
+</tr>
+<tr>
+<td>
+
+<a id="property-getworkspace"></a> `getWorkspace?`
+
+</td>
+<td>
+
+[`Provider`](../namespaces/Workspace/type-aliases/Provider.md)
+
+</td>
+<td>
+
+The directories below one package's directory that hold packages - npm reads `workspaces`,
+ Cargo `[workspace] members`. Asked for every directory this platform claimed, so a nested
+ workspace is found too. `undefined` or an empty list when the directory has no children.
+
+</td>
+</tr>
+<tr>
+<td>
+
+<a id="property-manifestprovider"></a> `manifestProvider`
+
+</td>
+<td>
+
+[`ManifestProvider`](ManifestProvider.md)
+
+</td>
+<td>
+
+Where this technology's packages keep their identity, and how to change it - reading and
+ writing the manifest, what it declares as dependencies, how its versions are numbered,
+ stamped, and looked up on a registry.
+
+</td>
+</tr>
+<tr>
+<td>
+
+<a id="property-name"></a> `name`
+
+</td>
+<td>
+
+`string`
+
+</td>
+<td>
+
+**The ecosystem this speaks for**, surfaced on every package it reads as `Package.provider` -
+`'node'` for the built-in of that name. Short and about the technology, not about the file.
+
+This is what lets code that *does* know one ecosystem check before acting on a package -
+`if (pkg.provider === 'node')`. It is also the de-duplication key: registering twice under one
+name is refused.
+
+</td>
+</tr>
+<tr>
+<td>
+
+<a id="property-versionplanner"></a> `versionPlanner?`
+
+</td>
+<td>
+
+[`VersionPlanService`](../classes/VersionPlanService.md)
+
+</td>
+<td>
+
+How this technology's releases are planned - where a package's change boundary comes from
+ when it has no release tag, and how far into its group a bump reaches.
+
+</td>
+</tr>
+</tbody>
+</table>

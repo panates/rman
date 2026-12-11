@@ -6,15 +6,17 @@ import { versionLineCount } from '../utils/version-group.js';
 /**
  * Release boundaries and the tag names that mark them - **the single source for both directions**.
  *
- * Every command that asks question A ("what changed since this package's last release") comes
- * through `detect`, and every command that needs to *name* a tag comes through `expandTag` /
- * `findLatestTag`. No command builds a tag name of its own; that is what keeps `version`'s tag,
- * `changelog`'s boundary and `github-release`'s lookup from drifting apart.
+ * `detect` answers question A ("what changed since this package's last release"); `expandTag` /
+ * `findLatestTag` name a package's release tags.
+ */
+/* Every command that asks question A comes through `detect`, and every command that needs to *name*
+ * a tag comes through `expandTag` / `findLatestTag`. No command builds a tag name of its own; that
+ * is what keeps `version`'s tag, `changelog`'s boundary and `github-release`'s lookup from drifting
+ * apart.
  *
  * A namespace for the reason `Manifest` and `Workspace` are ones: it is one subject with several
  * operations, so the operations are named for what they do rather than carrying the subject in each
- * name (`ChangeHashService.detect`, not `detectChangeHash`), and a plugin can augment it.
- */
+ * name (`ChangeHashService.detect`, not `detectChangeHash`), and a plugin can augment it. */
 export namespace ChangeHashService {
   /** The one keyword `from` accepts instead of a ref: "work it out per package". Omitting `from`
    *  means the same thing - this exists so a pipeline can say it explicitly. */
@@ -25,13 +27,12 @@ export namespace ChangeHashService {
      * Use this commit/hash directly instead of auto-detecting - applies the same way to every
      * package. `AUTO` (or omitting `from` entirely) asks for auto-detection instead of being
      * treated as a literal ref.
-     *
-     * The keyword used to be `"npm"`, which named a *source* - and the wrong one: auto-detection is
-     * mostly git, and the registry it may consult is now the ecosystem's business (see
-     * `Plugin.publishedVersion`). What is being chosen here is a *mode*, so it is spelled
-     * as one. **A rename, not an alias**: `--from npm` now means a ref literally called `npm`,
-     * which is what it should have meant all along.
      */
+    /* The keyword used to be `"npm"`, which named a *source* - and the wrong one: auto-detection is
+     * mostly git, and the registry it may consult is now the ecosystem's business (see
+     * `ManifestProvider.publishedVersion`). What is being chosen here is a *mode*, so it is spelled
+     * as one. **A rename, not an alias**: `--from npm` now means a ref literally called `npm`,
+     * which is what it should have meant all along. */
     from?: string;
     /** An existing record of what's already been documented (typically a changelog file) - only
      *  consulted while auto-detecting (ignored when `from` is an explicit hash). Guards against a
@@ -51,9 +52,13 @@ export namespace ChangeHashService {
    * use - `@`/`/` are both fine in a git tag name). Without `{name}`, it's a single repo-wide tag
    * shared by every package (`v*`).
    *
-   * **Undeclared, the default is derived from how many version lines the repository has**, not
-   * fixed at `v*`. A repo-wide pattern has no `{name}`, so `findLatestTag` resolves it with
-   * `git describe --match` - the nearest tag HEAD descends from, whichever package it belongs to.
+   * **Undeclared, the default is derived from how many version lines the repository has**:
+   * `{name}@*` when there is more than one, `v*` when there is one. The root package always
+   * defaults to `v*`.
+   */
+  /* The default is derived, not fixed at `v*`. A repo-wide pattern has no `{name}`, so
+   * `findLatestTag` resolves it with `git describe --match` - the nearest tag HEAD descends from,
+   * whichever package it belongs to.
    * That is exactly right while every package shares one line and **silently wrong** the moment
    * they do not: measured on a two-line repository, releasing `pkg-a` put `v1.1.0` on HEAD, and
    * `pkg-b` - which had a committed, unreleased `fix:` of its own sitting behind that tag -
@@ -69,35 +74,35 @@ export namespace ChangeHashService {
    * it, and the one caller that asks (`github-release`'s `releaseTagGlob`) only does so when the
    * root is *not* on a calendar version - which is the single-line case, where `v*` is the answer
    * anyway. With several lines the repository's release carries its own `version.releaseTagPattern`
-   * instead.
-   */
+   * instead. */
   export function tagPattern(pkg: Package): string {
     return resolvePattern(pkg).pattern;
   }
 
-  /** This package's most recent release tag - the `{name}`-bearing pattern looks up that package's
-   *  *own* tags directly (newest by version sort); a repo-wide pattern instead finds the nearest tag
-   *  HEAD actually descends from, since no single package "owns" that tag. `undefined` if never
-   *  tagged at all (a fresh package, or one that's never been released). Shared by `changelog`
-   *  (reading the last-documented version) and `version` (finding the boundary a bump measures
-   *  "since"). */
   /**
    * **Every pattern that may name this package's releases**, in precedence order - its own, and,
    * only where the pattern was derived, the shared `v*` a repository used before it grew a second
-   * version line. One list, because two questions need it and must not disagree: `findLatestTag`
-   * picks the boundary off it, and `changelog`'s `splitByRelease` cuts the range at the tags it
-   * matches.
+   * version line. `findLatestTag` picks the boundary off it, and `changelog`'s `splitByRelease`
+   * cuts the range at the tags it matches.
+   */
+  /* One list, because two questions need it and must not disagree.
    *
    * They *did* disagree, for one commit: the boundary fell back to the shared tag while the split
    * still looked only for `{name}@*`, which a repository mid-transition has none of - so a backfill
-   * reaching across twelve releases found no tag to cut at and rendered all of them as one.
-   */
+   * reaching across twelve releases found no tag to cut at and rendered all of them as one. */
   export function releaseTagPatterns(pkg: Package): string[] {
     const { pattern, derived } = resolvePattern(pkg);
     const expanded = pattern.replace('{name}', pkg.name);
     return derived && expanded !== SHARED_TAG_PATTERN ? [expanded, SHARED_TAG_PATTERN] : [expanded];
   }
 
+  /** This package's most recent release tag - the `{name}`-bearing pattern looks up that package's
+   *  *own* tags directly (newest by version sort); a repo-wide pattern instead finds the nearest tag
+   *  HEAD actually descends from, since no single package "owns" that tag. `undefined` if never
+   *  tagged at all (a fresh package, or one that's never been released). Where the pattern was
+   *  derived and the package has no tag of its own yet, the repository's shared `v*` tag answers. Shared by `changelog`
+   *  (reading the last-documented version) and `version` (finding the boundary a bump measures
+   *  "since"). */
   export async function findLatestTag(git: GitHelper, pkg: Package): Promise<string | undefined> {
     const { pattern, derived } = resolvePattern(pkg);
     const expanded = pattern.replace('{name}', pkg.name);
@@ -159,11 +164,10 @@ export namespace ChangeHashService {
    * `changelog --from` uses, but reusable anywhere a command wants to answer "what changed for this
    * package". An explicit `options.from` (anything but `AUTO`) is returned as-is, applying the same
    * way to every package. Otherwise, it's auto-detected in order: (1) this package's own most recent
-   * release tag - the same network-free `findLatestTag` lookup `version` itself uses,
-   * so both commands agree on "since when" for any repo whose tags are the ones `rman version`
-   * actually created; (2) failing that (no tag at all yet - e.g. onboarding `rman` onto a repo with
-   * real release history but no `rman`-created tags), whatever this package's **own ecosystem**
-   * reports as its published version (`Plugin.publishedVersion`), mapped to a git tag via
+   * release tag - the same network-free `findLatestTag` lookup `version` itself uses; (2) failing
+   * that (no tag at all yet - e.g. onboarding `rman` onto a repo with real release history but no
+   * `rman`-created tags), whatever this package's **own ecosystem**
+   * reports as its published version (`ManifestProvider.publishedVersion`), mapped to a git tag via
    * `.rmanrc changelog.tagPattern` and used only if that tag actually exists. Either way, if
    * `catchUpFile` is given and exists, a tag found that way is widened to also cover anything that
    * file hasn't caught up on yet (see its doc comment). Returns `undefined` when nothing can be
@@ -172,6 +176,8 @@ export namespace ChangeHashService {
    * callers should fall back to their own default in that case (e.g. the whole history, since
    * nothing has ever been released).
    */
+  /* Using `findLatestTag` in step (1) means `changelog` and `version` agree on "since when" for any
+   * repo whose tags are the ones `rman version` actually created. */
   export async function detect(git: GitHelper, pkg: Package, options: DetectOptions = {}): Promise<string | undefined> {
     if (options.from && options.from !== AUTO) return options.from;
 

@@ -25,12 +25,11 @@ export namespace RmanNodeConfig {
   /**
    * **`publish.npm.*`** - the `npm` publish target's own block, contributed through the
    * `PublishTargetConfigs` slot rman's `publish` command exports for any target.
-   *
-   * Named after the target, the way `publish.docker.*` already was. It used to be `publish.directory`
+   */
+  /* Named after the target, the way `publish.docker.*` already was. It used to be `publish.directory`
    * - a bare key sitting directly beside `target`, `skip` and `docker`, so the one block that was
    * *not* a target's read as though it belonged to publishing in general. `target` and `skip` are
-   * genuinely `publish`'s own; `directory` never was.
-   */
+   * genuinely `publish`'s own; `directory` never was. */
   export interface NpmPublishOptions extends NpmPublishOptionsKeys, ScopedVars {}
 
   export interface NpmPublishOptionsKeys extends PublishFilesKeys, PublishHookKeys {
@@ -50,10 +49,12 @@ export namespace RmanNodeConfig {
      * Per package like every other key here, so a repository can stage the one package that matters
      * and publish the rest directly.
      *
-     * Requires npm 11.15.0 or later and Node 22.14.0 or later on whatever runs the publish. rman does not check
-     * either: the version that matters is the runner's, not the one resolving the config, and npm's
-     * own "Unknown command: stage" is a better message than a guess made somewhere else.
+     * Requires npm 11.15.0 or later and Node 22.14.0 or later on whatever runs the publish. rman
+     * does not check either; an older npm fails with its own "Unknown command: stage".
      */
+    /* rman does not check either version: the version that matters is the runner's, not the one
+     * resolving the config, and npm's own "Unknown command: stage" is a better message than a guess
+     * made somewhere else. */
     staged?: ConfigValue<boolean>;
     /**
      * The prerelease identifiers that are **not previews** for this package - a version on one of
@@ -84,8 +85,9 @@ export namespace RmanNodeConfig {
  *
  * `.mjs`, not `.ts`: rman loads `.rmanrc.cjs`/`.mjs`/`.js` and no TypeScript form, so the type
  * reaches a config file through the editor rather than through a compiler. The JSON and YAML forms
- * carry no type at all - since the JSON Schema was removed, they are unchecked.
+ * carry no type at all and are unchecked.
  */
+/* The JSON and YAML forms are unchecked since the JSON Schema was removed. */
 export interface RmanNodeConfig extends RmanConfig {}
 
 /**

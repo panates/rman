@@ -1,5 +1,11 @@
 #!/usr/bin/env node
-/** Every built-in command, registered by importing them - see `commands.ts` for why the list lives
+/**
+ * rman's command line as a function, for a tool that runs rman in its own process.
+ *
+ * @packageDocumentation
+ * @module rman/cli
+ */
+/* Every built-in command, registered by importing them - see `commands.ts` for why the list lives
  *  there rather than here. */
 import './commands.js';
 import { realpathSync } from 'node:fs';
@@ -34,9 +40,20 @@ import { printableConfig, withoutContributions } from './utils/printable-config.
 import { runBin } from './utils/run-bin.js';
 import { StatusRegion } from './utils/status-region.js';
 
+/**
+ * Runs one rman command line, as the `rman` binary does.
+ *
+ * @param options - What to run and where. Every field is optional.
+ * @returns Resolves when the command has finished.
+ * @throws The command's error, after it was printed to stderr. Nothing calls `process.exit`.
+ */
 export async function runCli(options?: {
+  /** The arguments without `node` and the script, as in `['version', '--yes']`. Defaults to the
+   *  process's own. */
   argv?: string[];
+  /** Where the repository is looked for. Defaults to the current directory. */
   cwd?: string;
+  /** The application to run in. Defaults to a new one. */
   app?: RmanApplication;
   /** Forwarded to {@link Repository.create} - see its `presets`. `[]` is a caller with an
    *  ecosystem of its own, which is what the core's own fixture is. */

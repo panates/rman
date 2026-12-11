@@ -1,4 +1,17 @@
 /**
+ * rman's programmatic API: the services the CLI commands run, the classes a repository is made
+ * of, and what a plugin, a platform or a command needs to work like a built-in one.
+ *
+ * ```ts
+ * import { Repository } from 'rman';
+ *
+ * const repository = await Repository.create();
+ * ```
+ *
+ * @packageDocumentation
+ * @module rman
+ */
+/*
  * Programmatic API - the same logic the CLI commands run, importable directly without going
  * through yargs/argv. Each domain's logic lives in a `<Name>` namespace under `./services/*.ts`
  * (e.g. `ChangelogService`, `ListService`, `RunService`, `VersionService`),
@@ -11,7 +24,7 @@
  * *not* exported is deliberately private: config resolution internals, the expression evaluator,
  * the command registry.
  */
-/**
+/*
  * **The `node` built-in's type augmentation, imported for the same reason `commands.ts` is.**
  *
  * A `declare module` augmentation applies only where the module declaring it is part of the
@@ -33,7 +46,7 @@ import './builtins/platforms/node/augmentation/rmanrc.augmentation.js';
 import type { RmanConfig as CommandDeclaration } from './interfaces/rman-config.interface.js';
 
 export { defineConfig } from './interfaces/rman-config.interface.js';
-/**
+/*
  * Merges `source` onto `target` the way rman layers an `extends` base, a directory level or a
  * `"[selector]"` block - returning `target`, mutated.
  */
@@ -59,7 +72,7 @@ export { defineConfig } from './interfaces/rman-config.interface.js';
  * module, nested inside a config that is itself an `extends` target. This export is for the case
  * where one module has to hand back a single finished object. */
 export { mergeConfig } from './core/config/merge-config.js';
-/**
+/*
  * **A config value written as a function**, and the scope it is handed. Exported because a config
  * author could not name either: `interpolateConfig` calls a function wherever a `${{ }}` could
  * stand, but the only function form the types admitted was a *step* - so the primary spelling of
@@ -71,27 +84,35 @@ export { mergeConfig } from './core/config/merge-config.js';
  */
 export type { CommandContext, CustomCommand } from './core/interfaces/custom-command.js';
 export { defineCommand } from './core/interfaces/custom-command.js';
-export type { ConfigScope, ConfigValueContext, FileScope, PackageScope } from './interfaces/config-scope.interface.js';
+export type {
+  ConfigScope,
+  ConfigValueContext,
+  FileScope,
+  GitScope,
+  PackageScope,
+  RepositoryScope,
+} from './interfaces/config-scope.interface.js';
 export type { ConfigValue, Resolved, ResolvedConfig } from './interfaces/rman-config.interface.js';
-/** Both the shape and the registry: `const m: Manifest` and `Manifest.read(dir)` - merged onto one
+/* Both the shape and the registry: `const m: Manifest` and `Manifest.read(dir)` - merged onto one
  *  name so a plugin can augment it the way it augments `SystemInfo`. */
 export { RmanApplication } from './core/application.js';
-/** The manifest seam, grouped on a plugin as `Plugin.manifestProvider`: where a package's name and
+/* The manifest seam, grouped on a plugin as `Plugin.manifestProvider`: where a package's name and
  *  version are written, what it declares, and how it is numbered and stamped. The core has none -
  *  `package.json` is npm's answer, and belongs to the `node` built-in. */
 export { Package } from './core/classes/package.js';
 export type { ManifestProvider } from './core/interfaces/manifest.js';
 export { Manifest } from './core/interfaces/manifest.js';
-/** The publish seam: where a package's artifact ships. The core brings `docker` (nobody's
+/* The publish seam: where a package's artifact ships. The core brings `docker` (nobody's
  *  ecosystem); npm's target is the `node` built-in's, and any other technology's is its own plugin's. */
 export { Registry } from './core/classes/registry.js';
 export { Repository } from './core/classes/repository.js';
 export { Service, type ServiceFactory, type ServiceMap } from './core/classes/service.js';
-/** The `deps` seam: how a technology checks its dependencies against a registry and moves them. */
+/* The `deps` seam: how a technology checks its dependencies against a registry and moves them. */
 export { DependencyUpdater } from './core/interfaces/dependency-updater.js';
 export {
   declaredTargets,
   type PublishTarget,
+  type PublishTargetName,
   shipsTo,
   skipReasonFor,
   targetsOf,
@@ -104,19 +125,15 @@ export type {
   RunStepObject,
   RunStepValue,
 } from './core/interfaces/run-step.js';
-/**
- * **`Platform` is one technology, whole**; **`Plugin` is whatever a package contributes**, platforms
- * among them.
- *
- * A platform says how its packages are recognized and written, where they live, what goes on a
- * child's PATH and how its releases are planned - `manifestProvider` is what makes one, and it is
- * required. A plugin carries `platforms` and an `init` for anything the seams do not name yet; a
- * bare `Platform` is accepted wherever a `Plugin` is, as sugar for the plugin that provides only it.
+/* **`Platform` is one technology, whole; `Plugin` is a name and a stage hook.** A platform says
+ * how its packages are recognized and written, where they live, what goes on a child's PATH and
+ * how its releases are planned - `manifestProvider` is what makes one. It reaches a repository
+ * through the `platforms` key; a plugin through `plugins`, with `afterInitApplication` /
+ * `afterInitRepository`.
  *
  * **Both must be declared through their factory.** `loadPlugins` checks for the mark, because an
- * rman 1.x plugin was `{ name, init }` and so is a 2.x plugin contributing nothing but an `init` -
- * no shape test can tell them apart.
- */
+ * rman 1.x plugin was `{ name, init }` and a 2.x plugin is a plain object too - no shape test can
+ * tell them apart. */
 export type { ChangeKind } from './core/classes/version-scheme.js';
 export {
   basePlatform,
@@ -126,18 +143,18 @@ export {
   type Platform,
   type Plugin,
   type PluginContext,
+  type PluginRepositoryContext,
 } from './core/interfaces/plugin.js';
-/** The numbering seam. `VersionScheme` is abstract - `highestVersion`/`highestBump`/`smallestBump`
+/* The numbering seam. `VersionScheme` is abstract - `highestVersion`/`highestBump`/`smallestBump`
  *  are implemented from the members around them, so a scheme states only what it must and still
  *  overrides any of the three. `SemverScheme` is exported to subclass rather than restate. */
 export { assertOneScheme, SemverScheme, semverScheme, VersionScheme } from './core/classes/version-scheme.js';
-/** The workspace seam: how a repository's packages are found. A plugin contributes a provider
- *  (see `Plugin.workspace`); the core has none, so `workspaces` is npm's idea and belongs to the
- *  `node` built-in. */
-/** `Workspace.Layout`, `Workspace.Provider`, `Workspace.addProvider`, `Workspace.resolve`,
- *  `Workspace.findRoot` - one namespace, so a plugin can augment it. */
+/* The workspace seam: how a repository's packages are found. Each platform answers for the
+ * directories it claimed (`Platform.getWorkspace`); the core has none, so `workspaces` is npm's
+ * idea and belongs to the `node` built-in. `Workspace.Provider`, `Workspace.Node`,
+ * `Workspace.walk`, `Workspace.findRoot` - one namespace, so a plugin can augment it. */
 export { Workspace } from './core/classes/workspace.js';
-/**
+/*
  * **How a command is declared** - the same API the built-ins use, so a plugin's command is declared
  * rather than built: options as data (checked for typos), positionals named against the command
  * string, `--config` keys derived from what the command owns, and `ArgsOf` for the handler.
@@ -154,12 +171,12 @@ export { Workspace } from './core/classes/workspace.js';
  */
 export { declareCommand } from './interfaces/rman-config.interface.js';
 export type CommandOption = CommandDeclaration.CommandOption;
-/** One declared positional, for the same reason `CommandOption` is here: it is the other half of a
+/* One declared positional, for the same reason `CommandOption` is here: it is the other half of a
  *  command's surface, and it was the half a plugin could not name without importing yargs. */
 export type PositionalOption = CommandDeclaration.PositionalOption;
 export type CommandMetadata = CommandDeclaration.CommandMetadata;
 export type CommandRegisterFunction = CommandDeclaration.CommandRegisterFunction;
-/** The argv a command's handler is annotated with - see `RmanConfig.ArgsOf` for why it is annotated
+/* The argv a command's handler is annotated with - see `RmanConfig.ArgsOf` for why it is annotated
  *  rather than inferred. */
 export type ArgsOf<C, Cmd extends string> = CommandDeclaration.ArgsOf<C, Cmd>;
 export type GlobalArgs = CommandDeclaration.GlobalArgs;
@@ -169,7 +186,7 @@ export * from './services.js';
 
 // --- what a command needs to behave like a built-in one -----------------------------------------
 
-/** Branch guarding: `allowBranch`/`ignoreBranch`, so a plugin's release command refuses to run on
+/* Branch guarding: `allowBranch`/`ignoreBranch`, so a plugin's release command refuses to run on
  *  the wrong branch exactly as `publish` and `version` do. */
 export {
   applyBranchGuardOptions,
@@ -178,7 +195,7 @@ export {
   branchGuardOptions,
   readBranchGuardOptions,
 } from './utils/branch-guard.js';
-/**
+/*
  * The flags every `run`-shaped command shares - `--parallel`, `--bail`, `--topo`, `--progress`,
  * `--changed`, `--changed-since`, plus the package filters - and the reader that turns them into
  * `RunService.Options`.
@@ -189,17 +206,17 @@ export {
  * flags and the reader - two lists free to disagree, which is how a flag ends up meaning one thing
  * on `rman build` and nothing on the alias beside it. */
 export { parallelOptions, readParallelOptions, readRunOptions, runOptions } from './utils/run-options.js';
-/** Where a repository's locally installed binaries live - the core spells the PATH variable, a
+/* Where a repository's locally installed binaries live - the core spells the PATH variable, a
  *  plugin says which directories go on it (see `Plugin.binPaths`). */
 export { BinPath } from './utils/bin-path.js';
-/** A shell command, with the repository's local binaries on PATH - for a command string an author
+/* A shell command, with the repository's local binaries on PATH - for a command string an author
  *  wrote. `runBin` is the one to reach for when the arguments are assembled in code. */
 export type { LogLevel } from './core/classes/logger.js';
 export { LOG_LEVELS, Logger, resolveRootLogLevel } from './core/classes/logger.js';
 export type { ExecOptions, ExecResult } from './utils/exec.js';
 export { exec } from './utils/exec.js';
-export { GitHelper } from './utils/git.js';
-/** `--scope`/`--deps`/`--dependents`/`--private`, so a plugin's command filters packages the same
+export { type CommitInfo, GitHelper, type GitOptions } from './utils/git.js';
+/* `--scope`/`--deps`/`--dependents`/`--private`, so a plugin's command filters packages the same
  *  way every built-in does rather than inventing its own flags. */
 export {
   applyFromRootOption,
@@ -212,7 +229,7 @@ export {
   readPackageFilterOptions,
   ROOT_SELECTOR,
 } from './utils/package-filter.js';
-/** The live panel `run`/`build`/`clean` print - a plugin's per-package command looks like the rest
+/* The live panel `run`/`build`/`clean` print - a plugin's per-package command looks like the rest
  *  of rman instead of like a script someone bolted on. */
 export {
   formatDuration,
@@ -220,15 +237,16 @@ export {
   ProgressPanel,
   type ProgressStatus,
   type ProgressSummary,
+  type StepLog,
 } from './core/classes/progress-panel.js';
-/** Version stamping helpers a `Plugin.stampVersion` can delegate to - the quoted-constant
+/* Version stamping helpers a `Plugin.stampVersion` can delegate to - the quoted-constant
  *  pattern most languages share, and the OCI Dockerfile label (which `version` stamps itself, since
  *  the label's value is by specification the package's version). */
-/** A calendar version's time part (`2026.9.15-1430`) is a semver *prerelease identifier* by
+/* A calendar version's time part (`2026.9.15-1430`) is a semver *prerelease identifier* by
  *  construction, so anything asking "is this a preview?" has to rule it out first - `github-release`
  *  does, and so must a publish target deciding whether a version needs its own dist-tag. Exported
  *  because that second caller lives in a plugin. */
-/**
+/*
  * **The `node` preset's own surface.** It ships inside rman rather than as `rman-node`, so its
  * services and target are named from here - a repository gets the technology from
  * `DEFAULT_PRESETS`, or names it with `extends: "rman:node"`, and never constructs any of this by
@@ -253,3 +271,12 @@ export { isCalendarVersion } from './utils/release-version.js';
 export type { RunBinOptions, RunBinResult } from './utils/run-bin.js';
 export { runBin } from './utils/run-bin.js';
 export { OCI_VERSION_LABEL, stampVersionConstant, stampVersionLabel } from './utils/version-stamp.js';
+/* Types a public signature names: the extra config keys of the built-in commands and targets, and
+ * what a command or the npm registry lookup hands back. Exported so the reference can link them. */
+export type { CleanExtraKeys } from './builtins/platforms/node/commands/clean.command.js';
+export type { CloudflarePublishOptions } from './builtins/publish-targets/cloudflare/cloudflare.target.js';
+export type { DockerPublishOptions } from './builtins/publish-targets/docker/docker.target.js';
+export type { NpmPackageView } from './builtins/publish-targets/npm/npm-view.js';
+export type { SpmPublishOptions } from './builtins/publish-targets/spm/spm.target.js';
+export type { ChangelogExtraKeys } from './commands/changelog.command.js';
+export type { ConfigKeys } from './core/interfaces/custom-command.js';

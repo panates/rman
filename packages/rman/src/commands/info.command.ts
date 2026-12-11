@@ -26,7 +26,7 @@ const infoCommand = registerCommand(app => {
     ],
     handler: async (args: Args) => {
       /** Only the repository - which package manager to report, if any, is a question the core
-       *  cannot ask. `rman-node`'s augmentation reads `.rmanrc "packageManager"` off this. */
+       *  cannot ask. The `node` built-in's augmentation reads `.rmanrc "packageManager"` off this. */
       const systemInfo = await SystemInfo.getSystemInfo({ repository });
       const repositoryInfo = SystemInfo.getRepositoryInfo(repository);
       if (args.json) {

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "extends": ["@panates/typedoc-config/typedoc.json"],
+  "entryPoints": ["./packages/rman/src/index.ts", "./packages/rman/src/cli.ts"],
+  "tsconfig": "./packages/rman/tsconfig.json",
+  "out": "./docs/api",
+  "intentionallyNotExported": [
+    "Nest",
+    "StripDots",
+    "PositionalValue",
+    "RequiredPositionalsOf",
+    "ConfigOnly",
+    "Exact",
+    "ValidConfig",
+    "ValidPositionals",
+    "CodeSubtree",
+    "ConfigReader",
+    "ConfigService",
+    "ConfigFileScope.ReadFile",
+    "LogSink",
+    "StatusRegion",
+    "LiveRegion",
+    "TerminalRegion"
+  ],
+  "treatValidationWarningsAsErrors": true
+}

@@ -93,7 +93,7 @@ export class Workspace {
    * Whether the walk found packages *below* the root - i.e. whether this is a monorepo.
    *
    * `false` means the root is the repository's one and only package, which is what decides whether
-   * a `"[glob]"` selector speaks for it (see {@link Workspace._speaksFor}).
+   * a `"[glob]"` selector speaks for it (see `Workspace._speaksFor`).
    */
   /* **One derivation, read from two places.** `Repository.create` computed `packages.length > 0`
    * itself and passed it in as the `monorepo` constructor argument; `_speaksFor` now needs the same
@@ -588,11 +588,11 @@ export class Workspace {
 /**
  * How a repository is laid out, and who decides.
  *
- * A namespace for the same reason `Manifest` is one: it is what a plugin can *augment*
- * (`declare module 'rman' { namespace Workspace { ... } }`), so whatever this seam grows later
- * arrives as a member here rather than as another top-level export. It merges with the class above,
- * so `Workspace.walk` and `Workspace.create` are reached the same way.
+ * A plugin can *augment* it (`declare module 'rman' { namespace Workspace { ... } }`). It merges with
+ * the class above, so `Workspace.walk` and `Workspace.create` are reached the same way.
  */
+/* A namespace for the same reason `Manifest` is one: it is what a plugin can augment, so whatever
+ * this seam grows later arrives as a member here rather than as another top-level export. */
 export namespace Workspace {
   /** Who a selector block is being matched against - one package, as the three questions a block
    *  can ask about it. */
@@ -612,7 +612,7 @@ export namespace Workspace {
      * technology claims its directory - and this walk always knows that already, so it is handed
      * over and never consulted. `import type` keeps it off the runtime graph here. */
     app: RmanApplication;
-    /** Plugins to start with - typically the built-ins. They come first, so a repository's own
+    /** Plugins to start with - typically the built-ins. They come first; a repository's own
      *  additions are appended after them. */
     /* Handed in rather than imported, so this file never reaches into `plugins/`. */
     plugins?: Plugin[];
@@ -620,7 +620,7 @@ export namespace Workspace {
      *  additions are appended after them. */
     platforms?: Platform[];
     /**
-     * rman's own presets, laid under the **root**'s config. Defaults to {@link DEFAULT_PRESETS}; an
+     * rman's own presets, laid under the **root**'s config. Defaults to `["node"]` (`DEFAULT_PRESETS`); an
      * empty list is a caller asking for a bare core, with nothing but what it registered itself.
      */
     presets?: readonly string[];
@@ -634,7 +634,10 @@ export namespace Workspace {
    * **Where one directory's own child packages are** - the directories immediately below it that
    * hold a package, as absolute paths. `undefined` for "this is not a directory I recognize".
    *
-   * **A provider answers for one directory, not for the repository**, and that is the whole
+   * A provider answers for one directory, not for the repository, and returns its children, not its
+   * descendants: the core recurses into each answer (see `walk`).
+   */
+  /* **A provider answers for one directory, not for the repository**, and that is the whole
    * correction. It used to be `(root) => { root, packageDirs }`: asked once, at the top, by the
    * first platform that recognized it - so in a polyglot repository the technology listed first in
    * `plugins` decided which directories were packages *at all*. Measured, and documented as a known
@@ -652,17 +655,15 @@ export namespace Workspace {
    * Still directories rather than `Package` objects, for the reason it always was: discovery runs
    * before any package exists, so a provider returning packages would make discovery the owner of
    * identity too. A path is also unique by construction, where a name is only unique if the
-   * ecosystem says so.
-   */
+   * ecosystem says so. */
   export type Provider = (dir: string) => string[] | undefined;
 
   /**
    * One directory in the walk's result: which technology claimed it, and what sits below it.
-   *
-   * A plain tree rather than `Package`s, keeping the line `Provider` draws: `Repository.create`
-   * turns this into packages, so identity stays with the manifest provider and discovery stays
-   * with this one.
    */
+  /* A plain tree rather than `Package`s, keeping the line `Provider` draws: `Repository.create`
+   * turns this into packages, so identity stays with the manifest provider and discovery stays
+   * with this one. */
   export interface Node {
     /** Absolute path to the directory. */
     dirname: string;
@@ -676,13 +677,12 @@ export namespace Workspace {
   /**
    * What a directory's `.rmanrc "platform"` resolves to, when it declares one - `undefined` when
    * it says nothing, so the walk falls back to the guess.
-   *
-   * **A callback rather than config knowledge in here**, which keeps this namespace answering one
+   */
+  /* **A callback rather than config knowledge in here**, which keeps this namespace answering one
    * question. Reading a directory's cascaded config, deciding that a declared name has to be
    * loaded, and refusing one that cannot be, are all the repository's business; where the packages
    * are is this one's. `Repository.create` supplies it - and it is also the seam a spec uses to
-   * drive the declaration path without writing a config file.
-   */
+   * drive the declaration path without writing a config file. */
   export type DeclaredPlatform = (dir: string) => Promise<Platform | undefined>;
 
   /**
@@ -696,24 +696,32 @@ export namespace Workspace {
    * 2. ask **that** platform's `getWorkspace` for the directories below it holding packages;
    * 3. do the same for each of them.
    *
-   * **A declaration wins, and is then held to it.** A platform named for a directory it does not
-   * recognize is a statement that is simply untrue, and the failure it would otherwise become is
-   * invisible: the manifest reads as nothing, so the package is named after its directory at
-   * `0.0.0` and the repository looks like it works. The error names the directory, the platform and
-   * the file that platform looked for.
+   * **A declaration wins, and is then held to it.** A declared platform that does not recognize its
+   * directory throws an error naming the directory, the platform and the file that platform looked
+   * for.
    *
-   * The root node always exists - a repository is a package whatever its technology - so this never
-   * returns `undefined`. A repository nobody recognizes is a root with no children, which is the
-   * single-package answer arrived at rather than guessed.
+   * The root node always exists, so this never returns `undefined`. A repository nobody recognizes
+   * is a root with no children.
    *
-   * **A directory is visited once.** A provider may legitimately name a directory another one
+   * **A directory is visited once.** First visit wins, so a package sits where it was first found.
+   *
+   * `deep` (default 10) bounds the descent.
+   */
+  /* A platform named for a directory it does not recognize is a statement that is simply untrue,
+   * and the failure it would otherwise become is invisible: the manifest reads as nothing, so the
+   * package is named after its directory at `0.0.0` and the repository looks like it works.
+   *
+   * The root node always exists because a repository is a package whatever its technology. A
+   * repository nobody recognizes being a root with no children is the single-package answer
+   * arrived at rather than guessed.
+   *
+   * A directory is visited once because a provider may legitimately name a directory another one
    * already claimed (two globs overlapping, a symlinked package), and a provider naming an ancestor
-   * would otherwise recurse forever. First visit wins, so a package sits where it was first found.
+   * would otherwise recurse forever.
    *
    * `deep` bounds the descent for the same reason `findRoot` bounds its climb: a provider computing
    * paths rather than reading them can produce a chain that never ends, and a guessed depth is
-   * better than a hang with nothing printed.
-   */
+   * better than a hang with nothing printed. */
   export async function walk(
     app: RmanApplication,
     rootDir: string,
@@ -750,15 +758,15 @@ export namespace Workspace {
     return descend(rootDir, options?.deep ?? 10);
   }
 
-  /** Every node below `node`, depth-first, excluding `node` itself - the flat list `Repository`
-   *  reports as its packages, since the root is not one of its own members. */
+  /** Every node below `node`, depth-first, excluding `node` itself. */
+  /* The flat list `Repository` reports as its packages, since the root is not one of its own
+   * members. */
   export function flatten(node: Node): Node[] {
     return node.children.flatMap(child => [child, ...flatten(child)]);
   }
 
   /**
-   * Where the repository starts, decided **without knowing anything about any ecosystem** - it has
-   * to be, because the plugins that do know are named in the config file this walk is looking for.
+   * Where the repository starts, decided **without knowing anything about any ecosystem**.
    *
    * Walking up from `from`, stopping after a directory holding `.git`, the root is:
    *
@@ -768,13 +776,18 @@ export namespace Workspace {
    * 2. otherwise the `.git` directory itself, the ordinary meaning of "repository root";
    * 3. otherwise `from`, which is all that is left to go on.
    *
+   * A project nested inside a larger git repository and sharing its `.git` resolves to the outer
+   * root; a nested project with a `.git` of its own resolves to itself.
+   */
+  /* It has to be ecosystem-blind, because the plugins that do know are named in the config file
+   * this walk is looking for.
+   *
    * **What "outermost" costs**, since the two cases genuinely conflict and only one can win: a
    * self-contained project nested inside a larger git repository *and sharing its `.git`* resolves
    * to the outer root, not to itself (measured). That is the same repository by any definition git
    * recognizes, so it is the defensible answer - and a nested project with a `.git` of its own is
    * found correctly, because the walk stops there before the outer `.rmanrc` is ever seen (also
-   * measured). A per-package `.rmanrc` is the common case and it is the one served.
-   */
+   * measured). A per-package `.rmanrc` is the common case and it is the one served. */
   export function findRoot(from: string, deep = 10): string {
     const chain: string[] = [];
     let dir = path.resolve(from);

@@ -9,9 +9,11 @@ import { exec as execCommand } from '../utils/exec.js';
 import { filterPackages, type PackageFilterOptions } from '../utils/package-filter.js';
 
 /**
- * A service class - see `ListService` for the shape and `Service` for the three measured
- * consequences a namespace had. `repository` left the signature because the application carries it.
+ * Runs an arbitrary shell command in every matching package's directory.
  */
+/* A service class - see `ListService` for the shape and `Service` for the three measured
+ * consequences a namespace had. `repository` left the signature because the application carries
+ * it. */
 export class ExecService extends Service {
   /**
    * `exec`: runs `command` (an arbitrary shell command, not an npm script) directly in every
@@ -35,7 +37,7 @@ export class ExecService extends Service {
 
     if (options.changed || options.changedSince) {
       const status = await repository.listStatus({ hash: options.changedSince });
-      packages = packages.filter(p => status[p.name] !== 'clean');
+      packages = packages.filter(p => status[p.selector] !== 'clean');
     }
 
     if (!packages.length) {

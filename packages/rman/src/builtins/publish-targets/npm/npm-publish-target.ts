@@ -7,7 +7,12 @@ import { PublishService } from '../../platforms/node/services/publish.service.js
 export const NPM_TARGET = 'npm';
 
 /**
- * **npm, as a publish target** - what is left of the old `rman-node` `publish` command once the command
+ * **npm, as a publish target**: by default every package read through the `node` platform ships
+ * here; the plan asks the registry which versions are already published, and the publish runs the
+ * configured package manager's own `publish`. A config declares it as
+ * `publishTargets: [new NpmPublishTarget()]`.
+ */
+/* **npm, as a publish target** - what is left of the old `rman-node` `publish` command once the command
  * itself went back to the core where it belonged.
  *
  * The split is worth stating, because it is the whole point of the move: everything about
@@ -110,8 +115,6 @@ export class NpmPublishTarget implements PublishTarget {
     });
   }
 
-  /** The shared filters plus the two flags both halves need - read here rather than in the
-   *  service, which keeps taking a plain options object and stays callable without a CLI. */
   waitUntilAvailable(ctx: PublishTarget.Context, published: PublishTarget.Entry[]) {
     return PublishService.waitUntilAvailable(published as PublishService.Entry[], {
       registry: ctx.args.registry as string | undefined,
@@ -119,6 +122,8 @@ export class NpmPublishTarget implements PublishTarget {
     });
   }
 
+  /** The shared filters plus the two flags both halves need - read here rather than in the
+   *  service, which keeps taking a plain options object and stays callable without a CLI. */
   protected planOptions(ctx: PublishTarget.Context): PublishService.Options {
     return {
       ...ctx.options,

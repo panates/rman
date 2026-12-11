@@ -11,17 +11,20 @@ import { ChangeHashService } from './change-hash.service.js';
 import { ConventionalCommitsService } from './conventional-commits.service.js';
 
 /**
- * A service class - see `ListService` for the shape and `Service` for the three measured
- * consequences a namespace had. `repository` left the signature because the application carries it.
+ * Generates changelog entries from commits and writes them into each package's changelog file.
  */
+/* A service class - see `ListService` for the shape and `Service` for the three measured
+ * consequences a namespace had. `repository` left the signature because the application carries
+ * it. */
 export class ChangelogService extends Service {
   /**
-   * Same as `getEntries`, and additionally - for every returned entry, when `options.write` is
-   * set - prepends `entry.content` into that package's own changelog file (see `ChangelogService.Entry.filePath`).
-   * Still pure with respect to console output: writing a file is a real, callable-for-its-own-
-   * sake side effect (a "save this" request), not presentation, so it stays here rather than in
-   * the CLI command - printing what happened is the command's job.
+   * Same as `getEntries`, and additionally - for every returned entry -
+   * prepends `entry.content` into that package's own changelog file (see `ChangelogService.Entry.filePath`).
+   * Prints nothing: reporting what happened is the caller's job.
    */
+  /* Still pure with respect to console output: writing a file is a real, callable-for-its-own-
+   * sake side effect (a "save this" request), not presentation, so it stays here rather than in
+   * the CLI command - printing what happened is the command's job. */
   async generateToFile(options: ChangelogService.Options = {}): Promise<ChangelogService.Entry[]> {
     const entries = await this.getEntries({ ...options, write: true });
     /**
@@ -59,8 +62,8 @@ export class ChangelogService extends Service {
   /**
    * Computes a changelog entry per package (root included) from real commits only - either
    * everything since a given `--from <hash>` (applied the same way to every package), or, by
-   * default, auto-detected per package instead (see `detectChangeHash`). Pure: returns the
-   * entries, never prints or touches `CHANGELOG.md` - see `generate` for that.
+   * default, auto-detected per package instead (see `ChangeHashService.detect`). Pure: returns the
+   * entries, never prints or touches `CHANGELOG.md` - see `generateToFile` for that.
    *
    * A commit is attributed to every package its files fall under (root included, for anything
    * outside every package) - unless it's broad enough to count as a repo-wide change (see
@@ -73,28 +76,34 @@ export class ChangelogService extends Service {
    * commit (`"6.0.1"`), or any of the messages `version` itself writes - is always dropped
    * outright, regardless of `ignoreTypes`; see `isReleaseCommit`.
    *
-   * By default (or with `--from npm` explicitly), the boundary is auto-detected per package
-   * instead of one shared one - see `detectChangeHash`. A package that can't be resolved this way
+   * By default (or with `--from auto` explicitly), the boundary is auto-detected per package
+   * instead of one shared one - see `ChangeHashService.detect`. A package that can't be resolved this way
    * (unpublished, no network, no matching tag) has never been released at all, so its whole
    * history counts as unreleased - the same view `version` takes, so a first-ever release still
-   * produces a real changelog. Packages that end up resolving to
-   * the same hash (an explicit one, or several packages sharing one tag under fixed versioning)
-   * only have their commits fetched once, not once per package.
+   * produces a real changelog.
    *
    * Formatting comes from `.rmanrc changelog.template` - a *path* to a template file (not the
-   * template text itself, to keep `.rmanrc` readable), with `{{package}}`/`{{version}}`/
-   * `{{date}}`/`{{commits}}` (the full grouped block) and `{{features}}`/`{{fixes}}`/`{{other}}`
-   * (their bullet lists alone, for templates that want their own headings/order) - see
-   * `resolveTemplate`. `{{package}}` for the repository root is `"<repo dir name> repository"`
-   * (e.g. "sqb repository"), not its raw package.json name - which is often a private,
-   * non-published placeholder (`"sqb.v4"`) that reads like a stray version marker rather than a
-   * recognizable label. `{{version}}` comes from git tags, not package.json (which can drift out
-   * of sync with what's actually been released) - see `resolveVersion`/
-   * `.rmanrc changelog.tagPattern`.
+   * template text itself). The default is
+   * `## {{title}} ({{date}})\n\n{{commits}}`. Placeholders:
+   *
+   * - `{{title}}` - the entry's heading: the release tag that closes it, or
+   *   `Unreleased — <label>` for an untagged segment;
+   * - `{{date}}` - the tag's committer date, or today for an untagged segment;
+   * - `{{commits}}` - the full grouped block, every section with its heading;
+   * - `{{features}}` / `{{fixes}}` / `{{other}}` - the bullet lists alone, for a template with its
+   *   own headings;
+   * - `{{package}}` / `{{version}}` / `{{tag}}` - still bound, for a template that assembles its
+   *   own heading. `{{package}}` for the repository root is `"<repo dir name> repository"`, and
+   *   `{{version}}` comes from git tags, not the manifest - see `.rmanrc changelog.tagPattern`.
    *
    * Run from inside a single package's own directory, it only covers that package unless
    * `options.fromRoot` says otherwise (see `Repository.currentPackage`).
    */
+  /* Packages that end up resolving to the same hash (an explicit one, or several packages sharing
+   * one tag under fixed versioning) only have their commits fetched once, not once per package.
+   *
+   * `changelog.template` is a path rather than the template text itself, to keep `.rmanrc`
+   * readable. */
   async getEntries(options: ChangelogService.Options = {}): Promise<ChangelogService.Entry[]> {
     const repository = this.repository;
     const cwdScope = options.fromRoot ? undefined : repository.currentPackage;
@@ -1295,10 +1304,10 @@ export namespace ChangelogService {
   export interface Options extends PackageFilterOptions {
     /** Generate the changelog since this commit/hash - applied the same way to every package.
      *  Default (also `"auto"` explicitly): auto-detect it per package instead, from that package's
-     *  own most recent release tag first - the same lookup `VersionService`/`changed` use, so this
+     *  own most recent release tag first - the same lookup `version` (`VersionPlanService.detectBoundary`) and `changed` use, so this
      *  never disagrees with them - falling back to whatever its own ecosystem's registry reports
-     *  only when it has no tag yet (`Plugin.publishedVersion`, and only ever to guess a
-     *  tag name - see `detectChangeHash`); a package this can't be resolved for either way (never
+     *  only when it has no tag yet (`ManifestProvider.publishedVersion`, and only ever to guess a
+     *  tag name - see `ChangeHashService.detect`); a package this can't be resolved for either way (never
      *  tagged, unpublished, no plugin) has never been released at all, so its whole history counts
      *  as unreleased - the same view `version` takes. */
     from?: string;
@@ -1312,13 +1321,13 @@ export namespace ChangelogService {
      *  `write`: when auto-detecting, if this file already exists its own last-modifying commit
      *  also lower-bounds the boundary, so a stale file (last updated for an older version than
      *  what's actually published) doesn't get changes silently skipped over - see
-     *  `detectChangeHash`'s `catchUpFile`. */
+     *  `ChangeHashService.detect`'s `catchUpFile`. */
     filePath?: string;
     /** A package with `.rmanrc "publish.skip"` is excluded by default - little point changelogging
      *  something that's never actually released. Set true to generate for it anyway. */
     includeSkipped?: boolean;
     /** The version these entries are being generated *for* - what `{{version}}` renders as.
-     *  Without it the version is read back from git tags (see `resolveVersion`), which is only
+     *  Without it the version is read back from git tags, which is only
      *  correct once the release being described has actually been tagged. A caller generating
      *  notes for a release that doesn't exist yet - `version --changelog` writing the entry before
      *  it commits and tags, or a CI step producing release notes ahead of the bump - already knows
@@ -1358,13 +1367,15 @@ export namespace ChangelogService {
 
   /**
    * **What a run reports, for a caller that wants to render it.** `ChangelogService` prints
-   * nothing itself - `version --changelog` drives it in the middle of its own output, so a panel
-   * drawn from inside would land on top of that. The CLI implements this against `ProgressPanel`;
-   * every other caller leaves it out and the calls cost nothing.
+   * nothing itself. A caller that leaves it out pays nothing for the calls.
    *
-   * A label names a **file** rather than a package, since that is the unit under
-   * `changelog.groupBy: 'group'` - it is the same string `Entry.label` carries.
+   * A label names a **file** rather than a package - it is the same string `Entry.label` carries.
    */
+  /* `ChangelogService` prints nothing itself because `version --changelog` drives it in the middle
+   * of its own output, so a panel drawn from inside would land on top of that. The CLI implements
+   * this against `ProgressPanel`; every other caller leaves it out and the calls cost nothing.
+   *
+   * A label names a file since that is the unit under `changelog.groupBy: 'group'`. */
   export interface Progress {
     /** Every label this run will work through, before any of it starts. */
     start(labels: string[]): void;
@@ -1390,20 +1401,21 @@ export namespace ChangelogService {
     done(label: string, wrote: boolean): void;
   }
 
-  /** One package's (root included) generated changelog entry - what `getEntries`/`generate`
+  /** One package's (root included) generated changelog entry - what `getEntries`/`generateToFile`
    *  return. */
   export interface Entry {
     /** **Whose directory holds the file**, which under `groupBy: 'group'` is the repository root
      *  for every group of more than one - the entry is about all of them. The member whose config
-     *  and tags the entry was resolved from is not carried: it is an implementation detail of the
-     *  group, and naming one member here would read as the entry being that package's. */
+     *  and tags the entry was resolved from is not carried. */
+    /* That member is an implementation detail of the group, and naming one member here would read
+     * as the entry being that package's. */
     package: Package;
     /** Display name for this entry's heading - the group's name under `groupBy: 'group'`,
      *  `"<repo dir name> repository"` for the root package, its own name otherwise (see
      *  `getEntries`'s doc comment on `{{package}}`). */
     label: string;
-    /** `options.version` when the caller gave one, otherwise resolved from git tags rather than
-     *  package.json - see `resolveVersion`. */
+    /** The version of the release tag that closes this segment. For the segment no tag closes
+     *  yet: `options.version` when the caller gave one, otherwise the manifest's version. */
     version: string;
     /** The last commit this entry covers. `generateToFile` writes it into the file as the marker
      *  the next run starts from - see `Entry.filePath`. */
@@ -1411,10 +1423,12 @@ export namespace ChangelogService {
     /** Every section this entry renders, in the order it renders them - the heading a repository
      *  chose through `.rmanrc changelog.titles`, and the lines under it. */
     sections: { title: string; lines: string[] }[];
-    /** The three buckets `Entry` carried before headings were configurable, derived from
-     *  `sections` so they keep meaning what they meant: whatever `feat` and `fix` are listed under,
-     *  and everything else together. A repository that adds a section of its own finds it in
-     *  `other` - the only honest slot for it in a shape that has three. */
+    /** Derived from `sections`: the lines under whatever heading `feat` is listed under. `fixes`
+     *  holds `fix`'s and `other` everything else together, a repository's own sections included. */
+    /* The three buckets `Entry` carried before headings were configurable, derived from
+     * `sections` so they keep meaning what they meant: whatever `feat` and `fix` are listed under,
+     * and everything else together. A repository that adds a section of its own finds it in
+     * `other` - the only honest slot for it in a shape that has three. */
     features: string[];
     fixes: string[];
     other: string[];

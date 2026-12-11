@@ -23,3 +23,12 @@ minimumReleaseAge: 0
 overrides:
   'minimatch@>=7.0.0 <11.0.1': ^11.0.9
   'glob@>=13.0.5 <14.0.6': ^14.0.7
+
+# **typedoc under the minimatch override above.** typedoc 0.28 asks for `minimatch ^10` and calls
+# `Minimatch#matchOne`, which minimatch 11 no longer has, so every run crashed on the entry points
+# (`mini.matchOne is not a function`). No 10.x release carries the GHSA-g3hv-75wg-m249 fix, so
+# pinning typedoc to 10 would reopen the alert; the patch asks the same question through
+# `match(path, partial)`, which 11 keeps. Keyed to the exact version, so a typedoc upgrade fails
+# the install until the patch is redone or dropped. Drop it once typedoc depends on minimatch 11.
+patchedDependencies:
+  typedoc@0.28.20: patches/typedoc@0.28.20.patch

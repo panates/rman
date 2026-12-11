@@ -7,7 +7,7 @@ platform, the npm, docker, cloudflare and spm publish targets, the presets). Spe
 
 Commands (pnpm, never `rman build` - see [repository](docs/decisions/repository.md)):
 `pnpm run build`, `pnpm test`, `pnpm run typecheck`, `pnpm run lint`, `pnpm run smoke`,
-`graphify update .`.
+`pnpm run docs`, `pnpm run docs:check`, `graphify update .`.
 
 This file holds the rules. **The design decisions - the reasoning, the measurements, the approaches
 tried and dropped - are in [`docs/decisions/`](docs/decisions)**, one file per subject. Before
@@ -55,6 +55,9 @@ when there is nothing else.
 - **A new spec gets a control run**: revert the fix, check that it fails.
 - **Run `pnpm run smoke` after any move that changes who imports whom**: `core/` must not statically
   import a platform or a preset (the ESM cycle only the built CLI shows).
+- **A change to the public API regenerates `docs/api` in the same commit** (`pnpm run docs`); CI's
+  `docs:check` fails otherwise. A symbol's TSDoc goes on its declaration, never on an
+  `export { } from` line. Details in [repository.md](docs/decisions/repository.md).
 - **Docs baselines**: `docs/cli-rman.md` and `docs/rman.md` each start with a `docs-baseline`
   block. Diff `src/` from its commit before updating, update only what changed, then bump the
   block. Check anchors with github-slugger's rule after a heading change. A published README links
@@ -76,7 +79,7 @@ when there is nothing else.
 | [publish.md](docs/decisions/publish.md) | `publish`, its targets, `github-release` |
 | [run.md](docs/decisions/run.md) | `RunService`, `list`, `clean` |
 | [testing.md](docs/decisions/testing.md) | fixtures, `smoke`, `typecheck`, eslint `packageDir` |
-| [repository.md](docs/decisions/repository.md) | this repository's pnpm setup, build, `release.yml`, npm auth, linking a build, the docs baselines |
+| [repository.md](docs/decisions/repository.md) | this repository's pnpm setup, build, `release.yml`, npm auth, linking a build, the docs baselines, TypeDoc and `docs/api` |
 
 ## File layout: exported first, private below
 

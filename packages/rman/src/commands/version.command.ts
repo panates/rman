@@ -90,8 +90,11 @@ const config = {
       '"version.changelog", or false - --no-changelog forces it off even when that\'s true.',
     type: 'boolean',
   },
-  /** `target: 'both'`: a flag for one prerelease, and `.rmanrc "version.preid"` for a repository
-   *  that releases on a prerelease line for good (`4.13.3-rev.N`). */
+  /** Makes the bump a prerelease with this identifier - as a flag for one prerelease, or as
+   *  `.rmanrc "version.preid"` for a repository that releases on a prerelease line for good
+   *  (`4.13.3-rev.N`). Every member of a group has to agree on it. */
+  /* `target: 'both'`: a flag for one prerelease, and `.rmanrc "version.preid"` for a repository
+   * that releases on a prerelease line for good (`4.13.3-rev.N`). */
   preid: {
     target: 'both',
     describe:
@@ -102,11 +105,12 @@ const config = {
       'Default: .rmanrc "version.preid", which every member of a group has to agree on.',
     type: 'string',
   },
-  /**
-   * Config-only, from here down: `.rmanrc "version.*"` keys with no reason to be a flag.
+  /** Whether this package takes a version at all. Unset, a package kept out of publishing
+   *  (`publish.skip`, or private) is left out; `true` leaves out one that publishes, `false`
+   *  versions one that does not. */
+  /* Config-only, from here down: `.rmanrc "version.*"` keys with no reason to be a flag.
    * `--message` is `commitMessage`'s flag and is declared above; the rest are settings a repository
-   * states once, not things a single run overrides.
-   */
+   * states once, not things a single run overrides. */
   skip: {
     target: 'config',
     describe:
@@ -170,7 +174,10 @@ const config = {
 } satisfies Record<string, RmanConfig.CommandOption>;
 
 /**
- * The rest of `version.*` - the keys an option **cannot** describe, which is the whole test for
+ * The `version.*` keys beyond the declared options: `stamp`, and the `before`/`exec`/`after` steps
+ * run around the version write.
+ */
+/* The rest of `version.*` - the keys an option **cannot** describe, which is the whole test for
  * belonging here.
  *
  * A `CommandOption` says `type: 'string'` or `type: 'boolean'`. It has no way to say "a path, or
@@ -190,19 +197,17 @@ const config = {
  * `ConfigValue` on a value key is benign (it simply cannot be written as a function yet, which is
  * where every key started), while putting it on a step key is not. That asymmetry is why nothing
  * wraps these automatically - see `CommandConfigFromMetadata` for the half that can be, because an
- * option's value is a value by construction.
- */
+ * option's value is a value by construction. */
 export interface VersionExtraKeys {
   /** Files whose hard-coded version is rewritten to the version being written, in the same commit
    *  as the bump - paths relative to the package's own directory (e.g. `["src/constants.ts"]`).
    *  Per-package cascaded; a listed file a package doesn't have is a silent no-op, so one `"[*]"`
    *  declaration covers a repo where only some packages carry one. A file that *exists* and holds
    *  nothing rewritable is an error instead - unless the entry is `{ file, optional: true }`, which
-   *  is how a shared preset says "stamp it where there is one".
-   *
-   *  Stamping the source, not the build output: a build-time rewrite leaves the checked-in file
-   *  claiming a placeholder, so anything running from source reports that placeholder, git never
-   *  records the released version, and the rewrite has to be redone on every build. */
+   *  is how a shared preset says "stamp it where there is one". */
+  /* Stamping the source, not the build output: a build-time rewrite leaves the checked-in file
+   * claiming a placeholder, so anything running from source reports that placeholder, git never
+   * records the released version, and the rewrite has to be redone on every build. */
   stamp?: ConfigValue<VersionStampEntry | VersionStampEntry[]>;
   /** Command(s) run at the version write itself, when the package does not declare a hook for that
    *  slot of its own (`version` in a Node repository's `package.json#scripts`, whatever a plugin's
@@ -223,14 +228,17 @@ export interface VersionExtraKeys {
  * One `version.stamp` entry: a path, or a path plus the identifier to rewrite when it is not spelled
  * `version` and whether the entry is `optional`.
  *
- * **`optional` marks an entry whose author cannot know whether the file holds a version.** A file
+ * A file that exists and has nothing to rewrite is an error, except for an `optional` entry, which
+ * skips it - for an author who cannot know whether the file holds a version, such as a shared
+ * preset naming one path for every package of a technology. A bare string still throws.
+ */
+/* **`optional` marks an entry whose author cannot know whether the file holds a version.** A file
  * that exists and has nothing to rewrite is otherwise an error - that is what catches a typo'd path
  * or a renamed identifier before it silently ships a stale constant on every release. The case it
  * is wrong for is a *shared preset* naming one path for every package of a technology, which is
  * saying "stamp it where there is one" and cannot know which repositories keep a constant there.
  * A bare string still throws; the asker chooses, the way `file.exists()` and `file.resolve()`
- * already split the same question.
- */
+ * already split the same question. */
 export type VersionStampEntry = string | { file: string; constant?: string; optional?: boolean };
 
 type Args = RmanConfig.ArgsOf<typeof config, typeof COMMAND>;

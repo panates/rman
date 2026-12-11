@@ -165,26 +165,27 @@ export namespace PublishService {
      * send a release somewhere other than `latest`, or a prerelease to a tag that is not its
      * identifier (`next` for every preview, say). See `distTagFor`.
      *
-     * **A plan option rather than an apply-only one**, because the tag is decided in the plan: it
-     * is printed beside each package and recorded as `Entry.distTag`, so `--dry-run` and the JSON
-     * a release pipeline gates on both show where a version is going.
+     * Decided in the plan: printed beside each package and recorded as `Entry.distTag`.
      */
+    /* **A plan option rather than an apply-only one**, because the tag is decided in the plan: it
+     * is printed beside each package and recorded as `Entry.distTag`, so `--dry-run` and the JSON
+     * a release pipeline gates on both show where a version is going. */
     tag?: string;
     /**
      * `npm stage publish` instead of `npm publish` - the version goes into npm's staging queue and
      * is not on the registry until a maintainer runs `npm stage approve`, which is where the 2FA
      * challenge moves to. `false` forces a direct publish even where the config asks for staging;
-     * `undefined` leaves the decision to each package's `.rmanrc "publish.npm.staged"`.
-     *
-     * **A plan option, for the same reason `tag` is one**: what a run is about to do is the thing a
-     * reader confirms and a pipeline gates on, and "this release will not be live when the workflow
-     * goes green" is the most important sentence in the plan when it applies.
+     * `undefined` leaves the decision to each package's `.rmanrc "publish.npm.staged"`. Decided in
+     * the plan and recorded as `Entry.staged`.
      */
+    /* **A plan option, for the same reason `tag` is one**: what a run is about to do is the thing a
+     * reader confirms and a pipeline gates on, and "this release will not be live when the workflow
+     * goes green" is the most important sentence in the plan when it applies. */
     staged?: boolean;
     /** Subdirectory to publish from, relative to the package's own directory - only consulted when
      *  the package doesn't already declare its own `package.json` `publishConfig.directory` (npm's
-     *  native mechanism for this, which always wins when present). A plan option, because the
-     *  manifest in that directory is what the plan decides from. */
+     *  native mechanism for this, which always wins when present). */
+    /* A plan option, because the manifest in that directory is what the plan decides from. */
     contents?: string;
   }
 
@@ -202,74 +203,46 @@ export namespace PublishService {
     version: string;
     status: 'publish' | 'skip' | 'up-to-date' | 'error';
     /** What the registry's **`latest` dist-tag** points at, if anything - only set once a registry
-     *  check actually ran. Reported rather than compared: whether *this* version is published is a
-     *  different question, and `getPlan` answers it from the published `versions`. */
+     *  check actually ran. Reported only: `getPlan` decides whether *this* version is published from
+     *  the published `versions`, not from this. */
+    /* Reported rather than compared: whether *this* version is published is a different question,
+     * and `getPlan` answers it from the published `versions`. */
     registryVersion?: string;
     /**
      * The dist-tag this entry will publish under - `--tag` when given, otherwise the version's own
      * prerelease identifier (`2.0.0-beta.1` → `beta`), and `undefined` for an ordinary release,
-     * which npm puts on `latest`.
-     *
-     * **Decided in the plan and read back by `applyPlan`, rather than recomputed there.** The plan
-     * is what a reader confirms and what a pipeline gates on, so the tag has to be part of what it
-     * says; recomputing at publish time would let the two disagree about where a package is going.
+     * which npm puts on `latest`. Decided in the plan and read back by `applyPlan`.
      */
+    /* **Decided in the plan and read back by `applyPlan`, rather than recomputed there.** The plan
+     * is what a reader confirms and what a pipeline gates on, so the tag has to be part of what it
+     * says; recomputing at publish time would let the two disagree about where a package is going. */
     distTag?: string;
     /**
      * Whether this entry goes into npm's staging queue rather than straight to the registry -
-     * `--staged`, or the package's own `.rmanrc "publish.npm.staged"`.
+     * `--staged`, or the package's own `.rmanrc "publish.npm.staged"`. Decided in the plan and read
+     * back by `applyPlan`, exactly as `distTag` is.
      *
-     * Decided in the plan and read back by `applyPlan`, exactly as `distTag` is: a plan that said
-     * "staged" while the command published directly would be the one disagreement that cannot be
-     * undone, since a live version cannot be unpublished after 72 hours.
+     * A staged entry still has status `publish`: `npm view` does not report the staging queue, so a
+     * run repeated before the approval proposes the same package again.
+     */
+    /* Decided in the plan because a plan that said "staged" while the command published directly
+     * would be the one disagreement that cannot be undone, since a live version cannot be
+     * unpublished after 72 hours.
      *
      * **A staged entry still reads `publish`, not a status of its own**, and that is a limitation
      * rather than a decision: rman's question is "is this version on the registry", and a pending
      * version is not - `npm view` does not report the queue. So a second run proposes the same
      * package again, and whether npm accepts a duplicate stage is npm's answer to give, not rman's
-     * to guess. Watch this if a run is ever repeated before an approval.
-     */
+     * to guess. Watch this if a run is ever repeated before an approval. */
     staged?: boolean;
     /** `PublishTarget.Entry`'s own field - what the core's `publish` prints beside the package
-     *  name. Carries the dist-tag, so where a version is going is visible in the plan and in
-     *  `--dry-run --json` without the core knowing anything about npm. */
+     *  name. Carries the dist-tag, so it shows in the plan and in `--dry-run --json`. */
+    /* Carried here so where a version is going is visible without the core knowing anything about
+     * npm. */
     detail?: string;
     reason?: string;
   }
 
-  /**
-   * Computes what `publish` *would* do, across every non-private package (topological order,
-   * dependencies before dependents) - never touches the registry to publish anything, just
-   * queries it to decide, so it's safe to call any time, including as the plan a bare
-   * `rman publish` shows before asking for confirmation.
-   *
-   * **Whether a package is private is decided from the manifest that would be published.** From a
-   * build directory that is the one `publish` derives (see `derivePublishManifest`): `private` there
-   * only when the source has it and no `publishConfig`. In place it is the source's own. A build
-   * directory that is missing or holds nothing but a `package.json` is an `'error'`: nothing has been
-   * built to publish. Each remaining package's **dist-tag**
-   * is settled next (`distTagFor`): usually derived from the version itself, `'error'` in the two
-   * cases with nothing to derive - that one is about the invocation rather than the package, so it
-   * is answered before anything touches the network. A package with uncommitted local changes is
-   * `'error'` too (aborts the whole plan) unless `options.ignoreDirty` downgrades it to `'skip'`
-   * instead - same rule `version` uses, since publishing untracked local edits is worse than a bad
-   * commit.
-   *
-   * Otherwise the registry decides, via one `npmViewPackage` per remaining package (run
-   * concurrently): **the local version being among the published `versions`** is `'up-to-date'`,
-   * anything else - including never having been published at all - is `'publish'`, and a lookup
-   * the registry gave no answer to (no access, no network) is `'error'`. Deliberately not
-   * a comparison against `latest`, which answers a different question and disagrees with this one
-   * the moment a prerelease ships under its own dist-tag; see `npmViewPackage`.
-   *
-   * Deliberately decoupled from `version`: this only ever looks at what's *currently* on disk and
-   * on the registry, never at whether `version` was just run - so it works equally well right
-   * after a version bump, or standing alone in a release pipeline that bumped days earlier.
-   *
-   * A monorepo's root package is never a candidate at all - `repository.getPackages()` already
-   * excludes it for a real monorepo (it only doubles as "the" package in a single-package repo,
-   * where it's a normal candidate like any other).
-   */
   /**
    * Why the npm target leaves `pkg` alone, from its manifest alone - `'private package'`, or
    * `undefined` when it would be published. `rman list` asks this to grey a package out.
@@ -313,6 +286,36 @@ export namespace PublishService {
     return resolveRegistry(pkg, undefined);
   }
 
+  /**
+   * Computes what `publish` would do for every non-private package, in topological order. It
+   * queries the registry but publishes nothing, so it is safe to call at any time.
+   *
+   * - **Private** is decided from the manifest that would be published: from a build directory,
+   *   the one `publish` derives (`private` only when the source has it and no `publishConfig`); in
+   *   place, the source's own. A build directory that is missing or holds only a `package.json` is
+   *   `'error'`.
+   * - The **dist-tag** is settled next (`distTagFor`); `'error'` when none can be derived.
+   * - **Uncommitted changes** are `'error'`, which aborts the plan, unless `options.ignoreDirty`
+   *   makes them `'skip'`.
+   * - Then the **registry** decides: the local version among the published `versions` is
+   *   `'up-to-date'`, anything else (never published included) is `'publish'`, and a lookup that
+   *   got no answer is `'error'`.
+   *
+   * A monorepo's root package is never a candidate; in a single-package repository the root is the
+   * package.
+   */
+  /* The dirty rule is the same one `version` uses, since publishing untracked local edits is worse
+   * than a bad commit. The dist-tag case is about the invocation rather than the package, so it is
+   * answered before anything touches the network. Registry lookups run concurrently, one
+   * `npmViewPackage` per remaining package.
+   *
+   * Deliberately not a comparison against `latest`, which answers a different question and
+   * disagrees with this one the moment a prerelease ships under its own dist-tag; see
+   * `npmViewPackage`.
+   *
+   * Deliberately decoupled from `version`: this only ever looks at what's *currently* on disk and
+   * on the registry, never at whether `version` was just run - so it works equally well right
+   * after a version bump, or standing alone in a release pipeline that bumped days earlier. */
   export async function getPlan(repository: Repository, options: Options = {}, deps: Deps = {}): Promise<Entry[]> {
     const git = new GitHelper({ cwd: repository.dirname });
     const packages = filterPackages(repository.getPackages({ toposort: true }), options).filter(
@@ -475,24 +478,27 @@ export namespace PublishService {
 
   /**
    * Publishes every `'publish'` entry in `plan`, topological order (already `plan`'s own order -
-   * see `getPlan`), via the configured `packageManager`'s own `publish` command. Sequential, not
-   * concurrent: unlike `run`/`build`, a package genuinely needs its own dependencies to have
-   * landed on the registry first, and publishing is rare enough (once per release) that the
-   * simplicity is worth more than the parallelism `run` gets from `power-tasks`.
+   * see `getPlan`), via the configured `packageManager`'s own `publish` command, one at a time.
    *
    * If a package fails, every other still-pending entry that **a consumer's install needs it for**
-   * (transitively) is marked `'error'` too and never attempted - publishing a package whose own new
-   * dependency range points at a version that never actually reached the registry would hand
-   * consumers a broken install. A package's own failure doesn't stop unrelated packages elsewhere in
-   * the plan, though, nor one that lists it only where an install does not need it (see
-   * `consumerNeeds`).
+   * (transitively) is marked `'error'` too and never attempted. A package's own failure doesn't stop
+   * unrelated packages elsewhere in the plan, though, nor one that lists it only where an install
+   * does not need it (see `consumerNeeds`).
    *
    * A publish that fails for a reason that is not the package's - a Sigstore transparency-log
    * conflict, a registry 5xx or 429, a dropped connection - is tried again, up to
    * `deps.retryDelaysMs.length` more times (default after 10 and 30 seconds). Before each retry the
    * registry is asked whether the version landed anyway; if it did, the entry counts as published.
    */
-  /* **Asked for after opra's 1.34.0 release.** `@opra/socketio` failed on
+  /* Sequential, not concurrent: unlike `run`/`build`, a package genuinely needs its own
+   * dependencies to have landed on the registry first, and publishing is rare enough (once per
+   * release) that the simplicity is worth more than the parallelism `run` gets from `power-tasks`.
+   *
+   * Dependents of a failed package are not attempted because publishing a package whose own new
+   * dependency range points at a version that never actually reached the registry would hand
+   * consumers a broken install.
+   *
+   * **Retries asked for after opra's 1.34.0 release.** `@opra/socketio` failed on
    * `TLOG_CREATE_ENTRY_ERROR (409) an equivalent entry already exists in the transparency log` -
    * provenance signing, nothing about the package - and was not tried again: 18 of 20 packages
    * published, `nestjs-socketio` was blocked behind it, the Publish step failed and the GitHub

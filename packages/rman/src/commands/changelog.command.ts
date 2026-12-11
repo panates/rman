@@ -29,8 +29,10 @@ const config = {
     describe: "Prepend the entry into each package's own changelog file instead of printing it",
     type: 'boolean',
   },
-  /** The one option here that is also a config key - hence `'both'`, and hence this command
-   *  contributing `changelog.filePath` to `RmanConfig`. */
+  /** With `--write`, the file to prepend into, relative to each package's own directory - default
+   *  `CHANGELOG.md`. */
+  /* The one option here that is also a config key - hence `'both'`, and hence this command
+   * contributing `changelog.filePath` to `RmanConfig`. */
   filePath: {
     target: 'both',
     cliName: 'file-path',
@@ -55,11 +57,10 @@ const config = {
       'otherwise the heading shows the previous release.',
     type: 'string',
   },
-  /**
-   * Config-only, from here down - `.rmanrc "changelog.*"` keys with no reason to be a flag. All
+  /** Conventional-commit types to leave out of the notes entirely (e.g. `["chore", "ci"]`). */
+  /* Config-only, from here down - `.rmanrc "changelog.*"` keys with no reason to be a flag. All
    * three are plain strings or a string list, so this command needs no `Extra` at all: its whole
-   * config block is derived from what is declared here.
-   */
+   * config block is derived from what is declared here. */
   ignoreTypes: {
     target: 'config',
     describe: 'Conventional-commit types to leave out of the notes entirely (e.g. ["chore", "ci"])',
@@ -74,17 +75,20 @@ const config = {
     type: 'string',
   },
   /**
-   * **Default `true`, so the flag that does something is `--no-commit-hash`.** GitHub autolinks a
-   * bare abbreviated sha wherever it renders Markdown inside a repository, so the plain
-   * `(a1b2c3d)` this writes is a link on the page and stays readable in a terminal - which a
-   * hand-built `[a1b2c3d](https://.../commit/a1b2c3d)` would not be, and which rman could not build
-   * anyway without knowing the forge.
+   * Whether each line ends with its commit's short sha, as a plain `(a1b2c3d)`. **Default `true`,
+   * so the flag that does something is `--no-commit-hash`** - for notes read outside the
+   * repository, where GitHub does not autolink the sha.
+   */
+  /* GitHub autolinks a bare abbreviated sha wherever it renders Markdown inside a repository, so
+   * the plain `(a1b2c3d)` this writes is a link on the page and stays readable in a terminal -
+   * which a hand-built `[a1b2c3d](https://.../commit/a1b2c3d)` would not be, and which rman could
+   * not build anyway without knowing the forge.
    *
    * `'both'` rather than config-only: it is a lasting preference, and it is also the one thing a
    * caller may want to turn off for a single run - `github-release` bodies are rendered in the same
    * repository, but notes pasted somewhere else lose the autolinking and keep the noise.
-   */
-  /* **No `default: true` here, and that is the trap `unreleased` already avoids** - the default
+   *
+   * **No `default: true` here, and that is the trap `unreleased` already avoids** - the default
    * lives in `withCommitHash`. Declared as a yargs default, an omitted flag arrives as `true`
    * rather than `undefined`, so the flag would win over `.rmanrc changelog.commitHash` on every run
    * and the config key could never turn it off. The precedence rule everywhere is *the flag wins
@@ -107,18 +111,12 @@ const config = {
     type: 'string',
   },
   /**
-   * **Where a package's history starts being worth documenting**, as one key taking whichever form
-   * the answer naturally has - a version or tag, a date, or a commit.
-   *
-   * `'both'`, because it is a lasting fact about the package ("we do not publish what happened
-   * before 2.0"), not a decision per run. That is also what separates it from `--from`, which those
-   * three forms would otherwise duplicate: `--from` is this run's boundary and applies identically
-   * to every package, while this lives in `.rmanrc`, is cascaded per package, and still holds on
-   * the run after next.
+   * Whether the commits not released yet get an entry. **Default `true`, so the flag that does
+   * something is `--no-unreleased`** - for a changelog of released history, with the work in
+   * progress left out. (`auto-changelog` defaults it off.)
    */
-  /**
-   * **Default `true`, so the flag that does something is `--no-unreleased`** - and that is the one
-   * place this deliberately differs from `auto-changelog`, which defaults it off.
+  /* Default `true` is the one place this deliberately differs from `auto-changelog`, which
+   * defaults it off.
    *
    * There, a changelog is generated from a finished history and the unreleased section is the
    * unusual thing to want. Here it is the *ordinary* one: `rman changelog` exists to answer what is
@@ -128,8 +126,7 @@ const config = {
    * `version --changelog` silently write nothing.
    *
    * What it *is* for is the other direction, which only became possible once `--write` started
-   * backfilling: a changelog of released history, with the work in progress left out.
-   */
+   * backfilling: a changelog of released history, with the work in progress left out. */
   unreleased: {
     target: 'both',
     describe:
@@ -137,26 +134,6 @@ const config = {
       '--no-unreleased for a changelog of released history only',
     type: 'boolean',
   },
-  /**
-   * **What one changelog file is about.** `'package'` gives every package its own; `'group'` gives
-   * one to each set of packages that versions and releases together (`.rmanrc group`), written at
-   * the repository root - `CHANGELOG.md` for the default group, `CHANGELOG-<name>.md` for a named
-   * one. A `group: false` package is a group of itself either way, so its file stays its own.
-   *
-   * **`'package'` is the default because changing a repository's layout silently is not something a
-   * minor release may do**, not because it is the better answer. For a repository releasing along
-   * one line it is measurably the worse one: every package is bumped together, so most of them have
-   * no commit of their own and get a file that only ever says "Updated dependencies" - measured on
-   * `panates/sqb`, fifteen of seventeen. The whole release is then readable nowhere.
-   *
-   * Read off the repository root and nowhere else - see `changelogGroupBy`.
-   */
-  /**
-   * **The panel is drawn on stderr, not stdout**, which is the whole reason this needed a change
-   * rather than a call: `changelog` is `printsDocument`, so `rman changelog > NOTES.md` would
-   * otherwise capture the panel's cursor-movement codes into the notes. Same reasoning the status
-   * region already carries.
-   */
   /**
    * **Implies `--write`, because there is nothing else it could mean.** "Rebuild the changelog"
    * with no file to rebuild would either print (which `rman changelog --from <first-tag>` already
@@ -169,11 +146,31 @@ const config = {
       'implies --write, and replaces what is in the file rather than prepending to it',
     type: 'boolean',
   },
+  /**
+   * Show a live progress panel - default true; auto-disabled when stderr is not a TTY. **The panel
+   * is drawn on stderr, not stdout**, so `rman changelog > NOTES.md` captures only the notes.
+   */
+  /* Stderr is the whole reason this needed a change rather than a call: `changelog` is
+   * `printsDocument`, so `rman changelog > NOTES.md` would otherwise capture the panel's
+   * cursor-movement codes into the notes. Same reasoning the status region already carries. */
   progress: {
     target: 'both',
     describe: 'Show a live progress panel (default: true; auto-disabled when stderr is not a TTY)',
     type: 'boolean',
   },
+  /**
+   * **What one changelog file is about.** `'package'` gives every package its own; `'group'` gives
+   * one to each set of packages that versions and releases together (`.rmanrc group`), written at
+   * the repository root - `CHANGELOG.md` for the default group, `CHANGELOG-<name>.md` for a named
+   * one. A `group: false` package is a group of itself either way, so its file stays its own.
+   *
+   * Default `'package'`. Read off the repository root and nowhere else - see `changelogGroupBy`.
+   */
+  /* **`'package'` is the default because changing a repository's layout silently is not something a
+   * minor release may do**, not because it is the better answer. For a repository releasing along
+   * one line it is measurably the worse one: every package is bumped together, so most of them have
+   * no commit of their own and get a file that only ever says "Updated dependencies" - measured on
+   * `panates/sqb`, fifteen of seventeen. The whole release is then readable nowhere. */
   groupBy: {
     target: 'both',
     cliName: 'group-by',
@@ -183,6 +180,17 @@ const config = {
     type: 'string',
     choices: ['package', 'group'] as const,
   },
+  /**
+   * **Where a package's history starts being worth documenting**, as one key taking whichever form
+   * the answer naturally has - a version or release tag (inclusive), a `YYYY-MM-DD` date, or a
+   * commit. Releases older than it are left out. Cascaded per package, unlike `--from`, which is
+   * one run's boundary applied to every package.
+   */
+  /* `'both'`, because it is a lasting fact about the package ("we do not publish what happened
+   * before 2.0"), not a decision per run. That is also what separates it from `--from`, which those
+   * three forms would otherwise duplicate: `--from` is this run's boundary and applies identically
+   * to every package, while this lives in `.rmanrc`, is cascaded per package, and still holds on
+   * the run after next. */
   startingAt: {
     target: 'both',
     cliName: 'starting-at',
@@ -249,12 +257,12 @@ export interface ChangelogExtraKeys {
    * The order the sections come out in, as a list of commit **types** - `['fix', 'feat', 'docs']`.
    * Per-package cascaded.
    *
-   * Separate from `titles` because they are separate decisions, and letting one key do both was
-   * the wrong shape: `titles` patches a heading's *wording*, so a repository renaming `feat` would
-   * otherwise also be silently re-deciding where it sits. A type left out keeps its place after the
-   * listed ones; `'*'` is always last whatever this says, since a catch-all in the middle swallows
-   * the sections after it.
+   * A type left out keeps its place after the listed ones; `'*'` is always last whatever this says.
    */
+  /* Separate from `titles` because they are separate decisions, and letting one key do both was
+   * the wrong shape: `titles` patches a heading's *wording*, so a repository renaming `feat` would
+   * otherwise also be silently re-deciding where it sits. `'*'` is always last since a catch-all in
+   * the middle swallows the sections after it. */
   sortTitles?: ConfigValue<string[]>;
 }
 

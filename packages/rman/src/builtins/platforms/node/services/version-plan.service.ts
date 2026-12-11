@@ -7,16 +7,16 @@ import { NPM_TARGET } from '../../../publish-targets/npm/npm-publish-target.js';
 import { type NpmPackageView, npmViewPackage } from '../../../publish-targets/npm/npm-view.js';
 import { PublishService } from './publish.service.js';
 /**
- * How a release is planned for an npm repository.
- *
- * rman's core holds the parts that are true of any repository - groups, conventional-commit
- * severities, the cascade mechanics, the monorepo root's release identity - and leaves two decisions
- * abstract because they are statements about an *ecosystem* rather than about releases. This is
- * npm's pair of answers.
+ * How a release is planned for an npm repository: npm's answers to the two decisions
+ * `VersionPlanService` leaves abstract, `detectBoundary` and `cascade`.
  *
  * Registered through the plugin's `versionPlanner`, so `rman version` works in a
  * repository that registered the `node` built-in and say what is missing in one that did not.
  */
+/* rman's core holds the parts that are true of any repository - groups, conventional-commit
+ * severities, the cascade mechanics, the monorepo root's release identity - and leaves two decisions
+ * abstract because they are statements about an *ecosystem* rather than about releases. This is
+ * npm's pair of answers. */
 export class NodeVersionPlanService extends VersionPlanService {
   /**
    * The shared `ChangeHashService.detect`, unmodified: this package's own latest release tag, and failing

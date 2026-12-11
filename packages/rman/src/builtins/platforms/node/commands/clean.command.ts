@@ -44,8 +44,9 @@ const config = {
  */
 export interface CleanExtraKeys {
   /** Extra files and directories to remove, beyond TypeScript's own output - globs relative to
-   *  each package's own directory. Per-package cascaded; a package declaring its own `clean` block
-   *  replaces the root's entirely for itself, rather than combining with it. */
+   *  each package's own directory. Per-package cascaded: the `clean` block merges key by key with
+   *  the one above it, and a package's own `include` list replaces the inherited one (write
+   *  `${{ [...value, 'x'] }}` to add to it). Default: none. */
   include?: ConfigValue<string | string[]>;
   /** Globs to keep, applied after `include`. */
   exclude?: ConfigValue<string | string[]>;

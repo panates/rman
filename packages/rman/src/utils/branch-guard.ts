@@ -14,7 +14,12 @@ export interface BranchGuardOptions {
 
 /**
  * `--allow-branch`/`--ignore-branch` as a declaration, to spread into a command's `config` block.
- * See `packageFilterOptions` for why this is `satisfies` rather than an annotation.
+ * Read them back with `readBranchGuardOptions` and check them with `assertAllowedBranch`.
+ *
+ * **`target: 'cli'`, even though `allowBranch` *is* a config key**: the config key is a repo-wide
+ * core key read off the root, so a command that reads it names it in `configKeys`.
+ */
+/* See `packageFilterOptions` for why this is `satisfies` rather than an annotation.
  *
  * **The key is the camelCase one and `cliName` carries the flag's spelling.** `allowBranch` is what
  * a `.rmanrc` writes and what `assertAllowedBranch` reads off the config; `--allow-branch` is what
@@ -22,11 +27,9 @@ export interface BranchGuardOptions {
  * is why `applyBranchGuardOptions` declares `'allow-branch'` and `readBranchGuardOptions` reads
  * `args.allowBranch`.
  *
- * **`target: 'cli'`, even though `allowBranch` *is* a config key.** It is a repo-wide core key read
- * off the root, not any command's - so it belongs on `RmanConfig` directly, and a command that
- * reads it names it in `configKeys`. Declaring it `'both'` here would contribute `version.allowBranch`,
- * which nothing reads.
- */
+ * `allowBranch` is a repo-wide core key read off the root, not any command's - so it belongs on
+ * `RmanConfig` directly. Declaring it `'both'` here would contribute `version.allowBranch`, which
+ * nothing reads. */
 export const branchGuardOptions = {
   allowBranch: {
     target: 'cli',
@@ -46,8 +49,9 @@ export const branchGuardOptions = {
   },
 } satisfies Record<string, RmanConfig.CommandOption>;
 
-/** `--allow-branch`/`--ignore-branch`, the same shape and describe text in every command that
- *  supports them - mirrors `package-filter.ts`'s own `applyPackageFilterOptions`. */
+/** Adds `--allow-branch`/`--ignore-branch` to a yargs command, with the same shape and describe
+ *  text in every command that supports them. */
+/* Mirrors `package-filter.ts`'s own `applyPackageFilterOptions`. */
 export function applyBranchGuardOptions<T>(cmd: Argv<T>): Argv<T> {
   return cmd
     .option('allow-branch', {
@@ -74,15 +78,17 @@ export function readBranchGuardOptions(args: any): BranchGuardOptions {
 /**
  * Refuses to let the command continue when the current branch doesn't satisfy `options` - an
  * explicit CLI `allowBranch`/`ignoreBranch` replaces the root's own (cascade-free) `.rmanrc`
- * equivalent entirely, same as `packageManager`'s own CLI-over-config precedence; with neither
- * set anywhere, every branch is allowed (this is purely opt-in, same as GitHub Actions' workflows
- * running on every branch until a `branches:` filter is added). A detached HEAD (or a directory
- * that isn't a git repository at all) is never blocked - there's no branch name to check against.
+ * equivalent entirely; with neither set anywhere, every branch is allowed. A detached HEAD (or a
+ * directory that isn't a git repository at all) is never blocked - there's no branch name to check
+ * against.
  *
- * Already prints its own message and marks the error `logged` before throwing (matching every
- * other guard check's convention in this codebase, e.g. `version`'s own dirty-check) - callers
- * just need to `await` it before doing anything else.
+ * Already prints its own message and marks the error `logged` before throwing - callers just need
+ * to `await` it before doing anything else.
  */
+/* CLI-over-config is the same precedence as `packageManager`'s own. Purely opt-in, same as GitHub
+ * Actions' workflows running on every branch until a `branches:` filter is added. Printing and
+ * marking `logged` matches every other guard check's convention in this codebase, e.g. `version`'s
+ * own dirty-check. */
 export async function assertAllowedBranch(repository: Repository, options: BranchGuardOptions = {}): Promise<void> {
   const allow = options.allowBranch ?? repository.config?.allowBranch;
   const ignore = options.ignoreBranch ?? repository.config?.ignoreBranch;

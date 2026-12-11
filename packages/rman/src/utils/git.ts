@@ -27,8 +27,8 @@ export class GitHelper {
     this.cwd = options?.cwd || process.cwd();
   }
 
-  /** The current branch name, or `undefined` in detached HEAD state (or outside a git repository) -
-   *  what `branch-guard.ts` checks `allowBranch`/`ignoreBranch` against. */
+  /** The current branch name, or `undefined` in detached HEAD state (or outside a git repository). */
+  /* What `branch-guard.ts` checks `allowBranch`/`ignoreBranch` against. */
   async currentBranch(): Promise<string | undefined> {
     try {
       const { stdout } = await execFileAsync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: this.cwd });
@@ -118,9 +118,10 @@ export class GitHelper {
   }
 
   /** Every commit reachable from HEAD, oldest first - for a boundary-free "everything so far"
-   *  view (e.g. a package that's never been tagged/released at all, so there's no "since" ref to
-   *  measure from and `listCommits()`'s own no-hash fallback, upstream push status, doesn't apply -
-   *  a repo with no configured remote at all is common and shouldn't read as "nothing happened"). */
+   *  view, such as a package that has never been tagged or released. */
+  /* E.g. a package that's never been tagged/released at all, so there's no "since" ref to measure
+   * from and `listCommits()`'s own no-hash fallback, upstream push status, doesn't apply - a repo
+   * with no configured remote at all is common and shouldn't read as "nothing happened". */
   async listAllCommits(options?: { onProgress?: GitHelper.CommitProgress }): Promise<CommitInfo[]> {
     let stdout: string;
     try {
@@ -213,16 +214,15 @@ export class GitHelper {
     }
   }
 
-  /** Whether `tag` exists as an exact git tag name (not a glob - a literal ref check). */
   /**
    * Every tag matching `pattern`, paired with the **commit** it points at - newest version first,
-   * the same order `listTags` returns.
-   *
-   * `%(*objectname)` is the dereferenced target and is empty for a lightweight tag, so the commit
+   * the same order `listTags` returns. An annotated tag is paired with the commit it points at, not
+   * with the tag object.
+   */
+  /* `%(*objectname)` is the dereferenced target and is empty for a lightweight tag, so the commit
    * is that or `%(objectname)`. rman's own tags are lightweight; a repository's existing ones may
    * not be, and an annotated tag's `objectname` is the *tag object*, which matches no commit and
-   * would make the tag silently invisible to anything comparing shas.
-   */
+   * would make the tag silently invisible to anything comparing shas. */
   async listTagCommits(pattern: string): Promise<{ tag: string; sha: string }[]> {
     try {
       const { stdout } = await execFileAsync(
@@ -245,6 +245,7 @@ export class GitHelper {
     }
   }
 
+  /** Whether `tag` exists as an exact git tag name (not a glob - a literal ref check). */
   async tagExists(tag: string): Promise<boolean> {
     try {
       await execFileAsync('git', ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`], { cwd: this.cwd });
@@ -371,9 +372,9 @@ export class GitHelper {
     }
   }
 
-  /** The most recent tag matching the glob `pattern` that HEAD actually descends from (unlike
-   *  `listTags`, this follows commit ancestry rather than just sorting tag names - the right
-   *  choice for a single repo-wide tag scheme, where a package has no tag of its own). */
+  /** The most recent tag matching the glob `pattern` that `ref` (default HEAD) actually descends
+   *  from - unlike `listTags`, this follows commit ancestry rather than just sorting tag names. */
+  /* The right choice for a single repo-wide tag scheme, where a package has no tag of its own. */
   async describeTag(pattern: string, ref = 'HEAD'): Promise<string | undefined> {
     try {
       const { stdout } = await execFileAsync('git', ['describe', '--tags', '--abbrev=0', '--match', pattern, ref], {
@@ -385,16 +386,10 @@ export class GitHelper {
     }
   }
 
-  /** The repository's very first commit (the oldest root commit, for a history with several) -
-   *  `undefined` for a repository with no commits at all. The "since the beginning" boundary for
-   *  a package being released for the first time, with no earlier tag to measure from. */
-  /** HEAD's own sha, or `undefined` in a repository with no commits yet (or none at all) - the
-   *  same "answer nothing rather than throw" shape `rootCommit` and `describeTag` take, because
-   *  every caller here already has a "nothing to go on" branch. */
-  /** The date a ref points at, as `YYYY-MM-DD`. The **committer** date, not the author's: a
-   *  rebased or cherry-picked release commit was authored earlier than it shipped, and what a
-   *  changelog heading states is when the release happened. `undefined` for a ref that resolves to
-   *  nothing. */
+  /** The date a ref points at, as `YYYY-MM-DD` - the **committer** date, not the author's.
+   *  `undefined` for a ref that resolves to nothing. */
+  /* The committer date because a rebased or cherry-picked release commit was authored earlier than
+   * it shipped, and what a changelog heading states is when the release happened. */
   async commitDate(ref: string): Promise<string | undefined> {
     try {
       const { stdout } = await execFileAsync('git', ['log', '-1', '--format=%cI', ref], { cwd: this.cwd });
@@ -405,8 +400,10 @@ export class GitHelper {
   }
 
   /** The commit `ref` names - a sha, a tag, a branch - or `undefined` when git does not recognize
-   *  it. `^{commit}` so an annotated tag answers with the commit rather than the tag object, and
-   *  so a tree or blob answers with nothing rather than a sha that matches no commit. */
+   *  it. An annotated tag answers with the commit rather than the tag object, and a tree or blob
+   *  answers with `undefined`. */
+  /* `^{commit}` so an annotated tag answers with the commit rather than the tag object, and so a
+   * tree or blob answers with nothing rather than a sha that matches no commit. */
   async resolveCommit(ref: string): Promise<string | undefined> {
     try {
       const { stdout } = await execFileAsync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], {
@@ -418,6 +415,9 @@ export class GitHelper {
     }
   }
 
+  /** HEAD's own sha, or `undefined` in a repository with no commits yet (or none at all) - the
+   *  same "answer nothing rather than throw" shape `rootCommit` and `describeTag` take, because
+   *  every caller here already has a "nothing to go on" branch. */
   async headSha(): Promise<string | undefined> {
     try {
       const { stdout } = await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: this.cwd });
@@ -427,6 +427,9 @@ export class GitHelper {
     }
   }
 
+  /** The repository's very first commit (the oldest root commit, for a history with several) -
+   *  `undefined` for a repository with no commits at all. The "since the beginning" boundary for
+   *  a package being released for the first time, with no earlier tag to measure from. */
   async rootCommit(): Promise<string | undefined> {
     try {
       const { stdout } = await execFileAsync('git', ['rev-list', '--max-parents=0', 'HEAD'], { cwd: this.cwd });
@@ -441,10 +444,10 @@ export class GitHelper {
    * Stages and commits exactly `files` (relative to `cwd`, or absolute) with `message` - never a
    * blanket `git add -A`, so the commit only ever contains what the caller explicitly asked for.
    *
-   * Returns the **short sha** of the commit it made. It used to return nothing, which left every
-   * caller unable to say what it had just done: `version` made up to one commit per group and
-   * reported none of them.
+   * Returns the **short sha** of the commit it made.
    */
+  /* It used to return nothing, which left every caller unable to say what it had just done:
+   * `version` made up to one commit per group and reported none of them. */
   async commit(files: string[], message: string): Promise<string> {
     try {
       await execFileAsync('git', ['add', '--', ...files], { cwd: this.cwd });
@@ -491,7 +494,8 @@ export class GitHelper {
   }
 
   /** `git remote get-url <remote>` (default `"origin"`) - `undefined` when that remote isn't
-   *  configured at all, which is a perfectly normal state for a local-only repository. */
+   *  configured at all. */
+  /* Which is a perfectly normal state for a local-only repository. */
   async remoteUrl(remote = 'origin'): Promise<string | undefined> {
     try {
       const { stdout } = await execFileAsync('git', ['remote', 'get-url', remote], { cwd: this.cwd });

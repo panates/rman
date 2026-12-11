@@ -6,9 +6,17 @@ import type { Repository } from '../classes/repository.js';
 import type { RunStepValue } from './run-step.js';
 
 /**
- * **Where a package's artifact ships, as a contribution.**
+ * **Where a package's artifact ships, as a contribution** - one answer to "is this version on the
+ * registry, and how do I push it", registered by a plugin and used by the `publish` command.
  *
- * `publish` used to be `rman-node`'s command, and that was backwards in a way worth stating: the
+ * A target owns three things:
+ *
+ * - **Which packages are its own by default** (`platforms`, `claims`).
+ * - **Its own CLI options**, merged into `publish`'s by the command.
+ * - **`getPlan`/`applyPlan`** - what it would publish, then publishing it. `--dry-run` and the
+ *   confirmation prompt are the command's business, not the target's.
+ */
+/* `publish` used to be `rman-node`'s command, and that was backwards in a way worth stating: the
  * command itself is about a *repository* - which packages are candidates, which versions are
  * already out there, what order to push them in, what to print - and none of that is npm's. What is
  * npm's is one answer to "is this version on the registry, and how do I push it", which is exactly
@@ -18,30 +26,27 @@ import type { RunStepValue } from './run-step.js';
  * So: the core ships `publish` and the `docker` target, the `node` built-in contributes `npm`, and a
  * repository in any other ecosystem contributes its own without either package knowing about it.
  *
- * A target owns three things and no more:
- *
- * - **Which packages are its own by default** (`claims`) - see below.
- * - **Its own CLI options**, merged into `publish`'s by the command. Every flag that only meant
- *   something to npm (`--access`, `--tag`, `--otp`, `--registry`, `--userconfig`, `--contents`,
- *   `--package-manager`) is declared here now instead of on a command the core would otherwise have
- *   to know them all in advance.
- * - **`getPlan`/`applyPlan`** - the same two-step shape every other rman service uses, and the
- *   reason `--dry-run` and the confirmation prompt are the command's business rather than each
- *   target's.
- */
+ * A target owns three things and no more. Every flag that only meant something to npm (`--access`,
+ * `--tag`, `--otp`, `--registry`, `--userconfig`, `--contents`, `--package-manager`) is declared on
+ * the target now instead of on a command the core would otherwise have to know them all in
+ * advance. `getPlan`/`applyPlan` is the same two-step shape every other rman service uses, and the
+ * reason `--dry-run` and the confirmation prompt are the command's business rather than each
+ * target's. */
 export interface PublishTarget {
   /** The name `publish.target` and `--target` use, and the label printed beside a package. */
   readonly name: string;
-  /** One line for `--target`'s help - a reader asking `rman publish --help` in a polyglot
-   *  repository has no other way to find out which targets are even installed. */
+  /** One line for `--target`'s help in `rman publish --help`. */
+  /* A reader asking `rman publish --help` in a polyglot repository has no other way to find out
+   * which targets are even installed. */
   readonly describe?: string;
   /**
    * This target's own flags, merged into `publish`'s options.
    *
-   * Flat, not namespaced: `--tag` reads better than `--npm-tag`, and two targets colliding on a
-   * name is refused loudly by the command rather than resolved by a rule nobody would remember.
-   * Name a flag for the target when it genuinely belongs to one (`--docker-namespace`).
+   * Flat, not namespaced; two targets declaring the same name are refused by the command. Name a
+   * flag for the target when it genuinely belongs to one (`--docker-namespace`).
    */
+  /* Flat, not namespaced: `--tag` reads better than `--npm-tag`, and two targets colliding on a
+   * name is refused loudly by the command rather than resolved by a rule nobody would remember. */
   readonly options?: Record<string, RmanConfig.CommandOption>;
   /**
    * Applied after every target without it. For a target whose artifact is built **from** what the
@@ -54,8 +59,7 @@ export interface PublishTarget {
   readonly publishesLast?: boolean;
   /**
    * The technologies this target is for, by `Platform.name` - `['node']` for `npm`. Absent means
-   * every platform, which is what a technology-agnostic target says: any package can carry a
-   * Dockerfile, so `docker` declares none.
+   * every platform, which is what a technology-agnostic target says (`docker` declares none).
    *
    * On its own it is the whole of `claims`: a package of one of these platforms that declares no
    * `publish.target` ships here. With `claims` beside it, this narrows first and `claims` decides
@@ -63,7 +67,9 @@ export interface PublishTarget {
    *
    * The same word `CommandMetadata.platforms` uses, and the same question.
    */
-  /* It does **not** override a package's own `publish.target` - see `shipsTo`. A Cargo package
+  /* Any package can carry a Dockerfile, so `docker` declares none.
+   *
+   * It does **not** override a package's own `publish.target` - see `shipsTo`. A Cargo package
    * writing `publish: { target: 'npm' }` still ships to npm, deliberately: this is the default for
    * a package that said nothing, not a rule about who may say what. That is the one place it parts
    * from `CommandMetadata.platforms`, which is a hard limit. */
@@ -118,8 +124,8 @@ export interface PublishTarget {
    * enough; this is the other half. A question each target answers for its own registry, so the
    * core knows nothing about npm. */
   waitUntilAvailable?(ctx: PublishTarget.Context, published: PublishTarget.Entry[]): Promise<PublishTarget.Entry[]>;
-  /** What this target *would* do - never publishes. Called even under `--dry-run`, which is the
-   *  whole point of the split. */
+  /** What this target *would* do - never publishes. Called even under `--dry-run`. */
+  /* Being called under `--dry-run` is the whole point of the split. */
   getPlan(ctx: PublishTarget.Context): Promise<PublishTarget.Entry[]>;
   /** Publishes every `'publish'` entry in `plan`, and returns what it did. */
   applyPlan(ctx: PublishTarget.Context, plan: PublishTarget.Entry[]): Promise<PublishTarget.Entry[]>;
@@ -129,10 +135,11 @@ export namespace PublishTarget {
   /**
    * What a target is handed, once per call.
    *
-   * `args` is the parsed argv, untyped on purpose: a target declared its own options, so it is the
-   * only thing that knows their names and types, and the core cannot be made to know them without
-   * becoming the thing this interface exists to stop it being.
+   * `args` is the parsed argv, untyped: a target reads the options it declared out of it.
    */
+  /* Untyped on purpose: a target declared its own options, so it is the only thing that knows their
+   * names and types, and the core cannot be made to know them without becoming the thing this
+   * interface exists to stop it being. */
   export interface Context {
     readonly app: RmanApplication;
     readonly repository: Repository;
@@ -249,8 +256,9 @@ export function shipsTo(pkg: Package, target: PublishTarget): boolean {
   return !!target.platforms?.length;
 }
 
-/** Every registered target `pkg` ships to, in registration order. The single answer to "where does
- *  this package go", so `publish` and `list --json` cannot disagree about it. */
+/** Every registered target `pkg` ships to, in registration order. */
+/* The single answer to "where does this package go", so `publish` and `list --json` cannot
+ * disagree about it. */
 export function targetsOf(app: RmanApplication, pkg: Package): PublishTarget[] {
   return app.publishTargets.all.filter(target => shipsTo(pkg, target));
 }
@@ -263,8 +271,9 @@ export function skipReasonFor(pkg: Package, target: PublishTarget): string | und
   return target.skipReason?.(pkg);
 }
 
-/** Names in a package's `publish.target` that no registered target answers to - a misconfiguration
- *  that used to be caught by a `choices: ['npm', 'docker']` the core can no longer write down. */
+/** Names in a package's `publish.target` that no registered target answers to. */
+/* A misconfiguration that used to be caught by a `choices: ['npm', 'docker']` the core can no
+ * longer write down. */
 export function unknownTargets(app: RmanApplication, pkg: Package): string[] {
   const declared = declaredTargets(pkg);
   if (!declared) return [];

@@ -20,10 +20,12 @@ import type { PublishTarget } from '../interfaces/publish-target.js';
 import { Package } from './package.js';
 import { Workspace } from './workspace.js';
 
+/**
+ * A repository: its root package and every package below it. Build one with
+ * {@link Repository.create}.
+ */
 export class Repository extends Package {
   readonly rootPackage: Package;
-  /** Commands the repository's plugins contributed, loaded during `create` because the workspace
-   *  providers they bring are needed before any package can be found. `cli.ts` registers them. */
   /**
    * Cached repository scope - see `_repositoryScope`.
    *
@@ -62,13 +64,13 @@ export class Repository extends Package {
 
   /**
    * The application this repository belongs to - its services, its technologies, its logger.
-   *
-   * **Non-enumerable**, like `_repoScope` and `_git` beside it: the two things that walk a
+   * Non-enumerable.
+   */
+  /* **Non-enumerable**, like `_repoScope` and `_git` beside it: the two things that walk a
    * repository are `{...pkg}` spreads and the config scope, and an enumerable back-reference to the
    * whole application would be dragged into both. A `Package` deliberately has no such field at
    * all; a repository is never spread or serialized, which is what makes this one safe - measured,
-   * rather than assumed.
-   */
+   * rather than assumed. */
   readonly app!: RmanApplication;
 
   protected constructor(
@@ -94,12 +96,6 @@ export class Repository extends Package {
   }
 
   /**
-   * The package whose own directory contains `cwd` (the deepest match, so a package nested
-   * inside another's directory resolves to the innermost one) - or `undefined` when `cwd` *is*
-   * the repository root itself, or isn't inside any known package (e.g. a non-monorepo checkout,
-   * or a stray directory the workspace glob doesn't cover).
-   */
-  /**
    * Every dependency cycle in the repository, each a path of package names returning to its start.
    * Empty when the graph can be ordered.
    *
@@ -111,6 +107,12 @@ export class Repository extends Package {
     return this._dependencyCycles;
   }
 
+  /**
+   * The package whose own directory contains `cwd` (the deepest match, so a package nested
+   * inside another's directory resolves to the innermost one) - or `undefined` when `cwd` *is*
+   * the repository root itself, or isn't inside any known package (e.g. a non-monorepo checkout,
+   * or a stray directory the workspace glob doesn't cover).
+   */
   get currentPackage(): Package | undefined {
     if (path.resolve(this.cwd) === path.resolve(this.dirname)) return undefined;
     let best: Package | undefined;
@@ -144,17 +146,21 @@ export class Repository extends Package {
    * means committed but not yet in the upstream branch; with `hash`, `changed`
    * means it differs from that commit. Otherwise a package is `clean`.
    *
-   * **Keyed by `Package.selector`**, which is what addresses a package - it was `name`, and the two
-   * coincide wherever a technology names its packages. A repository whose does not had every such
-   * package answering to `""`, so one entry stood for all of them.
+   * **Keyed by `Package.selector`**, which is what addresses a package.
+   *
+   * **`includeRoot` is opt-in.** The root's directory contains every other package, so it reports
+   * `dirty` whenever *anything* in the repository is dirty.
+   */
+  /* Keyed by `selector`: it was `name`, and the two coincide wherever a technology names its
+   * packages. A repository whose does not had every such package answering to `""`, so one entry
+   * stood for all of them.
    *
    * **`includeRoot` is opt-in, and the reason is that the root's answer means something different.**
    * Its directory contains every other package, so the same rule - "does a changed file fall under
    * this directory" - reports `dirty` for the root whenever *anything* in the repository is dirty.
    * That is the honest reading of the rule rather than a bug, and it is not what `run --changed`
    * wants, so only a caller that asked for the root gets it (`rman list`'s table, which shows the
-   * root as the tree's own row).
-   */
+   * root as the tree's own row). */
   async listStatus(options?: {
     hash?: string;
     includeRoot?: boolean;
@@ -180,13 +186,12 @@ export class Repository extends Package {
 
   /**
    * The scope a `${{ ... }}` expression is evaluated against for `pkg`, optionally with the version
-   * a run is about to write bound into it.
-   *
-   * `version` is the only caller that passes one, and it has to: the config was resolved before its
+   * a run is about to write bound into it as `pkg.targetVersion`.
+   */
+  /* `version` is the only caller that passes one, and it has to: the config was resolved before its
    * plan existed, so `pkg.targetVersion` had nothing to be. Re-evaluating that raw value against
    * this is how that one binding gets filled in, without every other command paying for it - or
-   * seeing a value that means nothing to them.
-   */
+   * seeing a value that means nothing to them. */
   configScope(pkg: Package, options?: { targetVersion?: string }): ConfigScope {
     const _this = this;
     return {
@@ -588,23 +593,26 @@ export class Repository extends Package {
   /**
    * Opens the repository containing `root` (default: the current directory).
    *
-   * Three steps, in this order because each needs the one before it:
+   * Two steps, in this order because the second needs the first:
    *
    * 1. **Find the root** without knowing any ecosystem - see `Workspace.findRoot`. It cannot be
-   *    otherwise: the plugins that know what a package is are named in the config file this step
-   *    is looking for.
-   * 2. **Load the plugins** the root's config names, which registers their workspace providers
-   *    (their commands arrive through `.rmanrc "commands"`, which `cli.ts` reads).
-   * 3. **Ask the providers** for the layout. None recognizing it means a repository that is itself
-   *    the one package.
+   *    otherwise: the platforms that know what a package is are named in the config file this
+   *    step is looking for.
+   * 2. **Walk down from the root** (`Workspace.create`): read each directory's config, which
+   *    registers the platforms and plugins it names, let the platform that claims the directory
+   *    say where its child packages are, and repeat for each child. A root no platform gives
+   *    children to is a repository that is itself the one package.
    *
-   * **A repository no technology recognizes has no packages beyond itself**, and that is the
-   * boundary working rather than failing: `workspaces` in a `package.json` is npm's idea, so it
-   * takes a platform that reads one for the directory to be a workspace at all. rman's own presets
+   * **A repository no technology recognizes has no packages beyond itself.** rman's own presets
    * are laid under every root (see `DEFAULT_PRESETS`), so a plain Node repository needs no config
-   * file to say so; anything else arrives through `extends` or `platforms`.
+   * file to say so; anything else arrives through `extends` or `platforms`. `options.presets`
+   * replaces that list - `[]` for none.
    */
-  /* **`presets` is an opt-out, and it exists for the specs that must not have one.** rman's own
+  /* **A repository no technology recognizes has no packages beyond itself**, and that is the
+   * boundary working rather than failing: `workspaces` in a `package.json` is npm's idea, so it
+   * takes a platform that reads one for the directory to be a workspace at all.
+   *
+   * **`presets` is an opt-out, and it exists for the specs that must not have one.** rman's own
    * presets are laid under every root, so a caller that brought its own ecosystem would otherwise
    * get the `node` technology, `clean`, `ci` and the npm publish target beside it. That is right
    * for a repository and wrong for a synthetic one: measured, the core's `publish` specs ran a

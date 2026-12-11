@@ -8,10 +8,11 @@ export interface ExecOptions {
    * The application whose technologies put a repository's locally installed binaries on PATH -
    * `node_modules/.bin` for a Node repository, whatever another technology uses.
    *
-   * Passed rather than looked up, so a command run against one repository can never pick up the
-   * binaries of another in the same process. Omitted (a caller outside any repository) leaves the
-   * inherited PATH exactly as it was, which is also what a repository naming no plugin gets.
+   * Omitted (a caller outside any repository) leaves the inherited PATH exactly as it was, which is
+   * also what a repository naming no plugin gets.
    */
+  /* Passed rather than looked up, so a command run against one repository can never pick up the
+   * binaries of another in the same process. */
   app?: RmanApplication;
   /** 'inherit' streams the child directly to our stdio (used for non-TTY/CI passthrough).
    *  'stderr' does the same with the child's stdout sent to our stderr, for a command whose own
@@ -40,12 +41,13 @@ export interface ExecResult {
  * Runs `command` **through a shell, as one string** - the right tool for a command line a config
  * author wrote, shell operators and all (`run.<script>`, `version` hooks, `rman exec`).
  *
- * **It takes no argv and the shell is not optional**, deliberately: an `argv`/`shell: false` pair
- * would make this able to do `runBin`'s job badly, and for years nothing passed either. Arguments
- * assembled in code go to `runBin`, which spawns with no shell - so an interpolated value holding a
- * space stays one argument and one holding `;` stays data. Keeping the boundary in the *signature*
- * is what stops a caller from having to know that rule.
+ * It takes no argv and the shell is not optional. Arguments assembled in code go to `runBin`, which
+ * spawns with no shell - so an interpolated value holding a space stays one argument and one
+ * holding `;` stays data.
  */
+/* **It takes no argv and the shell is not optional**, deliberately: an `argv`/`shell: false` pair
+ * would make this able to do `runBin`'s job badly, and for years nothing passed either. Keeping the
+ * boundary in the *signature* is what stops a caller from having to know that rule. */
 export async function exec(command: string, options?: ExecOptions): Promise<ExecResult> {
   const opts = {
     throwOnError: true,

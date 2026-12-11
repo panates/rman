@@ -4,8 +4,8 @@
  *  here puts them in the bump commit instead of leaving the repository disagreeing with itself. */
 
 /** The OCI label whose value is, by specification, "version of the packaged software" - so a
- *  package's own `package.json` version is the only correct value it can hold, which is what makes
- *  stamping it automatic rather than something to configure. */
+ *  package's own `package.json` version is the only correct value it can hold. */
+/* Which is what makes stamping it automatic rather than something to configure. */
 export const OCI_VERSION_LABEL = 'org.opencontainers.image.version';
 
 /**
@@ -14,11 +14,12 @@ export const OCI_VERSION_LABEL = 'org.opencontainers.image.version';
  * label, or it already holds this version), so a caller can skip writing the file at all.
  *
  * Only ever *rewrites*: a Dockerfile that doesn't declare the label is left exactly as it is rather
- * than having one inserted. Which labels an image carries is the author's decision; keeping one
- * they already declared truthful is not.
+ * than having one inserted.
  *
  * The existing quoting style is preserved, so the diff is the version and nothing else.
  */
+/* Which labels an image carries is the author's decision; keeping one they already declared
+ * truthful is not. */
 export function stampVersionLabel(content: string, version: string): string | undefined {
   const lines = content.split('\n');
   let changed = false;
@@ -46,8 +47,8 @@ export function stampVersionLabel(content: string, version: string): string | un
 
 /**
  * Rewrites the **quoted string assigned to `name`** (default `version`) to `version`, returning the
- * new content - or `undefined` when there was nothing to change, so a caller can write nothing and
- * report a file that matched nothing. Both an assignment and an object property are matched:
+ * new content - or `undefined` when nothing matched. A file that already holds `version` returns
+ * its content unchanged, so a caller that wants to skip the write compares the two. Both an assignment and an object property are matched:
  *
  * ```ts
  * export const version = '1';   ->   export const version = '6.0.10';
@@ -55,22 +56,23 @@ export function stampVersionLabel(content: string, version: string): string | un
  * ```
  *
  * **A helper, not a policy**: which shape a language declares a version in is
- * `Plugin.stampVersion`'s answer, and this is the one most of them share, exported so
- * every provider need not re-derive the same regex. Measured, it reaches a Go
+ * `ManifestProvider.stampVersion`'s answer, and this is the one most of them share. It reaches a Go
  * `const version = "…"`, a Gradle/TOML `version = "…"` and a JS/TS `const version = '…'`.
  *
- * **What it does not reach**, all measured, and the reason the decision is a seam: an identifier
- * with anything between it and the value (`pub const VERSION: &str = "…"`, and equally TypeScript's
- * own `const version: string = '…'`), an unquoted value (`pom.xml`'s `<version>1.0.0</version>`),
- * and - unless `name` says so - any other spelling (`VERSION`, `Version`, `__version__`,
- * `appVersion`). `name` was dead for exactly that reason: nothing passed it, so only the lowercase
- * word `version` was ever matched.
+ * **What it does not reach**: an identifier with anything between it and the value
+ * (`pub const VERSION: &str = "…"`, and equally TypeScript's own `const version: string = '…'`), an
+ * unquoted value (`pom.xml`'s `<version>1.0.0</version>`), and - unless `name` says so - any other
+ * spelling (`VERSION`, `Version`, `__version__`, `appVersion`).
+ */
+/* Exported so every provider need not re-derive the same regex. What it reaches and what it does
+ * not were all measured, and what it does not reach is the reason the decision is a seam. `name`
+ * was dead for exactly that reason: nothing passed it, so only the lowercase word `version` was
+ * ever matched.
  *
  * Stamping the *source* rather than the build output is the point: a build-time rewrite leaves the
  * checked-in file claiming some placeholder, so anything running from source (tests, ts-node, the
  * dev loop) reports that placeholder, git never records the released version, and the rewrite has
- * to be redone on every build.
- */
+ * to be redone on every build. */
 export function stampVersionConstant(content: string, version: string, name = 'version'): string | undefined {
   let matched = false;
   const pattern = new RegExp(`(\\b${escapeRegExp(name)}\\s*[:=]\\s*)(['"\`])([^'"\`\\n]*)\\2`, 'g');

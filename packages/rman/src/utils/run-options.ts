@@ -6,9 +6,15 @@ import { fromRootOption, packageFilterOptions, readPackageFilterOptions } from '
 
 /**
  * The three scheduling flags any command that sweeps packages can take - `--parallel`, `--bail`,
- * `--progress`.
+ * `--progress`. Spread it into a command's options to get the flags spelled and behaving exactly as
+ * `run`'s; read them back with {@link readParallelOptions}.
  *
- * **Exported as a group for the reason `packageFilterOptions` is**: a command spreading it gets the
+ * **`--topo` is not in it.** A command that wants it declares it, and `forEachPackage` takes `topo`
+ * as an option.
+ *
+ * The `describe` texts here name no `.rmanrc run.<script>` key.
+ */
+/* **Exported as a group for the reason `packageFilterOptions` is**: a command spreading it gets the
  * flags spelled and behaving exactly as `run`'s, where restating them means `--parallel` quietly
  * accepting a number on one command and not on another. `--parallel`'s `coerce` is the part nobody
  * would copy correctly - it takes a boolean *or* a number, and the type of the parsed value is read
@@ -16,18 +22,19 @@ import { fromRootOption, packageFilterOptions, readPackageFilterOptions } from '
  *
  * **`--topo` is deliberately not in it.** `run`'s default is ordering on; a command reaching for
  * this is sweeping packages with an independent tool, where a wait nobody asked for costs the whole
- * point. A command that does want it declares it, and `forEachPackage` takes `topo` as an option.
+ * point.
  *
  * The `describe` texts here name no `.rmanrc run.<script>` key, because a command using them owns
  * its own (`check.concurrency`) - which is also why `runOptions` keeps its own wording rather than
- * spreading this.
- */
+ * spreading this. */
 export const parallelOptions = {
   parallel: {
     target: 'cli',
     describe: 'Max packages at once: omit/true for CPU count, a number for that many, false to run serially',
-    /** No `type`: the flag takes a boolean *or* a number, and `coerce` is what says so - which is
-     *  also where `OptionValue` reads this option's type from. */
+    /** Parses the flag as a boolean or a number: `'true'`/`'false'` as booleans, a number as that
+     *  number, anything else as `true`. */
+    /* No `type`: the flag takes a boolean *or* a number, and `coerce` is what says so - which is
+     * also where `OptionValue` reads this option's type from. */
     coerce: (v: unknown): boolean | number | undefined => {
       if (v === undefined) return undefined;
       if (v === 'false' || v === false) return false;
@@ -62,14 +69,15 @@ export function readParallelOptions(args: any): { parallel?: boolean | number; b
  * Everything `run`, `build` and `test` accept - the package filter, the branch guard, `--from-root`, and
  * the scheduling flags on top.
  *
- * **In `utils/` rather than in `run.command.ts`, which is where the `Argv` version lived.** `build`
+ * Every option is `target: 'cli'`. The `.rmanrc` half of these lives at `run.<script>.concurrency`,
+ * `.bail`, `.topo`, `.progress`.
+ */
+/* **In `utils/` rather than in `run.command.ts`, which is where the `Argv` version lived.** `build`
  * and `test` had to import it from a sibling command, which reads as a dependency between commands
  * and is not one: they share a declaration, the way they already share `packageFilterOptions`.
  *
- * Every option is `target: 'cli'`. The `.rmanrc` half of these lives at `run.<script>.concurrency`,
- * `.bail`, `.topo`, `.progress` - keyed by script name, so it is the one config shape that cannot be
- * derived from a flat option map and stays hand-written in `RmanConfig`.
- */
+ * The `.rmanrc` half is keyed by script name, so it is the one config shape that cannot be derived
+ * from a flat option map and stays hand-written in `RmanConfig`. */
 export const runOptions = {
   ...packageFilterOptions,
   ...branchGuardOptions,
@@ -79,8 +87,10 @@ export const runOptions = {
     describe:
       'Max packages to build at once: omit/true for CPU count (or .rmanrc run.<script>.concurrency), ' +
       'a number for that many, false to run serially. Packages always build in dependency order.',
-    /** No `type`: the flag takes a boolean *or* a number, and `coerce` is what says so - which is
-     *  also where `OptionValue` reads this option's type from. */
+    /** Parses the flag as a boolean or a number: `'true'`/`'false'` as booleans, a number as that
+     *  number, anything else as `true`. */
+    /* No `type`: the flag takes a boolean *or* a number, and `coerce` is what says so - which is
+     * also where `OptionValue` reads this option's type from. */
     coerce: (v: unknown): boolean | number | undefined => {
       if (v === undefined) return undefined;
       if (v === 'false' || v === false) return false;
@@ -119,8 +129,9 @@ export const runOptions = {
     cliName: 'changed-since',
     describe: 'Only run in packages that have changed since the given git commit/hash',
     type: 'string',
-    /** Declared on the option rather than as a separate `.conflicts()` call - one place says what
-     *  this flag is and what it cannot be combined with. */
+    /** `--changed-since` cannot be combined with `--changed`. */
+    /* Declared on the option rather than as a separate `.conflicts()` call - one place says what
+     * this flag is and what it cannot be combined with. */
     conflicts: 'changed',
   },
 } satisfies Record<string, RmanConfig.CommandOption>;

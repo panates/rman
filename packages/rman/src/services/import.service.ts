@@ -5,25 +5,30 @@ import { Service } from '../core/classes/service.js';
 import { GitHelper } from '../utils/git.js';
 
 /**
- * A service class - see `ListService` for the shape and `Service` for the three measured
- * consequences a namespace had. `repository` left the signature because the application carries it.
+ * Imports another git repository into this one as a new package, keeping its commit history.
  */
+/* A service class - see `ListService` for the shape and `Service` for the three measured
+ * consequences a namespace had. `repository` left the signature because the application carries
+ * it. */
 export class ImportService extends Service {
   /**
    * Imports `sourcePath` (a local clone of some other git repository) as a new package under this
    * repository, preserving its **entire commit history** - every original commit, author, date and
-   * message stays intact, just as if the package had always lived at its new path. Unlike copying
-   * the files over and making one "import" commit, `git blame`/`git log --follow` keep working on
-   * the imported files afterward.
+   * message stays intact, just as if the package had always lived at its new path.
+   * `git blame`/`git log --follow` keep working on the imported files afterward.
    *
-   * How: every commit reachable from `sourcePath`'s HEAD is turned into a patch (
+   * Every commit reachable from `sourcePath`'s HEAD is turned into a patch (
    * `git format-patch --root`, oldest first), each patch's file paths are rewritten to be prefixed
-   * with the new subdirectory, then replayed onto this repository via `git am` (preserving
+   * with the new subdirectory, then replayed onto this repository via `git am --3way` (preserving
    * authorship). A source repo with merge commits or binary-file renames can still trip up a patch
-   * here or there - same caveat `lerna import` has, since both use this same replay approach rather
-   * than a real merge (which real `git subtree` would give, at the cost of far less predictable
-   * behavior across git versions - the reason this - and lerna - avoid it).
+   * here or there.
    */
+  /* Unlike copying the files over and making one "import" commit, `git blame`/`git log --follow`
+   * keep working on the imported files afterward.
+   *
+   * A patch tripping up is the same caveat `lerna import` has, since both use this same replay
+   * approach rather than a real merge (which real `git subtree` would give, at the cost of far less
+   * predictable behavior across git versions - the reason this - and lerna - avoid it). */
   async importRepo(sourcePath: string, options: ImportService.Options = {}): Promise<ImportService.Result> {
     const repository = this.repository;
     const absSource = path.resolve(sourcePath);

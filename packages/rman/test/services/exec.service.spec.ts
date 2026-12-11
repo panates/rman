@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -151,6 +152,38 @@ describe('services/exec', () => {
 
     await captureLogs(() => service('exec').exec(appendCommand(marker, 'ran'), { progress: false, scope: 'pkg-a' }));
     expect(fs.readFileSync(marker, 'utf-8').trim().split('\n').length).toBe(1);
+  });
+
+  it('changed: leaves out a clean package whose selector is not its name', async () => {
+    const dir = tmp();
+    const marker = path.join(dir, 'calls.log');
+    writeJson(dir, 'package.json', { name: 'root', private: true, workspaces: ['packages/*'] });
+    fs.writeFileSync(path.join(dir, '.rmanrc'), '{}');
+    writeJson(dir, 'packages/a/package.json', { name: 'pkg-a', version: '1.0.0' });
+    writeJson(dir, 'packages/b/package.json', { name: 'pkg-b', version: '1.0.0' });
+    /** `listStatus` is keyed by selector; a lookup by name found nothing for this one, and
+     *  "not clean" let it through. */
+    writeJson(dir, 'packages/b/.rmanrc', { name: 'renamed-b' });
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' });
+    git('init', '-q');
+    git('config', 'user.email', 't@t.com');
+    git('config', 'user.name', 't');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'init');
+    fs.writeFileSync(path.join(dir, 'packages/a/extra.txt'), 'dirty');
+    await createRepository(dir);
+
+    await captureLogs(() =>
+      service('exec').exec(
+        `node -e 'require("fs").appendFileSync(${JSON.stringify(marker)}, require("path").basename(process.cwd())+"\\n")'`,
+        {
+          progress: false,
+          changed: true,
+        },
+      ),
+    );
+
+    expect(fs.readFileSync(marker, 'utf-8').trim().split('\n')).toEqual(['a']);
   });
 
   it('reports "No package matched." and runs nothing when the filter matches nobody', async () => {

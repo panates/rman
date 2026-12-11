@@ -10,10 +10,11 @@ export interface RunBinOptions {
    * The application whose technologies put a repository's locally installed binaries on PATH -
    * `node_modules/.bin` for a Node repository, whatever another technology uses.
    *
-   * Passed rather than looked up, so a command run against one repository can never pick up the
-   * binaries of another in the same process. Omitted (a caller outside any repository) leaves the
-   * inherited PATH exactly as it was, which is also what a repository naming no plugin gets.
+   * Omitted (a caller outside any repository) leaves the inherited PATH exactly as it was, which is
+   * also what a repository naming no plugin gets.
    */
+  /* Passed rather than looked up, so a command run against one repository can never pick up the
+   * binaries of another in the same process. */
   app?: RmanApplication;
   /** Where to run it, and the directory `node_modules/.bin` is resolved from. Default `process.cwd()`. */
   cwd?: string;
@@ -33,7 +34,8 @@ export interface RunBinOptions {
    */
   logLevel?: LogLevel;
   /**
-   * Called once per line of the child's output **instead of writing it to the terminal**.
+   * Called once per line of the child's output **instead of writing it to the terminal**, with the
+   * stream each line came from, so a caller printing them can keep stdout and stderr apart.
    */
   /* **This is what makes a function step behave like a shell one.** `RunService` gives `exec` an
    * `onLine` so a shell step's output lands in the progress panel's item log and shows as that
@@ -41,7 +43,6 @@ export interface RunBinOptions {
    * straight to the screen through the live region. Measured on a failing build: a shell step
    * showed `✔ check 554ms` on its row while a function step's `tsc` filled the terminal with every
    * error it had, pushing the panel down the screen. Same panel, two contracts. */
-  /** The stream each line came from, so a caller printing them can keep stdout and stderr apart. */
   onLine?: (line: string, stream: 'stdout' | 'stderr') => void;
   env?: Record<string, string | undefined>;
 }
@@ -55,11 +56,9 @@ export interface RunBinResult {
 /**
  * Runs one of the repository's locally installed binaries, passing **argv as an array** - no shell.
  *
- * Use this over `exec` whenever the arguments aren't a fixed string: `exec` runs through a shell, so
- * an interpolated path containing a space silently becomes two arguments, and a value containing
- * `;` or `&&` becomes another command. Here they cannot - each element of `argv` arrives as exactly
- * one argument. `exec` remains the right tool for a command the config author wrote as a string,
- * shell operators and all (`run.<script>`, `version` hooks).
+ * Use this over `exec` whenever the arguments aren't a fixed string: each element of `argv` arrives
+ * as exactly one argument. `exec` remains the right tool for a command the config author wrote as a
+ * string, shell operators and all (`run.<script>`, `version` hooks).
  *
  * The binary is found by PATH, not spawned by path: `BinPath.env` prepends whatever the repository's
  * plugins say a local install lives in (`node_modules/.bin`
@@ -67,10 +66,14 @@ export interface RunBinResult {
  * copy - and on Windows resolve `eslint.cmd`, which spawning a bare path would not.
  *
  * Rejects on a non-zero exit (the error names the command and the code) and on a missing binary,
- * where it asks the useful question instead of reporting `ENOENT`. A non-zero exit has to be an
- * error rather than a returned code: a lint or type-check step that passes in CI having checked
- * nothing is the outcome worth ruling out, and that is what silently discarding a code produces.
+ * where it asks the useful question instead of reporting `ENOENT`.
  */
+/* `exec` runs through a shell, so an interpolated path containing a space silently becomes two
+ * arguments, and a value containing `;` or `&&` becomes another command. Here they cannot.
+ *
+ * A non-zero exit has to be an error rather than a returned code: a lint or type-check step that
+ * passes in CI having checked nothing is the outcome worth ruling out, and that is what silently
+ * discarding a code produces. */
 export async function runBin(bin: string, argv: string[], options: RunBinOptions = {}): Promise<RunBinResult> {
   const cwd = options.cwd ?? process.cwd();
   const logLevel = options.logLevel ?? 'info';
