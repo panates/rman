@@ -51,7 +51,9 @@ export interface CopyAssetsOptions {
  * run: {
  *   build: {
  *     exec: 'tsc -b tsconfig-build.json',
- *     after: ({ pkg, runBin }) => copyAssets({ tsconfig: path.join(pkg.dirname, 'tsconfig-build.json'), runBin }),
+ *     after: async ({ pkg, runBin }) => {
+ *       await copyAssets({ tsconfig: path.join(pkg.dirname, 'tsconfig-build.json'), runBin });
+ *     },
  *   },
  * }
  * ```
