@@ -1,13 +1,13 @@
 <!--
 docs-baseline
-git-commit: 7cd239c
+git-commit: 030caba
 package-version: 2.49.3
 date: 2026-12-11
 
 Verified against `src/` (and `test/**/*.spec.ts` for usage examples) as of the commit above.
 Before trusting/updating this file in a later session, run:
 
-  git diff 7cd239c..HEAD -- packages/rman/src/
+  git diff 030caba..HEAD -- packages/rman/src/
 
 and update only the sections touched by what that diff actually shows - don't regenerate the
 whole file unless the diff is broad enough to warrant it. Once verified again, bump `git-commit`/
