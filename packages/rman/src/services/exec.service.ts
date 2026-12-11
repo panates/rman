@@ -35,7 +35,7 @@ export class ExecService extends Service {
 
     if (options.changed || options.changedSince) {
       const status = await repository.listStatus({ hash: options.changedSince });
-      packages = packages.filter(p => status[p.name] !== 'clean');
+      packages = packages.filter(p => status[p.selector] !== 'clean');
     }
 
     if (!packages.length) {

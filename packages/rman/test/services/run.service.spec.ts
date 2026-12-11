@@ -1166,6 +1166,30 @@ describe('run: Run.runScript() integration', () => {
       expect(lines.some(l => l.includes('pkg-a-ran'))).toBe(true);
       expect(lines.some(l => l.includes('pkg-b'))).toBe(false);
     });
+
+    it('changed:true leaves out a clean package whose selector is not its name', async () => {
+      const dir = mkTmp();
+      dirs.push(dir);
+      writeFixture(dir, {
+        'pkg-a': { scripts: { build: quiet('echo pkg-a-ran') } },
+        'pkg-b': { scripts: { build: quiet('echo pkg-b-ran') } },
+      });
+      /** `listStatus` is keyed by selector; a lookup by name found nothing for this one, and
+       *  "not clean" let it through. */
+      fs.writeFileSync(path.join(dir, 'packages/pkg-b/.rmanrc'), JSON.stringify({ name: 'renamed-b' }));
+      const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' });
+      git('init', '-q');
+      git('config', 'user.email', 't@t.com');
+      git('config', 'user.name', 't');
+      git('add', '-A');
+      git('commit', '-q', '-m', 'init');
+      fs.writeFileSync(path.join(dir, 'packages/pkg-a/extra.txt'), 'dirty');
+
+      await createRepository(dir);
+      const { lines } = await captureLogs(() => service('run').runScript('build', { progress: false, changed: true }));
+      expect(lines.some(l => l.includes('pkg-a-ran'))).toBe(true);
+      expect(lines.some(l => l.includes('pkg-b-ran'))).toBe(false);
+    });
   });
 
   describe('cwd scoping (Repository.currentPackage)', () => {
