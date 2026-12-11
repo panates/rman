@@ -1,7 +1,7 @@
 {
   "name": "rman",
   "description": "Repository manager",
-  "version": "2.49.2",
+  "version": "2.49.3",
   "author": "Panates",
   "license": "MIT",
   "dependencies": {

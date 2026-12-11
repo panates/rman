@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to 0ccf14f9e6f7e7031f15a3bfedd6e357494d6d6f -->
+<!-- rman:documented-up-to ae70a50422cc1b3a9a335198772b207eca45f0bc -->
+
+## v2.49.3 (2026-12-11)
+
+### 🐛 Bug Fixes
+
+- **run:** read an if condition's package status by selector (0e0813a)
+
+### 📚 Documentation
+
+- complete the caller facts in TSDoc (5d1dccb)
+
+---
 
 ## v2.49.2 (2026-12-11)
 
