@@ -91,8 +91,7 @@ const config = {
  * The rest of `publish.*`: **one block per target, contributed by the target**.
  *
  * `PublishTargetConfigs` is an empty interface on purpose - an extension point rather than a list.
- * `docker` below is the core's own target declaring its block; `rman-node` adds `directory` from
- * its own package the same way. Neither could be written here: which targets exist is whatever the
+ * `docker` below is the core's own target declaring its block; the `node` built-in adds `npm` the same way. Neither could be written here: which targets exist is whatever the
  * repository's plugins contribute.
  *
  * **It had to be a slot, not two declarations of `publish`.** A key that arrives from two places is
@@ -403,8 +402,8 @@ export default publishCommand;
  * every target's own block through `PublishExtraKeys`.
  *
  * So a target contributes its config type as well as its flags now - `publish.docker.*` is declared
- * by the core's docker target and `publish.npm.directory` by `rman-node`'s npm one, each from its own
- * package, and neither can collide with the other or with what the command derives.
+ * by the core's docker target and `publish.npm.directory` by the `node` built-in's npm one, each from its own
+ * module, and neither can collide with the other or with what the command derives.
  */
 declare module '../interfaces/rman-config.interface.js' {
   namespace RmanConfig {

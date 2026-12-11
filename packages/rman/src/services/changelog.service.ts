@@ -59,8 +59,8 @@ export class ChangelogService extends Service {
   /**
    * Computes a changelog entry per package (root included) from real commits only - either
    * everything since a given `--from <hash>` (applied the same way to every package), or, by
-   * default, auto-detected per package instead (see `detectChangeHash`). Pure: returns the
-   * entries, never prints or touches `CHANGELOG.md` - see `generate` for that.
+   * default, auto-detected per package instead (see `ChangeHashService.detect`). Pure: returns the
+   * entries, never prints or touches `CHANGELOG.md` - see `generateToFile` for that.
    *
    * A commit is attributed to every package its files fall under (root included, for anything
    * outside every package) - unless it's broad enough to count as a repo-wide change (see
@@ -73,8 +73,8 @@ export class ChangelogService extends Service {
    * commit (`"6.0.1"`), or any of the messages `version` itself writes - is always dropped
    * outright, regardless of `ignoreTypes`; see `isReleaseCommit`.
    *
-   * By default (or with `--from npm` explicitly), the boundary is auto-detected per package
-   * instead of one shared one - see `detectChangeHash`. A package that can't be resolved this way
+   * By default (or with `--from auto` explicitly), the boundary is auto-detected per package
+   * instead of one shared one - see `ChangeHashService.detect`. A package that can't be resolved this way
    * (unpublished, no network, no matching tag) has never been released at all, so its whole
    * history counts as unreleased - the same view `version` takes, so a first-ever release still
    * produces a real changelog. Packages that end up resolving to
@@ -82,15 +82,18 @@ export class ChangelogService extends Service {
    * only have their commits fetched once, not once per package.
    *
    * Formatting comes from `.rmanrc changelog.template` - a *path* to a template file (not the
-   * template text itself, to keep `.rmanrc` readable), with `{{package}}`/`{{version}}`/
-   * `{{date}}`/`{{commits}}` (the full grouped block) and `{{features}}`/`{{fixes}}`/`{{other}}`
-   * (their bullet lists alone, for templates that want their own headings/order) - see
-   * `resolveTemplate`. `{{package}}` for the repository root is `"<repo dir name> repository"`
-   * (e.g. "sqb repository"), not its raw package.json name - which is often a private,
-   * non-published placeholder (`"sqb.v4"`) that reads like a stray version marker rather than a
-   * recognizable label. `{{version}}` comes from git tags, not package.json (which can drift out
-   * of sync with what's actually been released) - see `resolveVersion`/
-   * `.rmanrc changelog.tagPattern`.
+   * template text itself, to keep `.rmanrc` readable). The default is
+   * `## {{title}} ({{date}})\n\n{{commits}}`. Placeholders:
+   *
+   * - `{{title}}` - the entry's heading: the release tag that closes it, or
+   *   `Unreleased — <label>` for an untagged segment;
+   * - `{{date}}` - the tag's committer date, or today for an untagged segment;
+   * - `{{commits}}` - the full grouped block, every section with its heading;
+   * - `{{features}}` / `{{fixes}}` / `{{other}}` - the bullet lists alone, for a template with its
+   *   own headings;
+   * - `{{package}}` / `{{version}}` / `{{tag}}` - still bound, for a template that assembles its
+   *   own heading. `{{package}}` for the repository root is `"<repo dir name> repository"`, and
+   *   `{{version}}` comes from git tags, not the manifest - see `.rmanrc changelog.tagPattern`.
    *
    * Run from inside a single package's own directory, it only covers that package unless
    * `options.fromRoot` says otherwise (see `Repository.currentPackage`).
@@ -1297,8 +1300,8 @@ export namespace ChangelogService {
      *  Default (also `"auto"` explicitly): auto-detect it per package instead, from that package's
      *  own most recent release tag first - the same lookup `VersionService`/`changed` use, so this
      *  never disagrees with them - falling back to whatever its own ecosystem's registry reports
-     *  only when it has no tag yet (`Plugin.publishedVersion`, and only ever to guess a
-     *  tag name - see `detectChangeHash`); a package this can't be resolved for either way (never
+     *  only when it has no tag yet (`ManifestProvider.publishedVersion`, and only ever to guess a
+     *  tag name - see `ChangeHashService.detect`); a package this can't be resolved for either way (never
      *  tagged, unpublished, no plugin) has never been released at all, so its whole history counts
      *  as unreleased - the same view `version` takes. */
     from?: string;
@@ -1390,7 +1393,7 @@ export namespace ChangelogService {
     done(label: string, wrote: boolean): void;
   }
 
-  /** One package's (root included) generated changelog entry - what `getEntries`/`generate`
+  /** One package's (root included) generated changelog entry - what `getEntries`/`generateToFile`
    *  return. */
   export interface Entry {
     /** **Whose directory holds the file**, which under `groupBy: 'group'` is the repository root

@@ -69,7 +69,7 @@ export interface ManifestProvider {
    * The version of `pkg` this ecosystem's registry currently reports, or `undefined` for anything
    * that is not an answer (never published, no network, private with no access).
    *
-   * **Read for exactly one purpose, and it is not "has this been published"**: `detectChangeHash`
+   * **Read for exactly one purpose, and it is not "has this been published"**: `ChangeHashService.detect`
    * borrows the version string to *guess a tag name*, and uses it only if a tag by that name
    * actually exists in git. The case it covers is rman being adopted onto a repository whose
    * releases predate it - a tag exists but is not in HEAD's ancestry (cut on another branch,
@@ -350,7 +350,7 @@ export namespace Manifest {
 
   /**
    * Rewrites a hard-coded version in `content` through `pkg`'s own ecosystem - see
-   * `Plugin.stampVersion`.
+   * `ManifestProvider.stampVersion`.
    *
    * `undefined` covers three cases the caller has to tell apart from each other, and cannot: no
    * provider claimed the package, the provider has no opinion about stamping, or it looked and found

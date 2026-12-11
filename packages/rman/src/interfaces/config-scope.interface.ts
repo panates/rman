@@ -38,8 +38,9 @@ export interface ConfigScope {
    * `"[*]"` block asks each package about its own; a repository-level file is reached through
    * `read(path.join(repository.dirname, ...))`.
    *
-   * `.json`, `.yml`/`.yaml` and `.ini` by extension, or name it for a file that does not say
-   * (`read('.npmrc', 'ini')`). **Throws** when the file is absent, as `file.resolve` does - compose
+   * `.json`, `.yml`/`.yaml`, `.ini` and XML (`.xml`, `.csproj`, `.vbproj`, `.fsproj`, `.props`,
+   * `.targets`, `.nuspec`, `.plist`, returned as a DOM document) by extension, or name the format
+   * for a file that does not say (`read('.npmrc', 'ini')`). **Throws** when the file is absent, as `file.resolve` does - compose
    * with `file.exists` when its absence is a case to handle.
    *
    * **A manifest is `pkg.manifest`, not this.** `read('package.json')` works and is the wrong

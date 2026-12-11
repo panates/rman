@@ -107,16 +107,6 @@ const config = {
     type: 'string',
   },
   /**
-   * **Where a package's history starts being worth documenting**, as one key taking whichever form
-   * the answer naturally has - a version or tag, a date, or a commit.
-   *
-   * `'both'`, because it is a lasting fact about the package ("we do not publish what happened
-   * before 2.0"), not a decision per run. That is also what separates it from `--from`, which those
-   * three forms would otherwise duplicate: `--from` is this run's boundary and applies identically
-   * to every package, while this lives in `.rmanrc`, is cascaded per package, and still holds on
-   * the run after next.
-   */
-  /**
    * **Default `true`, so the flag that does something is `--no-unreleased`** - and that is the one
    * place this deliberately differs from `auto-changelog`, which defaults it off.
    *
@@ -138,6 +128,29 @@ const config = {
     type: 'boolean',
   },
   /**
+   * **Implies `--write`, because there is nothing else it could mean.** "Rebuild the changelog"
+   * with no file to rebuild would either print (which `rman changelog --from <first-tag>` already
+   * does) or silently do nothing; neither is what was asked for.
+   */
+  rebuild: {
+    target: 'cli',
+    describe:
+      'Regenerate each changelog file from the whole history instead of appending to it - ' +
+      'implies --write, and replaces what is in the file rather than prepending to it',
+    type: 'boolean',
+  },
+  /**
+   * **The panel is drawn on stderr, not stdout**, which is the whole reason this needed a change
+   * rather than a call: `changelog` is `printsDocument`, so `rman changelog > NOTES.md` would
+   * otherwise capture the panel's cursor-movement codes into the notes. Same reasoning the status
+   * region already carries.
+   */
+  progress: {
+    target: 'both',
+    describe: 'Show a live progress panel (default: true; auto-disabled when stderr is not a TTY)',
+    type: 'boolean',
+  },
+  /**
    * **What one changelog file is about.** `'package'` gives every package its own; `'group'` gives
    * one to each set of packages that versions and releases together (`.rmanrc group`), written at
    * the repository root - `CHANGELOG.md` for the default group, `CHANGELOG-<name>.md` for a named
@@ -151,29 +164,6 @@ const config = {
    *
    * Read off the repository root and nowhere else - see `changelogGroupBy`.
    */
-  /**
-   * **The panel is drawn on stderr, not stdout**, which is the whole reason this needed a change
-   * rather than a call: `changelog` is `printsDocument`, so `rman changelog > NOTES.md` would
-   * otherwise capture the panel's cursor-movement codes into the notes. Same reasoning the status
-   * region already carries.
-   */
-  /**
-   * **Implies `--write`, because there is nothing else it could mean.** "Rebuild the changelog"
-   * with no file to rebuild would either print (which `rman changelog --from <first-tag>` already
-   * does) or silently do nothing; neither is what was asked for.
-   */
-  rebuild: {
-    target: 'cli',
-    describe:
-      'Regenerate each changelog file from the whole history instead of appending to it - ' +
-      'implies --write, and replaces what is in the file rather than prepending to it',
-    type: 'boolean',
-  },
-  progress: {
-    target: 'both',
-    describe: 'Show a live progress panel (default: true; auto-disabled when stderr is not a TTY)',
-    type: 'boolean',
-  },
   groupBy: {
     target: 'both',
     cliName: 'group-by',
@@ -183,6 +173,16 @@ const config = {
     type: 'string',
     choices: ['package', 'group'] as const,
   },
+  /**
+   * **Where a package's history starts being worth documenting**, as one key taking whichever form
+   * the answer naturally has - a version or tag, a date, or a commit.
+   *
+   * `'both'`, because it is a lasting fact about the package ("we do not publish what happened
+   * before 2.0"), not a decision per run. That is also what separates it from `--from`, which those
+   * three forms would otherwise duplicate: `--from` is this run's boundary and applies identically
+   * to every package, while this lives in `.rmanrc`, is cascaded per package, and still holds on
+   * the run after next.
+   */
   startingAt: {
     target: 'both',
     cliName: 'starting-at',

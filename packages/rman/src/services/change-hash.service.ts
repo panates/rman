@@ -75,12 +75,6 @@ export namespace ChangeHashService {
     return resolvePattern(pkg).pattern;
   }
 
-  /** This package's most recent release tag - the `{name}`-bearing pattern looks up that package's
-   *  *own* tags directly (newest by version sort); a repo-wide pattern instead finds the nearest tag
-   *  HEAD actually descends from, since no single package "owns" that tag. `undefined` if never
-   *  tagged at all (a fresh package, or one that's never been released). Shared by `changelog`
-   *  (reading the last-documented version) and `version` (finding the boundary a bump measures
-   *  "since"). */
   /**
    * **Every pattern that may name this package's releases**, in precedence order - its own, and,
    * only where the pattern was derived, the shared `v*` a repository used before it grew a second
@@ -98,6 +92,13 @@ export namespace ChangeHashService {
     return derived && expanded !== SHARED_TAG_PATTERN ? [expanded, SHARED_TAG_PATTERN] : [expanded];
   }
 
+  /** This package's most recent release tag - the `{name}`-bearing pattern looks up that package's
+   *  *own* tags directly (newest by version sort); a repo-wide pattern instead finds the nearest tag
+   *  HEAD actually descends from, since no single package "owns" that tag. `undefined` if never
+   *  tagged at all (a fresh package, or one that's never been released). Where the pattern was
+   *  derived and the package has no tag of its own yet, the repository's shared `v*` tag answers. Shared by `changelog`
+   *  (reading the last-documented version) and `version` (finding the boundary a bump measures
+   *  "since"). */
   export async function findLatestTag(git: GitHelper, pkg: Package): Promise<string | undefined> {
     const { pattern, derived } = resolvePattern(pkg);
     const expanded = pattern.replace('{name}', pkg.name);

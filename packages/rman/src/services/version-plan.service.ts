@@ -25,7 +25,7 @@ import { ConventionalCommitsService } from './conventional-commits.service.js';
  * writes nothing, touches no manifest, makes no commit. `VersionService.applyPlan` does the writes.
  *
  * **Abstract, so the core cannot produce a plan on its own** - a repository gets one from the
- * planner its `plugins` contribute (`rman-node`'s `NodeVersionPlanService` for a Node repository).
+ * planner its platform contributes (the `node` built-in's `NodeVersionPlanService` for a Node repository).
  * That is not ceremony: what a release *is* differs by ecosystem, and two of the decisions below
  * have no answer that is true of repositories in general.
  *
@@ -40,15 +40,14 @@ import { ConventionalCommitsService } from './conventional-commits.service.js';
  * The two abstract members are the ones a plugin must answer:
  *
  * - **`detectBoundary`** - since when is a package unreleased. Git tags are the usual answer and
- *   `detectChangeHash` is exported for it, but *which* registry to fall back to when a package has
+ *   `ChangeHashService.detect` is exported for it, but *which* registry to fall back to when a package has
  *   no tag yet is the ecosystem's business (npm's `npm view`, another's something else).
  * - **`cascade`** - which of a group's other members a bump of a given size has to reach, named in
  *   the scheme's own `bumpNames` (so a planner and the scheme it ships with share one vocabulary
- *   and the core needs none of its own). The familiar
- *   patch/minor/major mapping is a statement about **npm's dependency ranges**, not about releases:
- *   it holds because `^1.2.0` already tolerates a patch, so a patch needs no downstream republish.
- *   An ecosystem pinning exact versions has to release every dependent for a patch too, and a core
- *   that assumed the caret would quietly be wrong for it.
+ *   and the core needs none of its own). The answer is a statement about how an ecosystem's
+ *   packages refer to each other, not about versions: the `node` built-in reaches a patch's and a
+ *   minor's in-group dependents and a major's whole group (see `NodeVersionPlanService.cascade`),
+ *   and an ecosystem resolving dependencies from source may need less.
  */
 export abstract class VersionPlanService {
   /**
@@ -81,8 +80,8 @@ export abstract class VersionPlanService {
    * single group's version when there is one, a calendar version once there are several - see
    * `buildRootEntry`.
    *
-   * "Since its own last release" is `detectBoundary`'s answer, which for every plugin so far is the
-   * shared `detectChangeHash` - the same boundary `changelog` measures from, so the two never
+   * "Since its own last release" is `detectBoundary`'s answer, which for every platform so far is the
+   * shared `ChangeHashService.detect` - the same boundary `changelog` measures from, so the two never
    * disagree about which commits are unreleased.
    */
   async getPlan(repository: Repository, options: VersionPlanService.Options = {}): Promise<VersionPlanService.Entry[]> {
@@ -310,7 +309,7 @@ export abstract class VersionPlanService {
    * history, since nothing in it has shipped).
    *
    * Abstract because the fallback is: git tags answer this for any repository and
-   * `detectChangeHash` is exported for exactly that, but a package with no tag yet (rman adopted
+   * `ChangeHashService.detect` is exported for exactly that, but a package with no tag yet (rman adopted
    * onto a repository with real release history) can only be placed by asking wherever its releases
    * actually went - which is a registry only the ecosystem knows about.
    *
@@ -331,10 +330,9 @@ export abstract class VersionPlanService {
    * `VersionPlanService.Cascade`.
    *
    * Abstract because the answer is a statement about how this ecosystem's packages *refer* to each
-   * other, not about versions. With npm's caret ranges a dependent already accepts its dependency's
-   * patch, so nothing downstream needs republishing; pin exact versions instead and every dependent
-   * needs a release of its own for the same patch. There is no mapping that is true of both, and a
-   * wrong one here is invisible - it produces a plan that simply releases too little.
+   * other, not about versions - the `node` built-in reaches a patch's dependents, an ecosystem
+   * resolving dependencies from source may not. A wrong answer here is invisible: it produces a
+   * plan that simply releases too little.
    */
   protected abstract cascade(bump: string): VersionPlanService.Cascade;
 
@@ -971,7 +969,7 @@ export namespace VersionPlanService {
     /** A package with uncommitted local changes is excluded from bumping (status `'skip'`)
      *  instead of aborting the whole plan (status `'error'`). Default false. */
     ignoreDirty?: boolean;
-    /** Makes every computed bump a prerelease (`1.2.3` → `1.3.0-beta.0` for a `minor`, say)
+    /** Makes every computed bump a prerelease (`1.2.3` → `1.3.0-beta.1` for a `minor`, say)
      *  tagged with this identifier, instead of a normal release - same idea as
      *  `npm version <type> --preid <name>`. A group already sitting on a matching prerelease (same
      *  identifier) just has its prerelease counter incremented instead of jumping to a new base
@@ -1005,22 +1003,15 @@ export namespace VersionPlanService {
   }
 
   /**
-   * Registers the planner every `version`/`changed` run will use, replacing any previous one.
+   * The planner the application's platforms contribute.
    *
-   * **One slot, last registration wins** - unlike `Manifest`/`Workspace`, which keep a list and take
-   * the first provider that *recognizes* a repository. A planner has nothing to recognize: asked for
-   * a plan it always has one, so "first that answers" would just mean "first registered" and a
-   * repository layering its own policy plugin after `rman-node` could never take effect - which is
-   * the only reason to name two in the first place.
+   * @throws Error when no registered platform contributes one - name one in `.rmanrc "platforms"`
+   * or reach it through `extends`.
    */
-
-  /**
-   * The registered planner. **Throws** when there is none, rather than falling back to some
-   * built-in default: `Manifest` and `Workspace` can degrade honestly (a package named after its
-   * directory, a repository that is its own single package), but there is no version plan that is
-   * merely a diminished one - a wrong cascade or a wrong boundary reports a release that is
-   * plausible and untrue.
-   */
+  /* No fallback to a built-in default: `Manifest` and `Workspace` can degrade honestly (a package
+   * named after its directory, a repository that is its own single package), but there is no
+   * version plan that is merely a diminished one - a wrong cascade or a wrong boundary reports a
+   * release that is plausible and untrue. */
   export function getPlanner(app: RmanApplication): VersionPlanService {
     const planner = app.versionPlanner;
     if (!planner) {

@@ -18,7 +18,7 @@ export class ImportService extends Service {
    *
    * How: every commit reachable from `sourcePath`'s HEAD is turned into a patch (
    * `git format-patch --root`, oldest first), each patch's file paths are rewritten to be prefixed
-   * with the new subdirectory, then replayed onto this repository via `git am` (preserving
+   * with the new subdirectory, then replayed onto this repository via `git am --3way` (preserving
    * authorship). A source repo with merge commits or binary-file renames can still trip up a patch
    * here or there - same caveat `lerna import` has, since both use this same replay approach rather
    * than a real merge (which real `git subtree` would give, at the cost of far less predictable

@@ -21,30 +21,25 @@ import type { PublishTarget } from './interfaces/publish-target.js';
 
 /**
  * **One rman invocation, and everything it holds.** Created before anything else, handed to every
- * plugin's `init`, and the owner of every registry and service that used to be a module-level
- * variable.
- *
- * The point is that nothing is process-global any more. `Manifest`, `Workspace`, `BinPath`,
+ * plugin's stage hooks, and the owner of every registry and service. Two repositories in one
+ * process each get their own and share nothing.
+ */
+/* The point is that nothing is process-global any more. `Manifest`, `Workspace`, `BinPath`,
  * `RunService` and `VersionPlanService` each kept their contributions in a module-scope array, so
  * two repositories in one process shared them - which the test suite could only survive with a
  * root hook emptying five of them before every test, and the failure that hook prevented was:
  * whichever spec ran first decided the answer for the rest, and the core appeared to work in tests
  * that had registered nothing. An application starts empty and is thrown away whole, so the hook
- * is gone.
- */
+ * is gone. */
 export class RmanApplication {
   /**
-   * The **technologies** this invocation knows about, in `plugins` declaration order.
-   *
-   * One registry rather than the four it replaces (`manifest`, `workspace`, `binPaths`,
-   * `runSteps`): a technology is a whole, and declaring part of one was never meaningful - see
-   * `Platform`.
-   *
-   * **Flattened out of the plugins**, because this is what every seam actually iterates - a
-   * manifest is read by a platform, a workspace is laid out by a platform, a PATH is contributed by
-   * a platform. A plugin providing two of them puts two entries here, and a plugin providing none
-   * puts none.
+   * The **technologies** this invocation knows about - the `platforms` the configs declared, in
+   * the order they were registered.
    */
+  /* One registry rather than the four it replaces (`manifest`, `workspace`, `binPaths`,
+   * `runSteps`): a technology is a whole, and declaring part of one was never meaningful - see
+   * `Platform`. This is what every seam iterates - a manifest is read by a platform, a workspace
+   * is laid out by a platform, a PATH is contributed by a platform. */
   readonly platforms = new Registry<Platform>();
 
   /**
@@ -69,11 +64,8 @@ export class RmanApplication {
   logSink?: LogSink;
 
   /**
-   * The **plugins** themselves, in declaration order - what a config named, before the platforms
-   * were taken out of them.
-   *
-   * Kept apart from `platforms` because the two answer different questions: this is who contributed,
-   * that is what they contributed. `init` runs per plugin; nothing else reads this.
+   * The **plugins** the configs declared in `plugins`, in declaration order. Their
+   * `afterInitApplication` / `afterInitRepository` hooks run in this order.
    */
   readonly plugins = new Registry<Plugin>();
 
@@ -132,19 +124,22 @@ export class RmanApplication {
   }
 
   /**
-   * **Not a constructor field, and that is forced by the order things happen in.** Plugins are what
-   * *find* the packages - `Repository.create` loads them before it calls `Workspace.resolve` - so
-   * the application has to exist, and be handed to every `init`, while there is still no
-   * repository to put in it.
+   * The repository this application serves.
    *
-   * A throwing getter rather than `undefined`: a plugin reaching for packages during `init` has
-   * made a real mistake, and `undefined` would let it write a check that silently does nothing.
+   * @throws Error until a repository is attached - for example inside a plugin's
+   * `afterInitApplication`, which runs before any package is known.
    */
+  /* **Not a constructor field, and that is forced by the order things happen in.** Configs and the
+   * plugins they name are read while the packages are being found, so the application has to exist
+   * while there is still no repository to put in it.
+   *
+   * A throwing getter rather than `undefined`: a plugin reaching for packages too early has made a
+   * real mistake, and `undefined` would let it write a check that silently does nothing. */
   get repository(): Repository {
     if (!this._repository) {
       throw new Error(
-        'The repository is not available yet - plugins are loaded before the packages they are ' +
-          "what finds. Ask for it from a command or a service, not from a plugin's init().",
+        'The repository is not available yet - plugins are loaded while the packages are being ' +
+          "found. Ask for it from a command, a service or a plugin's afterInitRepository.",
       );
     }
     return this._repository;

@@ -526,7 +526,7 @@ export namespace VersionService {
    * pattern missed it) released a tagged commit with a stale constant and said nothing. The error
    * names the file and, when the package's ecosystem declared none, says so.
    *
-   * *How* a version is declared is the provider's (`Plugin.stampVersion`); *which* files
+   * *How* a version is declared is the provider's (`ManifestProvider.stampVersion`); *which* files
    * hold one is the repository's, which is why the list is config and the rewrite is a seam.
    */
   export function stampSourceFiles(pkg: Package, version: string): string[] {

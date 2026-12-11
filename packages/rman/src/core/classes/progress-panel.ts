@@ -314,12 +314,6 @@ export class ProgressPanel implements TerminalRegion {
   }
 
   /**
-   * Prints the final per-item recap (✓/X/○) and the "N succeeded, M failed (Xs)" summary line,
-   * and returns the tally. Any item still 'pending' is counted (and printed) as 'skipped'. The
-   * per-item recap lines are only printed when the live panel was actually on - with it off, the
-   * caller's own plain logging already showed each item's outcome as it happened.
-   */
-  /**
    * The tally `printSummary` reports, without printing anything - for a run whose output is not
    * prose (`--json`). Settles every still-pending item as skipped, exactly as `printSummary` does, so
    * the two can never count differently.
@@ -337,6 +331,12 @@ export class ProgressPanel implements TerminalRegion {
     return { successCount, failedCount, skippedCount };
   }
 
+  /**
+   * Prints the final per-item recap (✓/X/○) and the "N succeeded, M failed (Xs)" summary line,
+   * and returns the tally. Any item still 'pending' is counted (and printed) as 'skipped'. The
+   * per-item recap lines are only printed when the live panel was actually on - with it off, the
+   * caller's own plain logging already showed each item's outcome as it happened.
+   */
   printSummary(): ProgressSummary {
     /** Counted by `tally`, which also settles the pending items - so a `--json` run, which asks
      *  `tally` alone, can never count differently from one that prints. */

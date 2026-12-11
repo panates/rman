@@ -22,8 +22,6 @@ import { Workspace } from './workspace.js';
 
 export class Repository extends Package {
   readonly rootPackage: Package;
-  /** Commands the repository's plugins contributed, loaded during `create` because the workspace
-   *  providers they bring are needed before any package can be found. `cli.ts` registers them. */
   /**
    * Cached repository scope - see `_repositoryScope`.
    *
@@ -94,12 +92,6 @@ export class Repository extends Package {
   }
 
   /**
-   * The package whose own directory contains `cwd` (the deepest match, so a package nested
-   * inside another's directory resolves to the innermost one) - or `undefined` when `cwd` *is*
-   * the repository root itself, or isn't inside any known package (e.g. a non-monorepo checkout,
-   * or a stray directory the workspace glob doesn't cover).
-   */
-  /**
    * Every dependency cycle in the repository, each a path of package names returning to its start.
    * Empty when the graph can be ordered.
    *
@@ -111,6 +103,12 @@ export class Repository extends Package {
     return this._dependencyCycles;
   }
 
+  /**
+   * The package whose own directory contains `cwd` (the deepest match, so a package nested
+   * inside another's directory resolves to the innermost one) - or `undefined` when `cwd` *is*
+   * the repository root itself, or isn't inside any known package (e.g. a non-monorepo checkout,
+   * or a stray directory the workspace glob doesn't cover).
+   */
   get currentPackage(): Package | undefined {
     if (path.resolve(this.cwd) === path.resolve(this.dirname)) return undefined;
     let best: Package | undefined;
@@ -588,15 +586,15 @@ export class Repository extends Package {
   /**
    * Opens the repository containing `root` (default: the current directory).
    *
-   * Three steps, in this order because each needs the one before it:
+   * Two steps, in this order because the second needs the first:
    *
    * 1. **Find the root** without knowing any ecosystem - see `Workspace.findRoot`. It cannot be
-   *    otherwise: the plugins that know what a package is are named in the config file this step
-   *    is looking for.
-   * 2. **Load the plugins** the root's config names, which registers their workspace providers
-   *    (their commands arrive through `.rmanrc "commands"`, which `cli.ts` reads).
-   * 3. **Ask the providers** for the layout. None recognizing it means a repository that is itself
-   *    the one package.
+   *    otherwise: the platforms that know what a package is are named in the config file this
+   *    step is looking for.
+   * 2. **Walk down from the root** (`Workspace.create`): read each directory's config, which
+   *    registers the platforms and plugins it names, let the platform that claims the directory
+   *    say where its child packages are, and repeat for each child. A root no platform gives
+   *    children to is a repository that is itself the one package.
    *
    * **A repository no technology recognizes has no packages beyond itself**, and that is the
    * boundary working rather than failing: `workspaces` in a `package.json` is npm's idea, so it

@@ -165,8 +165,8 @@ export class NodeManifestProvider implements ManifestProvider {
 
   /**
    * What the npm registry says this package's current version is - used *only* by
-   * `detectChangeHash`, to guess a tag name for a package that has no git tag yet. See
-   * `Plugin.publishedVersion` for why that is not a "has this been published" check.
+   * `ChangeHashService.detect`, to guess a tag name for a package that has no git tag yet. See
+   * `ManifestProvider.publishedVersion` for why that is not a "has this been published" check.
    *
    * No `--registry`/`--userconfig`: a bare `npm view` run in the package's own directory already
    * honours the repository's `.npmrc`, and the flags exist for `publish`'s CLI overrides, which

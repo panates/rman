@@ -24,11 +24,12 @@ export interface PackageFilterOptions {
    * the flag narrows further. Asking for `--platform cargo` from a node-only command is an empty
    * set, which is the truthful answer. */
   commandPlatforms?: string[];
-  /** Only include packages whose name matches at least one of these globs (e.g. `@scope/*`), or
-   *  **`"/"`** for the repository's own root package - see `ROOT_SELECTOR`. */
+  /** Only include packages whose selector (`Package.selector`, the name for a Node package)
+   *  matches at least one of these globs (e.g. `@scope/*`), or **`"/"`** for the repository's own
+   *  root package - see `ROOT_SELECTOR`. */
   scope?: string | string[];
-  /** Exclude packages whose name matches at least one of these globs (or `"/"`) - applied after
-   *  `scope`. */
+  /** Exclude packages whose selector matches at least one of these globs (or `"/"`) - applied
+   *  after `scope`. */
   ignore?: string | string[];
   /**
    * Only include packages belonging to one of these **platforms** (`Package.provider`) - `['node']`,
@@ -205,9 +206,9 @@ export function readPackageFilterOptions(args: any): PackageFilterOptions {
 
 /**
  * Narrows `packages` (the full, already-resolved list - toposort order, if any, is preserved)
- * down to what `options` selects. `scope`/`ignore` match against each package's bare name (glob
+ * down to what `options` selects. `scope`/`ignore` match against each package's selector (glob
  * syntax via `micromatch` - `*`, `**`, `{a,b}`, ...), plus `ROOT_SELECTOR` (`"/"`) for the root
- * package, which is matched structurally rather than by name; `ignore` is applied after `scope`, on
+ * package, which is matched structurally rather than by selector; `ignore` is applied after `scope`, on
  * whatever it left. `deps`/`dependents` then each independently expand *that* matched set along
  * `Package.dependencies` (already the full transitive closure - see
  * `Repository`'s own `_updateDependencies`) and their results are unioned in - so

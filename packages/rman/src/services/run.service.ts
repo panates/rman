@@ -615,17 +615,17 @@ export class RunService extends Service {
     return steps.findIndex(s => s.topo === undefined);
   }
 
-  /**
-   * A line of rman's own about the run - "nothing to run", "no package defines it" - on the console
-   * as prose, or as a `message` event under `--json`, where stdout belongs to the events. Also in the
-   * log file when there is one.
-   */
   /** What identifies one script of one package in `runStackVar`: where it sits in the config (or
    *  the command, for a `forEachPackage` sweep), the plan's name and its directory. */
   protected runKey(plan: RunService.PackagePlan, commandName: string): string {
     return `${plan.at?.join('.') ?? commandName}:${plan.name}@${plan.cwd}`;
   }
 
+  /**
+   * A line of rman's own about the run - "nothing to run", "no package defines it" - on the console
+   * as prose, or as a `message` event under `--json`, where stdout belongs to the events. Also in the
+   * log file when there is one.
+   */
   protected say(level: 'info' | 'error', message: string): void {
     for (const reporter of this.reportersFor('run')) reporter.report({ event: 'message', level, message });
   }
@@ -647,7 +647,8 @@ export class RunService extends Service {
 
 export namespace RunService {
   export interface Options extends PackageFilterOptions {
-    /** Max packages built at once: `true`/omitted = CPU count, a number = that many, `false` = serial (1). */
+    /** Max packages built at once: a number = that many, `false` = serial (1), `true` = CPU count.
+     *  Omitted: the root's `.rmanrc run.<script>.concurrency`, else the CPU count. */
     parallel?: boolean | number;
     /** Respect the package dependency graph: a package waits for its dependencies and is skipped
      *  if one fails. Default true (right for `build`). Set false for scripts like `lint`/`test`
@@ -1092,7 +1093,9 @@ export namespace RunService {
    *     if: changed                                    # touched but not pushed
    *   test:
    *     if: changed = a1b2c3d                           # changed since a specific commit
+   *   deploy:
    *     if: changed = {CHANGE_HASH}                     # {NAME} -> process.env.NAME first
+   *   lint:
    *     if: (changed or dirty) and not committed
    * ```
    */

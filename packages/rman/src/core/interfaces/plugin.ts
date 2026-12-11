@@ -57,8 +57,9 @@ export interface Platform {
    *  stamped, and looked up on a registry. */
   manifestProvider: ManifestProvider;
 
-  /** Where this technology's packages are, given the repository root - npm reads `workspaces`,
-   *  Cargo a `[workspace] members`. `undefined` when it does not recognize the root. */
+  /** The directories below one package's directory that hold packages - npm reads `workspaces`,
+   *  Cargo `[workspace] members`. Asked for every directory this platform claimed, so a nested
+   *  workspace is found too. `undefined` or an empty list when the directory has no children. */
   getWorkspace?: Workspace.Provider;
 
   /** Directories to put in front of a child process's PATH, so a command an author wrote
@@ -89,21 +90,17 @@ export interface Platform {
 }
 
 /**
- * **A plugin is whatever a package contributes; a platform is one of the things it can contribute.**
+ * A name, and something to do once the core has finished one of its two stages. Declare it with
+ * {@link definePlugin} and list it in a config's `plugins` key.
  *
- * The broad half of the split. `Platform` is a technology and nothing else - required manifest
- * reader, workspace layout, bin paths, steps, version planning. What is left over is this: an
- * `init` for whatever the seams do not name yet, and the **declaration** that this plugin provides
- * platforms.
- *
- * **`platforms` is a list, and that is not symmetry.** One package can speak for more than one
- * technology - `maven` and `gradle` are the same toolchain family and a single plugin shipping both
- * is the natural shape. A singular field would have made the second one a separate package for no
- * reason.
- *
- * A bare `Platform` is accepted anywhere a `Plugin` is, as sugar for `{ name, platforms: [it] }` -
- * which is what almost every entry is.
+ * A plugin and a {@link Platform} are unrelated: a technology is a `platforms` entry, and a
+ * platform put in `plugins` is refused with a message naming the right key. Commands and publish
+ * targets are config keys too, so a package contributing only those needs no plugin.
  */
+/* **`Plugin.platforms` and `init` are gone.** Nothing produced a `platforms` list - no built-in
+ * shipped a technology through a plugin - and every `init` in the tree was a test fixture. A
+ * technology reaches a repository through the `platforms` key, the route `commands` and
+ * `publishTargets` already took. */
 export interface Plugin {
   /** How this plugin is named in messages, and the de-duplication key: registering twice under one
    *  name is refused. */

@@ -1,13 +1,13 @@
 <!--
 docs-baseline
-git-commit: b0dc33a
-package-version: 2.49.0
-date: 2026-12-07
+git-commit: bfa0f26
+package-version: 2.49.1
+date: 2026-12-11
 
 Verified against `src/` (and `test/**/*.spec.ts` for usage examples) as of the commit above.
 Before trusting/updating this file in a later session, run:
 
-  git diff 7c771b1..HEAD -- packages/rman/src/
+  git diff bfa0f26..HEAD -- packages/rman/src/
 
 and update only the sections touched by what that diff actually shows - don't regenerate the
 whole file unless the diff is broad enough to warrant it. Once verified again, bump `git-commit`/
@@ -36,7 +36,7 @@ utilities (`ChangeHashService`, `Logger`). For the CLI itself (commands, flags,
 > **Not part of this API:** anything under `src/commands/*.command.ts` and `cli.ts`'s `runCli` -
 > those are CLI-only (argv parsing, colored console output, confirmation prompts) and are not
 > re-exported from the package's main entry point. If you need `runCli` itself (e.g. to embed the
-> CLI in another tool), import it from `rman/cli.js` explicitly.
+> CLI in another tool), import it from `rman/cli` explicitly.
 
 ## Table of contents
 
@@ -75,6 +75,7 @@ utilities (`ChangeHashService`, `Logger`). For the CLI itself (commands, flags,
 - [The `node` built-in](#the-node-built-in)
   - [What it contributes](#what-it-contributes)
   - [`"workspace:"` ranges](#workspace-ranges)
+  - [`copyAssets` - the files `tsc` does not emit](#copyassets---the-files-tsc-does-not-emit)
 - [The `cargo` built-in](#the-cargo-built-in)
   - [What it contributes](#what-it-contributes-1)
 - [The `logged` error convention](#the-logged-error-convention)
@@ -86,8 +87,8 @@ utilities (`ChangeHashService`, `Logger`). For the CLI itself (commands, flags,
 npm install rman
 ```
 
-`rman` is ESM-only (`"type": "module"`) and requires **Node.js >= 22**. Everything below is
-imported from the package's default export:
+`rman` is ESM-only (`"type": "module"`) and requires **Node.js >= 22**. Everything below is a
+named export of the package's main entry point:
 
 ```ts
 import {
@@ -261,7 +262,8 @@ const audit = definePlugin({
 - **Everything optional is answered by its absence**, never by a default rman invented. The core
   ships `basePlatform`, whose reader recognizes nothing: a directory no technology claimed falls
   back to it and gets a package named after its directory at `0.0.0`. No `getWorkspace` means no
-  packages below it; no `versionPlanner` means `version` fails naming the key rather than releasing
+  packages below it; no `versionPlanner` means `version` fails, saying to name a platform in `platforms` or
+  `extends`, rather than releasing
   a plausible but untrue set; no `dependencyUpdater` means `deps` leaves that technology's packages
   alone.
 - **`getRunSteps`, not `onBuildRunSteps`**: it is a *query*, and not build-specific - `version`
@@ -271,8 +273,8 @@ const audit = definePlugin({
   exists for what the keys cannot express - a plugin that contributes no command and still wants the
   packages - which is exactly the case the old advice ("put it in a command's factory") had no
   answer for.
-- `declaredKind(value)` says which of the two a value is, and `isPlatform(value)` reads that mark
-  rather than testing for `manifestProvider`. The structural test was the only one available while
+- `isPlatform(value)` reads that mark (through the internal `declaredKind`) rather than testing
+  for `manifestProvider`. The structural test was the only one available while
   one type was both halves; as a question about an arbitrary import it gets the common mistake
   backwards.
 
@@ -526,7 +528,8 @@ declared graph as a path of names returning to its start, and `[]` for a graph t
 A cycle is not an error in itself: `list`, `info` and `config` need no order and keep working, which
 is what lets you find it. It becomes one in `run`/`build`, `exec`, `publish` and `list --toposort`.
 
-**`repository.listStatus(options?)`** reports every package's git change status in one pass:
+**`repository.listStatus(options?)`** reports every package's git change status in one pass,
+keyed by `Package.selector` (the name, for a Node package):
 
 ```ts
 const status = await repository.listStatus();
@@ -890,8 +893,8 @@ A module base may be ESM or CommonJS - `.mjs`, `.cjs`, or a `.js` read as whiche
 ESM loader hook, and an empty object is a valid config, so it contributed nothing and said nothing.
 Both paths share one loader now.)
 
-Resolution happens per directory, once that directory's own file forms are combined - `extends` is
-the base they sit on, and the directory chain then layers on top exactly as before. `extends` is
+Resolution happens per directory, from that directory's one config file - `extends` is
+the base it sits on, and the directory chain then layers on top exactly as before. `extends` is
 **top level only**: naming one inside a `"[selector]"` block is an error rather than a no-op, since
 inheritance is a statement about the config and not about the packages a selector names.
 
@@ -1063,13 +1066,14 @@ checkout, which is a state rather than an error.
 - Unrelated to this: a **changelog template file's** `{{package}}`/`{{version}}` placeholders are
   that file's own content, not config values, and are never touched here.
 
-For a single directory, up to six sources merge together in **increasing precedence**:
+A directory declares **at most one** config, in one of these forms - two or more in the same
+directory is an error that lists them, so it is clear which to delete:
 
-1. `package.json`'s own `"rman"` key (a plain object)
-2. `.rmanrc.yml` (YAML, parsed with `js-yaml`)
-3. `.rmanrc` (**JSON**, parsed with `JSON.parse` - despite the dotfile-style name, this is not INI
-   or YAML; reach for `.rmanrc.yml` if you want a more human-friendly format)
-4. `.rmanrc.cjs`, then `.rmanrc.mjs`, then `.rmanrc.js` - whichever exist, in that order (see below)
+- `package.json`'s own `"rman"` key (a plain object)
+- `.rmanrc.yml` (YAML, parsed with `js-yaml`)
+- `.rmanrc` (**JSON**, parsed with `JSON.parse` - despite the dotfile-style name, this is not INI
+  or YAML; reach for `.rmanrc.yml` if you want a more human-friendly format)
+- `.rmanrc.cjs`, `.rmanrc.mjs` or `.rmanrc.js` (see below)
 
 ```json
 // .rmanrc (JSON)
@@ -1555,9 +1559,10 @@ A command reading `pkg.config.changelog?.filePath` gets a `string`, with no cast
 to be declared twice - the reader's view is computed.
 
 **A step is not a value, and the types keep them apart.** `run.<script>.before`/`.exec`/`.after`,
-`run.<script>.if` and `version.<slot>` take a function that rman calls *later*, with a
-`RunStepContext`; the derivation leaves those exactly as declared. So do `plugins`, `commands` and
-`publishTargets`, which are code all the way down. Which keys accept a value function is decided by
+`run.<script>.if`, `version.<slot>` and `publish.before`/`.after` (also per target,
+`publish.<target>.before`/`.after`) take a function that rman calls *later*, with a
+`RunStepContext`; the derivation leaves those exactly as declared. So do `plugins`, `platforms`,
+`commands` and `publishTargets`, which are code all the way down. Which keys accept a value function is decided by
 the key, the same rule the runtime applies.
 
 > **A value function must compute and return, never act.** It runs while the config resolves -
@@ -1581,8 +1586,8 @@ a string is a shell command or a path:
 
 | | |
 | --- | --- |
-| `run.<script>`, `run.<script>.before`/`.exec`/`.after`, `run.<script>.if`, `version.before`/`.exec`/`.after` | **code** - left alone, called later by `run`/`version` |
-| `plugins` and anything under it | **code** - a plugin object is functions all the way down |
+| `run.<script>`, `run.<script>.before`/`.exec`/`.after`, `run.<script>.if`, `version.before`/`.exec`/`.after`, `publish.before`/`.after`, `publish.<target>.before`/`.after` | **code** - left alone, called later by `run`/`version`/`publish` |
+| `plugins`, `platforms`, `commands`, `publishTargets` and anything under them | **code** - loaded, never read as settings |
 | everything else | **a value** - called when the config resolves |
 
 ```js
@@ -1596,9 +1601,9 @@ No marker to remember, and nothing about the function itself is inspected - arit
 names would be a guess, and guessing wrong means either running build-time code while merely
 *loading* the repository, or silently never running it.
 
-A command interpolating a fragment of the config on its own must say where that fragment sits
-(`interpolate({ config: value, scope, at: ['version', slot] })`), or the path matches nothing and a
-step there is mistaken for a value.
+Inside rman, code interpolating a fragment of the config on its own passes the path where that
+fragment sits (`at: ['version', slot]`), or the path matches nothing and a step there is mistaken
+for a value. The interpolator is internal; a command reads `pkg.config`, which is already resolved.
 
 ### Config keys reference
 
@@ -1606,7 +1611,7 @@ step there is mistaken for a value.
 | --- | --- | --- | --- |
 | `plugins` | a plugin, or a glob naming modules that export one | none | Root-level only - it is read before any package exists. Always **appends** across layers. A *name* is never accepted, built-in or package: it is refused, naming `extends` as the fix. |
 | `platforms` | a platform, or a glob naming modules that export one | none | The key a **technology** arrives through, the same shape `plugins` takes and appending the same way. Read at any level, not only the root. |
-| `commands` | a command, or a glob naming modules that export one | `['.rman/*.mjs', ...]` | Always appends. A *relative glob* is anchored to the file that declared it. Declaring a glob anywhere replaces the `.rman/` default, so a config meant to be inherited lists its commands individually. |
+| `commands` | a command, or a glob naming modules that export one | `.rman/*.{js,mjs,cjs}` | Always appends. A *relative glob* is anchored to the file that declared it. Declaring a glob anywhere replaces the `.rman/` default, so a config meant to be inherited lists its commands individually. |
 | `publishTargets` | a publish target | none | Always appends. Where a package's artifact can ship - see [`PublishTarget`](#publishtarget). |
 | `platform` | `string` | the first loaded platform that recognizes the directory | Per-directory cascaded. Which technology claims this directory, by `Platform.name`. **It loads nothing** - a name no loaded technology provides is an error naming the file, and the fix is `platforms` or `extends`. A declaration is held to the directory: a platform that does not recognize it is an error naming the file it looked for. Never an expression; refused inside a `"[glob]"` block and inside a nested `"[/]"`. |
 | `packages` | `string \| string[]` (globs) | none | That directory's own config only, never cascaded. More package directories below it, beyond what its technology lists - relative to the file. `packages: [gateway]` reaches a Cargo workspace outside `pnpm-workspace.yaml`. A listed directory no loaded technology recognizes is an error. |
@@ -1642,6 +1647,7 @@ step there is mistaken for a value.
 | `clean.include` / `.exclude` | `string \| string[]` | `[]` | Per-package cascaded, resolved relative to that package's own directory. |
 | `clean.skip` | `boolean` | `false` | Per-package cascaded - opts a package out of `clean` entirely. |
 | `publish.target` | `string` or an array of them | whichever installed targets *claim* the package | Per-package cascaded. Which **registry** `publish` ships this package to - a name from the installed [publish targets](#publishtarget), never a fixed list. Each has its own "already published?" check: npm via `npm view`, docker via `docker manifest inspect`. A name nothing implements is an error naming the ones this repository has. The repository's GitHub Release is not a target here - see `githubRelease`. |
+| `publish.before` / `publish.after`, `publish.<target>.before` / `.after` | a step, or a list of them | none | Per-package cascaded. Steps run in the package's directory around its publish: `publish.before`, then per target `.before`, the publish, `.after`, then `publish.after`. Only for a package with something to publish, never under `--dry-run`. A failing `before` fails that package. A shell step sees `RMAN_PUBLISH_TARGET` / `RMAN_PUBLISH_TARGETS`. |
 | `publish.npm.directory` | `string` | none (the package's own directory) | Per-package cascaded. Where the publishable output lives, relative to the package's own directory. A package's own `publishConfig.directory` wins over it; `--contents` is the last fallback. Publishing from such a directory means **`publish` generates the manifest there**, and decides `private` from that manifest - see [`rman publish`](cli/publish.md#publishing-from-a-build-directory-publishnpmdirectory). |
 | `publish.npm.latestPrereleases` | `string[]` | none | Per-package cascaded. Prerelease identifiers that are releases rather than previews: a version on one publishes with no dist-tag, so to `latest`, and `--tag latest` is accepted for it. Every other identifier keeps its own tag. Pairs with `version.preid`. See [`rman publish`](cli/publish.md#prereleases-go-under-their-own-dist-tag-without-being-asked). |
 | `publish.npm.staged` | `boolean` | `false` | Per-package cascaded. Run `npm stage publish` instead of `npm publish`, so the version waits in npm's staging queue until a maintainer runs `npm stage approve` with 2FA. `--staged`/`--no-staged` overrule it for one run. Needs npm ≥ 11.15.0 and Node ≥ 22.14.0 on whatever publishes. See [`rman publish`](cli/publish.md#staged-publishing). |
@@ -1763,7 +1769,9 @@ forms is silent. Use a JS config for anything non-trivial.
 **Every service is a class, reached through the application** - `app.getService('version')`, never
 a constructor call of your own. Each extends `Service`, which gives it `this.repository` and
 `this.logger`; the repository is not a parameter any more, because the application carries it and
-every caller had exactly one.
+every caller had exactly one. The one exception is [`VersionPlanService`](#versionplanservice): it
+is not a `Service`, it is reached through `VersionPlanService.getPlanner(app)`, and its `getPlan`
+still takes the repository.
 
 ```ts
 import { Repository } from 'rman';
@@ -2119,9 +2127,11 @@ The file is the one `DockerPublishService` builds from (`publish.docker.dockerfi
 Dockerfile doesn't already declare is never inserted, the existing quoting style is preserved, and
 the same key outside a `LABEL` instruction is ignored. Opt out with `version.stampDockerfile: false`.
 
-The same pass rewrites the `version` constant in every file `version.stamp` lists
-(`stampVersionConstant`) - `export const version = '1'` → the new version, matching an object
-property (`version: '...'`) too, only on the whole identifier, quoting preserved. Explicitly listed
+The same pass rewrites the version constant in every file `version.stamp` lists, through the
+package's own manifest provider (`ManifestProvider.stampVersion`; for Node and similar sources,
+`stampVersionConstant`) - `export const version = '1'` → the new version, matching an object
+property (`version: '...'`) too, only on the whole identifier, quoting preserved. The identifier is
+`version` unless the entry names another: `{ file, constant: 'VERSION' }`. Explicitly listed
 rather than discovered, since no standard says a given file holds the version; a listed file a
 package doesn't have is a silent no-op.
 
@@ -2151,7 +2161,8 @@ const plan = await VersionPlanService.getPlanner(app).getPlan(repository, { igno
 ### `VersionPlanService`
 
 **Abstract - a technology supplies it**, through `Platform.versionPlanner`. `version` fails
-naming that key when no loaded platform contributes one: there is no version plan that is
+when no loaded platform contributes one, saying to name one in `.rmanrc "platforms"` or reach it
+through `extends`: there is no version plan that is
 merely a diminished one, and a wrong boundary or cascade releases a plausible, untrue set of
 packages.
 
@@ -2208,27 +2219,30 @@ eligible package moves already.
 
 **Where a package's artifact ships, as a contribution.** The [`publish`](cli/publish.md) command is
 rman's; a target is one answer to "is this version on the registry, and how do I push it", which is
-the only part of publishing an ecosystem owns. rman's core registers `docker`; the `node` built-in
-registers `npm`.
+the only part of publishing an ecosystem owns. rman's core registers `docker`, `cloudflare` and
+`spm`; the `node` built-in registers `npm`.
 
 ```ts
 interface PublishTarget {
   name: string;                                    // what publish.target and --target call it
   describe?: string;                               // one line, for --target's help
   options?: Record<string, RmanConfig.CommandOption>; // merged into `publish`'s own flags
+  publishesLast?: boolean;                         // run after every target without it
+  platforms?: string[];                            // claims the packages of these platforms
   claims?(pkg: Package): boolean;                  // is this package mine when it declares nothing?
   skipReason?(pkg: Package): string | undefined;   // why I would leave it alone, without the registry
   labelFor?(pkg: Package): string | undefined;     // what `rman list` shows instead of `name`
+  waitUntilAvailable?(ctx: PublishTarget.Context, published: PublishTarget.Entry[]): Promise<PublishTarget.Entry[]>;
   getPlan(ctx: PublishTarget.Context): Promise<PublishTarget.Entry[]>;
   applyPlan(ctx: PublishTarget.Context, plan: PublishTarget.Entry[]): Promise<PublishTarget.Entry[]>;
 }
 
 namespace PublishTarget {
   interface Context {
-    app: RmanApplication;
-    repository: Repository;
-    options: Options;             // the shared filters, read off argv once by the command
-    args: Record<string, any>;    // the parsed argv - where a target reads its own flags
+    readonly app: RmanApplication;
+    readonly repository: Repository;
+    readonly options: Options;    // the shared filters, read off argv once by the command
+    readonly args: Record<string, any>; // the parsed argv - where a target reads its own flags
   }
 
   interface Options extends PackageFilterOptions {
@@ -2241,6 +2255,7 @@ namespace PublishTarget {
     status: 'publish' | 'skip' | 'up-to-date' | 'error';
     detail?: string;              // printed beside the package - docker's resolved image ref
     reason?: string;
+    artifact?: { ref: string; digest: string }; // what was pushed - docker's image and digest
   }
 }
 ```
@@ -2257,7 +2272,7 @@ export default defineConfig({
 ```
 
 - **`claims` is where a default belongs.** A package with no `publish.target` of its own is offered
-  to every target that claims it - `npm`'s answer is `pkg.provider === 'node'`, and `docker` has no
+  to every target that claims it - `npm` says `platforms: ['node']`, and `docker` has no
   answer at all, which is what makes it opt-in. rman itself cannot state either; it used to try, with
   a hardcoded `['npm']`, and reported `publishTargets: ["npm"]` for a Cargo package.
 - **`options` are merged into `publish`'s flags** where the command is built. Two targets declaring
@@ -2282,8 +2297,9 @@ Computes and applies `docker buildx build --push` across every package that opts
 package whose own (cascaded) `.rmanrc "publish.target"` includes `"docker"` is a candidate at all.
 `.rmanrc "publish.skip"` excludes it regardless, same as on the npm side.
 
-Reached through `dockerPublishTarget`, which is what `publish` actually calls; the service is the
-implementation and stays callable on its own.
+Reached through the built-in `docker` publish target (internal), which is what `publish` actually
+calls; the service is the implementation and stays callable on its own through
+`app.getService('dockerPublish')`.
 
 ```ts
 namespace DockerPublishService {
@@ -2338,7 +2354,9 @@ named `buildContexts` (`--build-context <name>=<path>`, each path relative to th
 directory), `buildArgs` (`--build-arg <name>=<value>` - a value of exactly `"$NAME"` expands from
 `process.env.NAME`), an optional `cwd` override (relative to the repository root, for a Dockerfile
 whose own `COPY`/`ADD` paths expect something other than the package's own directory), and
-`dockerfile` (default `"Dockerfile"`). Tags both `<image>:<version>` and `<image>:latest`. A
+`dockerfile` (default `"Dockerfile"`). Tags `<image>:<version>`, a floating tag - `latest` for a
+release, the identifier for a prerelease (`2.0.0-beta.1` goes to `beta`, `2.0.0-1` to none) - and
+every entry of `publish.docker.tags`. A
 `publish.docker.readme` file (default `"DOCKER_README.md"`, relative to the package's own
 directory), if present, updates the DockerHub repository's description afterward.
 
@@ -2381,7 +2399,7 @@ namespace GithubReleaseService {
 
 }
 
-class DockerPublishService {
+class GithubReleaseService {
   getPlan(options?: Options, deps?: Deps): Promise<Entry[]>;
   applyPlan(plan: Entry[]): Promise<Entry[]>;
 }
@@ -2404,8 +2422,8 @@ single shared version, which is the group's own tag - so a repo with one version
 name for the release it already has. `owner/repo` comes from `options.repository`, then the root's
 `githubRelease.repository`, then the `origin` remote's URL (SSH and HTTPS forms both parse); an
 unresolvable one is `'error'`, not a silent skip. Uncommitted changes anywhere are `'error'` unless
-`ignoreDirty` downgrades them to `'skip'`, and so is a release tag that doesn't exist in this clone -
-either `version` never ran or the tags weren't fetched, and releasing anyway would silently produce
+`ignoreDirty` downgrades them to `'skip'`. A release tag that doesn't exist in this clone is always
+`'error'`, whatever `ignoreDirty` says - either `version` never ran or the tags weren't fetched, and releasing anyway would silently produce
 notes covering the entire history (the previous release tag that bounds them can't be found either). Otherwise `GET /repos/{owner}/{repo}/releases/tags/{tag}`
 decides `'up-to-date'` vs `'publish'` - a genuine 404 is the only "not released yet"; every other
 failure (missing/invalid `GITHUB_TOKEN`, typo'd repository) surfaces as `'error'` at plan time
@@ -2589,7 +2607,7 @@ order, with concurrency, bail, and conditional-execution (`if`) support.
 ```ts
 namespace RunService {
   interface Options extends PackageFilterOptions {
-    parallel?: boolean | number; // true/omitted = CPU count, number = that many, false = serial
+    parallel?: boolean | number; // number = that many, false = serial, true = CPU count; omitted = root's run.<script>.concurrency, else CPU count
     topo?: boolean; // default true
     bail?: boolean;
     changed?: boolean;
@@ -2716,6 +2734,11 @@ run:
   lint:
     topo: false # lint scripts are independent - alphabetical order, no dependency waiting
     bail: false
+```
+
+```yaml
+# a package's own .rmanrc.yml
+run:
   test:
     skip: true # this package opts out of "test" entirely
 ```
@@ -2760,7 +2783,7 @@ run:
   test:
     if: changed = a1b2c3d # changed since a specific commit
   deploy:
-    if: changed = { CHANGE_HASH } # {NAME} -> process.env.NAME first
+    if: changed = {CHANGE_HASH} # {NAME} -> process.env.NAME first, no spaces inside the braces
   lint:
     if: (changed or dirty) and not committed
 ```
@@ -2809,8 +2832,11 @@ await app.getService('exec').exec('rm -rf dist');
 await app.getService('exec').exec('ls -la', { scope: 'pkg-a', topo: false });
 ```
 
-Everything about package selection/scheduling matches `RunService` (dependency order, per-package
-bail, the same `PackageFilterOptions`), just without any `package.json` script resolution.
+Package selection and ordering match `RunService` (dependency order, the same
+`PackageFilterOptions`), without any `package.json` script resolution. Two differences: `bail` is
+one setting for the whole batch (default `true`) and no `.rmanrc run.*` block is read, and when no
+package matches, `exec` returns quietly ("No package matched.") where `runScript` would throw for a
+script nothing defines.
 
 ### `ListService`
 
@@ -2837,7 +2863,7 @@ namespace ListService {
     private: boolean;
     status: Repository.PackageStatus;
     dependencies: string[]; // in-repo package names - enough to build a dependency graph
-    groupKey: string; // the release group, as version --json spells it: default / named:<n> / solo:<pkg>
+    groupKey: string; // the release group, as version --json spells it: default / named:<n> / solo:<pkg>, __root__ for the root
     group: string; // its name - the group's, "default", the package's for a solo one, "root"
     publishTargets: string[]; // where it actually ships: its own "publish.target", or what claims it
     skippedTargets: Record<string, string>; // the publishTargets publish would skip it for, and why

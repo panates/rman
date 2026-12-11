@@ -87,7 +87,7 @@ export async function npmViewPackage(
  * `npm view <name> version` - the **`latest` dist-tag's** version, or `undefined` for anything that
  * is not an answer.
  *
- * `packageJsonManifest.publishedVersion` asks this so that `detectChangeHash` can guess a tag name
+ * `packageJsonManifest.publishedVersion` asks this so that `ChangeHashService.detect` can guess a tag name
  * for a package with no release tag at all, and `latest` is the right question for it: it wants the
  * one version the ecosystem considers current, not the set of everything ever published. It passes
  * no options - a bare `npm view` already picks up the repository's own `.npmrc` from `cwd`, which

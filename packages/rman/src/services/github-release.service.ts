@@ -40,7 +40,7 @@ export class GithubReleaseService extends Service {
    * existing release for the tag reads `'up-to-date'`.
    *
    * The release is identified by the repository's own version (the root's - see
-   * `VersionService`'s `buildRootEntry`): its release tag when that version is a calendar one, and
+   * `VersionPlanService`'s `buildRootEntry`): its release tag when that version is a calendar one, and
    * otherwise the tag of the single shared version, which is the group's own tag - so a repo with
    * one version line gets no second name for the release it already has. Whether a release exists
    * for that tag decides `'up-to-date'` vs `'publish'`.

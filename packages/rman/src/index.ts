@@ -104,19 +104,15 @@ export type {
   RunStepObject,
   RunStepValue,
 } from './core/interfaces/run-step.js';
-/**
- * **`Platform` is one technology, whole**; **`Plugin` is whatever a package contributes**, platforms
- * among them.
- *
- * A platform says how its packages are recognized and written, where they live, what goes on a
- * child's PATH and how its releases are planned - `manifestProvider` is what makes one, and it is
- * required. A plugin carries `platforms` and an `init` for anything the seams do not name yet; a
- * bare `Platform` is accepted wherever a `Plugin` is, as sugar for the plugin that provides only it.
+/* **`Platform` is one technology, whole; `Plugin` is a name and a stage hook.** A platform says
+ * how its packages are recognized and written, where they live, what goes on a child's PATH and
+ * how its releases are planned - `manifestProvider` is what makes one. It reaches a repository
+ * through the `platforms` key; a plugin through `plugins`, with `afterInitApplication` /
+ * `afterInitRepository`.
  *
  * **Both must be declared through their factory.** `loadPlugins` checks for the mark, because an
- * rman 1.x plugin was `{ name, init }` and so is a 2.x plugin contributing nothing but an `init` -
- * no shape test can tell them apart.
- */
+ * rman 1.x plugin was `{ name, init }` and a 2.x plugin is a plain object too - no shape test can
+ * tell them apart. */
 export type { ChangeKind } from './core/classes/version-scheme.js';
 export {
   basePlatform,
@@ -131,11 +127,10 @@ export {
  *  are implemented from the members around them, so a scheme states only what it must and still
  *  overrides any of the three. `SemverScheme` is exported to subclass rather than restate. */
 export { assertOneScheme, SemverScheme, semverScheme, VersionScheme } from './core/classes/version-scheme.js';
-/** The workspace seam: how a repository's packages are found. A plugin contributes a provider
- *  (see `Plugin.workspace`); the core has none, so `workspaces` is npm's idea and belongs to the
- *  `node` built-in. */
-/** `Workspace.Layout`, `Workspace.Provider`, `Workspace.addProvider`, `Workspace.resolve`,
- *  `Workspace.findRoot` - one namespace, so a plugin can augment it. */
+/* The workspace seam: how a repository's packages are found. Each platform answers for the
+ * directories it claimed (`Platform.getWorkspace`); the core has none, so `workspaces` is npm's
+ * idea and belongs to the `node` built-in. `Workspace.Provider`, `Workspace.Node`,
+ * `Workspace.walk`, `Workspace.findRoot` - one namespace, so a plugin can augment it. */
 export { Workspace } from './core/classes/workspace.js';
 /**
  * **How a command is declared** - the same API the built-ins use, so a plugin's command is declared

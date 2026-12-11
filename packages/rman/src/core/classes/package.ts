@@ -8,7 +8,7 @@ import { semverScheme, type VersionScheme } from './version-scheme.js';
 
 export class Package {
   /**
-   * This package's identity, read through whichever `Plugin`'s manifest members recognizes its directory.
+   * This package's identity, read by the manifest provider of the platform that claimed its directory.
    *
    * There is no `json` here any more, and that is the point: `package.json` is npm's answer to
    * "where is a package's name and version written", not rman's. `manifest.raw` is still the whole
@@ -89,8 +89,7 @@ export class Package {
    * is the exact opposite of what either name suggests. `declare` emits nothing, so the property
    * exists only where it is defined.
    *
-   * **It does not make a `Package` JSON-serializable, and nothing here claims it does** - see
-   * `repository`, which is enumerable and points back at an object holding every package.
+   * The other back-reference, `repository`, is non-enumerable for the same reason.
    */
   declare readonly parent?: Package;
   /**
@@ -164,13 +163,13 @@ export class Package {
 
   /**
    * **Which ecosystem this package belongs to** - `'node'` for one the `node` built-in read. Empty when
-   * no stack claimed the directory.
+   * no platform claimed the directory.
    *
    * The escape hatch for code that legitimately knows one technology: `if (pkg.provider === 'node')`
    * before reaching into `manifest.raw` for something only npm has.
    *
-   * Not a union type on purpose: the set of ecosystems is whatever the repository's `plugins`
-   * contribute, so narrowing it here would mean the core listing plugins it cannot know about.
+   * Not a union type on purpose: the set of ecosystems is whatever the repository's `platforms`
+   * contribute, so narrowing it here would mean the core listing platforms it cannot know about.
    */
   get provider(): string {
     return this.platform.name;
@@ -259,7 +258,6 @@ export class Package {
     return this.manifest;
   }
 
-  /** Writes the current manifest back through its provider. */
   /** Writes the manifest back through its platform, and returns the absolute paths of any other
    *  files that wrote alongside it (see `ManifestProvider.write`). */
   writeManifest(): string[] {
