@@ -179,7 +179,8 @@ in the package's own config file wins over its `package.json` script, with a war
 Whether this script runs for a package at all - the small `changed and not private` grammar,
  or a `RunConditionFn` for a condition it cannot express. Both are evaluated per package when
  the run reaches it; a `${{ }}` expression here is not, having been resolved when the config
- loaded.
+ loaded. A monorepo root has no status of its own: for its `if` and its steps' `if`,
+ `changed` is always true, and `dirty` and `committed` are always false.
 
 </td>
 </tr>

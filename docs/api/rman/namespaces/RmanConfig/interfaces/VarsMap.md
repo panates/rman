@@ -4,9 +4,13 @@
 
 [rman](../../../../README.md) / [rman](../../../README.md) / [RmanConfig](../README.md) / VarsMap
 
-# VarsMap
+# ~~VarsMap~~
 
 An object with an optional `vars` block - the same shape as [ScopedVars](../../../interfaces/ScopedVars.md).
+
+## Deprecated
+
+Use [ScopedVars](../../../interfaces/ScopedVars.md). To be removed in the next major version.
 
 ## Properties
 
@@ -22,7 +26,7 @@ An object with an optional `vars` block - the same shape as [ScopedVars](../../.
 <tr>
 <td>
 
-<a id="property-vars"></a> `vars?`
+<a id="property-vars"></a> ~~`vars?`~~
 
 </td>
 <td>

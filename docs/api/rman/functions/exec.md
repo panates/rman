@@ -60,5 +60,6 @@ holding `;` stays data.
 
 ## Throws
 
-Error `Command failed (<code>)` on a non-zero exit, or the spawn error, unless
+Error `Command failed (<code>)` on a non-zero exit, `Command was killed by <signal>` when
+  a signal ended the child, or the spawn error, unless
   `throwOnError` is `false`.

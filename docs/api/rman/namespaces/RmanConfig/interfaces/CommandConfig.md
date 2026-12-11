@@ -4,10 +4,16 @@
 
 [rman](../../../../README.md) / [rman](../../../README.md) / [RmanConfig](../README.md) / CommandConfig
 
-# CommandConfig
+# ~~CommandConfig~~
 
 A loose shape for one command's config block: the common `skip`, `logLevel` and `vars` keys,
 and any other key untyped.
+
+## Deprecated
+
+Nothing in rman reads this type, and its `vars` is mistyped (`vars.vars`). A
+command's keys are typed by its own metadata through [RmanConfig.CommandConfigs](CommandConfigs.md); a
+`vars` block is [ScopedVars](../../../interfaces/ScopedVars.md). To be removed in the next major version.
 
 ## Indexable
 
@@ -29,7 +35,7 @@ and any other key untyped.
 <tr>
 <td>
 
-<a id="property-loglevel"></a> `logLevel?`
+<a id="property-loglevel"></a> ~~`logLevel?`~~
 
 </td>
 <td>
@@ -46,7 +52,7 @@ The command's verbosity for this package.
 <tr>
 <td>
 
-<a id="property-skip"></a> `skip?`
+<a id="property-skip"></a> ~~`skip?`~~
 
 </td>
 <td>
@@ -63,7 +69,7 @@ Whether the command leaves the package alone.
 <tr>
 <td>
 
-<a id="property-vars"></a> `vars?`
+<a id="property-vars"></a> ~~`vars?`~~
 
 </td>
 <td>

@@ -249,6 +249,8 @@ nothing having to tell it about `--no-progress`.
 `run.<script>.if` accepts a small boolean expression grammar (GitHub-Actions-`if`-flavored):
 atoms `changed`, `dirty`, `committed` (each optionally `= <hash>` or `= {ENV_VAR}`, resolved from
 `process.env` first), combined with `and`/`or`/`not`/`(...)` - `and` binds tighter than `or`.
+A monorepo root has no status of its own: for its `if` and its steps' `if`, `changed` is always
+true, and `dirty` and `committed` are always false.
 
 ```yaml
 run:

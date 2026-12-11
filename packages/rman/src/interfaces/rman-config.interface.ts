@@ -617,6 +617,10 @@ export namespace RmanConfig {
   /**
    * A loose shape for one command's config block: the common `skip`, `logLevel` and `vars` keys,
    * and any other key untyped.
+   *
+   * @deprecated Nothing in rman reads this type, and its `vars` is mistyped (`vars.vars`). A
+   * command's keys are typed by its own metadata through {@link RmanConfig.CommandConfigs}; a
+   * `vars` block is {@link ScopedVars}. To be removed in the next major version.
    */
   export interface CommandConfig {
     /** Whether the command leaves the package alone. */
@@ -628,7 +632,11 @@ export namespace RmanConfig {
     [index: string]: any;
   }
 
-  /** An object with an optional `vars` block - the same shape as {@link ScopedVars}. */
+  /**
+   * An object with an optional `vars` block - the same shape as {@link ScopedVars}.
+   *
+   * @deprecated Use {@link ScopedVars}. To be removed in the next major version.
+   */
   export interface VarsMap {
     /** Values for `${{ vars.* }}` to read, for this node and everything under it. */
     vars?: Record<string, unknown>;
@@ -1175,7 +1183,8 @@ export namespace RmanConfig {
     /** Whether this script runs for a package at all - the small `changed and not private` grammar,
      *  or a `RunConditionFn` for a condition it cannot express. Both are evaluated per package when
      *  the run reaches it; a `${{ }}` expression here is not, having been resolved when the config
-     *  loaded. */
+     *  loaded. A monorepo root has no status of its own: for its `if` and its steps' `if`,
+     *  `changed` is always true, and `dirty` and `committed` are always false. */
     if?: string | RunConditionFn;
     /**
      * Step(s) to run as this script itself. A list runs in sequence and may mix shell commands,

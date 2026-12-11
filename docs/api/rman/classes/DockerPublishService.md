@@ -91,8 +91,8 @@ Each image is pushed as `<image>:<version>`, then `latest` for a release or the 
 identifier for a prerelease (none when the prerelease has no word, as in `2.0.0-1`), then every
 `publish.docker.tags` entry. A calendar version counts as a release.
 
-Updating the description needs the same DockerHub credentials. If it fails, the entry becomes
-`'error'` even though the image was pushed.
+Updating the description needs the same DockerHub credentials. If it fails, the entry stays
+published and a warning goes to stderr.
 
 #### Parameters
 

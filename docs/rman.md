@@ -1907,6 +1907,9 @@ for (const t of result.tags) console.log(t.name, t.created ? 'created' : 'alread
 console.log(result.pushed ? 'pushed' : 'not pushed');
 ```
 
+`applyPlan` refuses a plan holding an `'error'` entry (a dirty package, say) before it writes
+anything, naming each such package - applying the rest would release part of the repository.
+
 **`applyPlan` reports what it did**, because none of it is derivable from the plan: a run makes one
 commit per group *plus* a monorepo root's informational sync, tags each group, may add a repository
 release tag, and leaves an already-existing tag alone. `updated` is deliberately narrower than the
@@ -2358,7 +2361,8 @@ whose own `COPY`/`ADD` paths expect something other than the package's own direc
 release, the identifier for a prerelease (`2.0.0-beta.1` goes to `beta`, `2.0.0-1` to none) - and
 every entry of `publish.docker.tags`. A
 `publish.docker.readme` file (default `"DOCKER_README.md"`, relative to the package's own
-directory), if present, updates the DockerHub repository's description afterward.
+directory), if present, updates the DockerHub repository's description afterward. If that update
+fails, the image is still reported as published, with a warning on stderr.
 
 ### `GithubReleaseService`
 
