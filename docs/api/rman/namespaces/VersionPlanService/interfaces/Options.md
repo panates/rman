@@ -6,10 +6,8 @@
 
 # Options
 
-Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `list`, `ci`,
- `clean`, `version`, `publish`, `changelog`) - narrows *which* packages a command applies to,
- independent of what the command actually does to them. The repository's own standing filter,
- `.rmanrc "skip"`, is not an option here: `filterPackages` applies it itself.
+Options of `VersionPlanService.getPlan`. The inherited fields select packages by name,
+ platform and dependency edge.
 
 ## Extends
 
@@ -198,6 +196,10 @@ Makes every computed bump a prerelease (`1.2.3` → `1.3.0-beta.1` for a `minor`
  identifier) just has its prerelease counter incremented instead of jumping to a new base
  version - see `VersionScheme.next`. Has no effect when `bump` is an explicit semver version
  rather than a keyword (there's no bump left to "pre-fix" at that point).
+
+ A new prerelease line starts at `.1`. Switching to another identifier keeps the version when
+ it already holds the change (`2.19.0-alpha.2` → `2.19.0-beta.1`) and moves it on when it does
+ not (a breaking change: `3.0.0-beta.1`). Default: the group's `.rmanrc "version.preid"`.
 
 </td>
 </tr>

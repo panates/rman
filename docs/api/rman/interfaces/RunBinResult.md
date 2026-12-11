@@ -6,6 +6,8 @@
 
 # RunBinResult
 
+What [runBin](../functions/runBin.md) resolves with - only on success; a failure rejects.
+
 ## Properties
 
 <table>
@@ -30,7 +32,7 @@
 </td>
 <td>
 
-&hyphen;
+The exit code - always `0`, since a non-zero exit rejects.
 
 </td>
 </tr>

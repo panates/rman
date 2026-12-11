@@ -30,6 +30,7 @@ export interface RunStepContext {
    * friction paid at every call site for no benefit. Always set because a step belongs to a package
    * by construction. */
   pkg: Package;
+  /** The repository the run belongs to - `repository` in a `${{ }}` expression is its scope. */
   repository: Repository;
   /**
    * The directory this step is *about* - the package's own, or the repository root for a monorepo's

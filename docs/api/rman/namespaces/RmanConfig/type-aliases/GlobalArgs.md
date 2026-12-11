@@ -21,6 +21,8 @@ options, which are registered on the program rather than per command.
 _: (string | number)[];
 ```
 
+yargs' list of the non-option arguments no positional took - the command's name included.
+
 ***
 
 ### --?
@@ -39,6 +41,8 @@ Everything after `--`, present when the command sets `populate--` - `exec` reads
 ```ts
 $0: string;
 ```
+
+yargs' name for the running program, as it was invoked.
 
 ***
 

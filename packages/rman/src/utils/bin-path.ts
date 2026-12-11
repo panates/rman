@@ -23,12 +23,15 @@ import { RmanApplication } from '../core/application.js';
  * which take the first that recognizes a repository. A PATH is a list, and a repository holding two
  * ecosystems wants both sets of binaries reachable; "first wins" would silently hide one. */
 export namespace BinPath {
+  /** An environment variable map, the shape of `process.env`. An `undefined` value is a variable
+   *  that is not set. */
   export type ProcessEnv = Record<string, string | undefined>;
 
   /** Absolute directories to put **ahead of** the inherited PATH, for a command run in `cwd`.
    *  Return them most-specific-first; the core concatenates providers without reordering. */
   export type Provider = (cwd: string) => string[];
 
+  /** What {@link BinPath.env} takes. */
   export interface EnvOptions {
     /** The application whose technologies contribute directories. Omitted where a caller genuinely
      *  has none - `exec` outside a repository - which leaves the inherited PATH untouched. */

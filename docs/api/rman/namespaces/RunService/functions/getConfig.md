@@ -10,6 +10,10 @@
 function getConfig(pkg, script): Record<string, unknown>;
 ```
 
+The package's resolved `.rmanrc "run.<script>"` block. A bare value (a string, a function or a
+list) is returned as `{ exec: value }`. Returns `{}` when the package configures nothing for
+`script`.
+
 ## Parameters
 
 <table>

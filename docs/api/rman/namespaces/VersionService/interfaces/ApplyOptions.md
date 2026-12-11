@@ -6,6 +6,8 @@
 
 # ApplyOptions
 
+Options of `VersionService.applyPlan`.
+
 ## Properties
 
 <table>
@@ -86,7 +88,8 @@ Overrides `.rmanrc version.commitMessage` (and the built-in default) for every g
 <td>
 
 Push the resulting commit(s) and tag(s) to the remote once applied. Default false - same
- as a plain `npm version`, which never pushes on its own either.
+ as a plain `npm version`, which never pushes on its own either. The branch and every tag of
+ the release go up in one atomic push. Nothing is pushed when no package was bumped.
 
 </td>
 </tr>

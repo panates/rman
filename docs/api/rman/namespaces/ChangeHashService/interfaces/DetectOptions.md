@@ -6,6 +6,8 @@
 
 # DetectOptions
 
+Options of `ChangeHashService.detect`: where the change range starts.
+
 ## Properties
 
 <table>

@@ -6,6 +6,12 @@
 
 # GitScope
 
+`git` in a `${{ ... }}` expression: the checkout the repository sits in.
+
+Read from the repository root once, the first time an expression asks, and kept for the rest of
+the run. Every member is `undefined` outside a git checkout (or when `git` cannot run) - that is
+not an error.
+
 ## Properties
 
 <table>
@@ -30,7 +36,8 @@
 </td>
 <td>
 
-&hyphen;
+The current branch name. `undefined` on a detached HEAD, which is what a CI checkout often is
+ - so `${{ git.branch ?? 'detached' }}` works.
 
 </td>
 </tr>
@@ -47,7 +54,8 @@
 </td>
 <td>
 
-Whether the working tree has uncommitted changes.
+Whether the working tree has uncommitted changes, untracked files included
+ (`git status --porcelain` printed anything).
 
 </td>
 </tr>
@@ -64,7 +72,7 @@ Whether the working tree has uncommitted changes.
 </td>
 <td>
 
-&hyphen;
+The full commit sha of `HEAD` (40 hex characters).
 
 </td>
 </tr>
@@ -81,7 +89,7 @@ Whether the working tree has uncommitted changes.
 </td>
 <td>
 
-&hyphen;
+The first 7 characters of `sha`, always 7 - not git's own abbreviation, which can be longer.
 
 </td>
 </tr>

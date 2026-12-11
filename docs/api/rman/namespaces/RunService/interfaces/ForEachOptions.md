@@ -51,7 +51,7 @@ Stop the batch at the first failure. Default `true`, as `run`'s is.
 <td>
 
 The panel's title, the row's step name and the word in the failure - the command's own name
- (`check`) reads best.
+ (`check`) reads best. Default `'each'`.
 
 </td>
 </tr>
@@ -68,7 +68,8 @@ The panel's title, the row's step name and the word in the failure - the command
 </td>
 <td>
 
-&hyphen;
+Verbosity of the classic per-package log (only applies when the live panel is off). Default:
+ the root's `.rmanrc logLevel`, then `'info'`.
 
 </td>
 </tr>

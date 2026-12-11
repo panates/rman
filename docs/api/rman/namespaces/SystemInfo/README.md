@@ -6,6 +6,9 @@
 
 # SystemInfo
 
+What `rman info` reports: the machine rman runs on (`getSystemInfo`) and the repository it runs in
+(`getRepositoryInfo`).
+
 ## Interfaces
 
 - [Options](interfaces/Options.md)

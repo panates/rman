@@ -42,3 +42,7 @@ directory holding a lockfile holds two package managers' lockfiles, naming them.
 ## Returns
 
 `"npm"` \| `"yarn"` \| `"pnpm"` \| `"bun"` \| `undefined`
+
+## Throws
+
+Error when the nearest directory with a lockfile holds lockfiles of two package managers.

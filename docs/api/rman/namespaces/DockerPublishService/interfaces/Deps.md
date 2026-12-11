@@ -7,7 +7,7 @@
 # Deps
 
 Injectable "does this tag already exist" check - mainly for tests, so they don't depend on
- network access or a real Docker daemon. Same shape as `PublishService.Deps.npmViewVersion`.
+ network access or a real Docker daemon.
 
 ## Properties
 
@@ -16,6 +16,7 @@ Injectable "does this tag already exist" check - mainly for tests, so they don't
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -28,6 +29,12 @@ Injectable "does this tag already exist" check - mainly for tests, so they don't
 <td>
 
 (`image`, `tag`) => `Promise`\<`boolean`\>
+
+</td>
+<td>
+
+Answers whether `<image>:<tag>` exists on the registry. Absent means `docker manifest inspect`
+ runs, and any failure reads as `false`.
 
 </td>
 </tr>

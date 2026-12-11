@@ -17,6 +17,7 @@ Injectable "does this release already exist" check - mainly for tests, so they d
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -29,6 +30,12 @@ Injectable "does this release already exist" check - mainly for tests, so they d
 <td>
 
 (`repository`, `tag`) => `Promise`\<`boolean`\>
+
+</td>
+<td>
+
+Resolves `true` when `repository` (`owner/repo`) already has a release for `tag`. Default:
+ a GitHub API lookup. A rejection makes the entry `'error'`.
 
 </td>
 </tr>

@@ -57,3 +57,8 @@ holding `;` stays data.
 ## Returns
 
 `Promise`\<[`ExecResult`](../interfaces/ExecResult.md)\>
+
+## Throws
+
+Error `Command failed (<code>)` on a non-zero exit, or the spawn error, unless
+  `throwOnError` is `false`.

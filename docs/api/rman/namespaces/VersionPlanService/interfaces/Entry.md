@@ -32,7 +32,7 @@ One package's outcome in a version plan - see `getPlan`.
 </td>
 <td>
 
-&hyphen;
+The package's current version, from its manifest.
 
 </td>
 </tr>
@@ -84,7 +84,7 @@ Internal group identity packages are batched by (not for display) - see `resolve
 </td>
 <td>
 
-&hyphen;
+The package this entry is about.
 
 </td>
 </tr>
@@ -119,7 +119,9 @@ Human-readable explanation - e.g. why a package was skipped, or why it's being b
 </td>
 <td>
 
-&hyphen;
+`'bump'` to write `to`, `'no-change'` when nothing calls for a release, `'skip'` when the
+ package is left out on purpose (not versioned, or dirty under `ignoreDirty`), `'error'` when
+ the run must not go ahead.
 
 </td>
 </tr>

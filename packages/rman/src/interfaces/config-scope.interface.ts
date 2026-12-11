@@ -33,6 +33,8 @@ export interface ConfigScope {
   /** The package the config was resolved for. */
   /* Which is what lets one declaration at the root still say something package-specific. */
   pkg: PackageScope;
+  /** The repository root, as a package, plus what only the repository knows (`monorepo`,
+   *  `packages`, `package()`). The same object for every package. */
   repository: RepositoryScope;
   /** Paths, resolved against the package the config was resolved for. */
   file: FileScope;
@@ -44,8 +46,15 @@ export interface ConfigScope {
    *
    * `.json`, `.yml`/`.yaml`, `.ini` and XML (`.xml`, `.csproj`, `.vbproj`, `.fsproj`, `.props`,
    * `.targets`, `.nuspec`, `.plist`, returned as a DOM document) by extension, or name the format
-   * for a file that does not say (`read('.npmrc', 'ini')`). **Throws** when the file is absent, as `file.resolve` does - compose
-   * with `file.exists` when its absence is a case to handle.
+   * for a file that does not say (`read('.npmrc', 'ini')`). The extension is matched without regard
+   * to case.
+   *
+   * **Throws** when:
+   * - the file is absent, as `file.resolve` does - compose with `file.exists` when its absence is a
+   *   case to handle;
+   * - the path is empty or not a string, or names a directory;
+   * - the extension is none of the above and no format was named;
+   * - the file does not parse in its format (malformed XML included).
    *
    * A package's manifest is `pkg.manifest`, not `read('package.json')`.
    *
@@ -55,6 +64,7 @@ export interface ConfigScope {
    * answer: which file a package's identity lives in belongs to the ecosystem, so that expression
    * is already wrong in a Cargo package sitting beside a Node one. */
   read: ConfigFileScope.ReadFile;
+  /** A copy of `process.env` taken when the scope was built. Writing to it changes nothing. */
   env: Record<string, string | undefined>;
   /** rman's own `semver`, for version arithmetic (`semver.major(pkg.version)`). */
   /* For the arithmetic every release config eventually wants. */
@@ -154,6 +164,8 @@ export interface PackageScope {
   scope: string | undefined;
   /** The name with its scope stripped (`builder`). */
   unscopedName: string;
+  /** The version the package's manifest holds now (`1.4.2`) - not the one a `version` run is about
+   *  to write; that is `targetVersion`. */
   version: string;
   /** The package directory's last segment (`builder`) - not always the same as `unscopedName`,
    *  and usually what a sibling path (`../../coverage/builder`) is keyed on. */
@@ -196,6 +208,8 @@ export interface PackageScope {
  *  it sits in, and the two genuinely differ). Sharing `PackageScope`'s shape is what makes
  *  `repository.version` read the way `pkg.version` does. */
 export interface RepositoryScope extends PackageScope {
+  /** `true` when the repository has packages below its root, `false` for a single-package
+   *  repository. */
   monorepo: boolean;
   /** Every package in the repository - the root included only when it *is* the one package. */
   packages: PackageScope[];
@@ -203,11 +217,23 @@ export interface RepositoryScope extends PackageScope {
   package(name: string): PackageScope | undefined;
 }
 
+/**
+ * `git` in a `${{ ... }}` expression: the checkout the repository sits in.
+ *
+ * Read from the repository root once, the first time an expression asks, and kept for the rest of
+ * the run. Every member is `undefined` outside a git checkout (or when `git` cannot run) - that is
+ * not an error.
+ */
 export interface GitScope {
+  /** The current branch name. `undefined` on a detached HEAD, which is what a CI checkout often is
+   *  - so `${{ git.branch ?? 'detached' }}` works. */
   branch: string | undefined;
+  /** The full commit sha of `HEAD` (40 hex characters). */
   sha: string | undefined;
+  /** The first 7 characters of `sha`, always 7 - not git's own abbreviation, which can be longer. */
   shortSha: string | undefined;
-  /** Whether the working tree has uncommitted changes. */
+  /** Whether the working tree has uncommitted changes, untracked files included
+   *  (`git status --porcelain` printed anything). */
   dirty: boolean | undefined;
 }
 
@@ -236,6 +262,15 @@ export interface ConfigValueContext extends ConfigScope {
    * What this key resolved to in the layers **below** this one - the list form of it, so
    * `[...value, 'x']` needs no guard; a scalar underneath arrives as a one-element list. See
    * `previousValue`.
+   *
+   * - Nothing underneath: an empty list.
+   * - A boolean underneath: the boolean itself, so `!value` works.
+   * - A string or number underneath still reads as itself in a template literal or arithmetic
+   *   (`value + '.md'`). With a list or an object underneath, or nothing, that use **throws**,
+   *   naming the key.
+   * - It is a list, so `value === 'build'` is `false` and `value.includes('bui')` matches elements.
+   *   Compare with `==` or `String(value)`. `value === undefined` is always `false`; ask
+   *   `value.length === 0`.
    */
   /* `any` rather than a generic: the key's own type is what the function must return, while
    * `value` is whatever the layers underneath happened to produce. */

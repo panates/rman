@@ -6,6 +6,8 @@
 
 # VersionService
 
+Types used by [VersionService](../../classes/VersionService.md).
+
 ## Interfaces
 
 - [ApplyOptions](interfaces/ApplyOptions.md)

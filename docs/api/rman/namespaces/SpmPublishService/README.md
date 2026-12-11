@@ -6,6 +6,8 @@
 
 # SpmPublishService
 
+Types used by [SpmPublishService](../../classes/SpmPublishService.md).
+
 ## Interfaces
 
 - [Deps](interfaces/Deps.md)

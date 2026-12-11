@@ -5,6 +5,7 @@ import { LOG_LEVELS, type LogLevel } from '../core/classes/logger.js';
 import { BinPath } from './bin-path.js';
 import { trackChild } from './child-tracker.js';
 
+/** What {@link runBin} takes. Every field is optional. */
 export interface RunBinOptions {
   /**
    * The application whose technologies put a repository's locally installed binaries on PATH -
@@ -44,10 +45,15 @@ export interface RunBinOptions {
    * showed `✔ check 554ms` on its row while a function step's `tsc` filled the terminal with every
    * error it had, pushing the panel down the screen. Same panel, two contracts. */
   onLine?: (line: string, stream: 'stdout' | 'stderr') => void;
+  /** The child's whole environment, **replacing** `process.env` rather than added to it - spread
+   *  `process.env` in yourself to extend it. The repository's binary directories are still
+   *  prepended to its PATH. Default `process.env`. */
   env?: Record<string, string | undefined>;
 }
 
+/** What {@link runBin} resolves with - only on success; a failure rejects. */
 export interface RunBinResult {
+  /** The exit code - always `0`, since a non-zero exit rejects. */
   code: number;
   /** Captured stdout+stderr, only with `stdio: 'pipe'`. */
   output: string;

@@ -38,6 +38,7 @@ package.
 <tr>
 <th align="left">Parameter</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -52,6 +53,11 @@ package.
 [`Repository`](../../../classes/Repository.md)
 
 </td>
+<td>
+
+&hyphen;
+
+</td>
 </tr>
 <tr>
 <td>
@@ -62,6 +68,11 @@ package.
 <td>
 
 [`Options`](../interfaces/Options.md)
+
+</td>
+<td>
+
+&hyphen;
 
 </td>
 </tr>
@@ -76,6 +87,11 @@ package.
 [`Deps`](../interfaces/Deps.md)
 
 </td>
+<td>
+
+Test seams. Leave empty to ask the real registry.
+
+</td>
 </tr>
 </tbody>
 </table>
@@ -83,3 +99,5 @@ package.
 ## Returns
 
 `Promise`\<[`Entry`](../interfaces/Entry.md)[]\>
+
+One entry per package the filters keep, in topological order.

@@ -13,9 +13,10 @@ import type { RunBinOptions, RunBinResult } from '../../../../utils/run-bin.js';
  * leaves out what nobody named, and a repository that needs more names it. */
 export const DEFAULT_ASSET_PATTERNS: readonly string[] = ['**/*.json', '**/*.xml', '**/*.yaml', '**/*.yml'];
 
+/** Options of {@link copyAssets}. */
 export interface CopyAssetsOptions {
   /** The tsconfig the build compiles with - its `rootDir` and `outDir` say where the files are and
-   *  where they go. */
+   *  where they go. Pass an absolute path: a relative one is resolved from the process directory. */
   tsconfig: string;
   /** Globs over paths relative to `rootDir`. Default `DEFAULT_ASSET_PATTERNS`. */
   patterns?: readonly string[];
@@ -36,6 +37,24 @@ export interface CopyAssetsOptions {
  * A tsconfig with no `outDir` compiles beside its sources, so there is nothing to copy and nothing
  * is. `node_modules`, the output directory itself, `tsconfig*.json`, `package.json` and
  * `package-lock.json` are never copied.
+ *
+ * `rootDir` and `outDir` are read from `tsc --showConfig`, so values inherited through `extends`
+ * count. With no `rootDir`, the common directory of the compiled files is used, as `tsc` does.
+ * Existing files in `outDir` are overwritten.
+ *
+ * @returns The absolute paths of the files written, in sorted order. Empty when there is no `outDir`.
+ * @throws Error when `tsc --showConfig` fails or does not print a configuration.
+ *
+ * @example
+ * ```js
+ * // .rmanrc.mjs - after the compile, in the same package
+ * run: {
+ *   build: {
+ *     exec: 'tsc -b tsconfig-build.json',
+ *     after: ({ pkg, runBin }) => copyAssets({ tsconfig: path.join(pkg.dirname, 'tsconfig-build.json'), runBin }),
+ *   },
+ * }
+ * ```
  */
 /* **`rootDir`/`outDir` are asked of `tsc --showConfig`, not read out of the file.** A package's
  * tsconfig usually inherits both through `extends` - a relative path or a package such as

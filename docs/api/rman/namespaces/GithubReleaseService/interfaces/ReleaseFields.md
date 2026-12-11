@@ -32,7 +32,7 @@ What `createOrUpdateRelease` sends GitHub besides the tag.
 </td>
 <td>
 
-&hyphen;
+The release notes, Markdown, already quoted and cut to fit.
 
 </td>
 </tr>
@@ -49,7 +49,7 @@ What `createOrUpdateRelease` sends GitHub besides the tag.
 </td>
 <td>
 
-&hyphen;
+Create the release as a draft.
 
 </td>
 </tr>
@@ -84,7 +84,7 @@ GitHub's own spelling, a string: sent only as `'false'`, for a group the reposit
 </td>
 <td>
 
-&hyphen;
+The release title - the tag.
 
 </td>
 </tr>
@@ -101,7 +101,7 @@ GitHub's own spelling, a string: sent only as `'false'`, for a group the reposit
 </td>
 <td>
 
-&hyphen;
+Mark the release as a prerelease.
 
 </td>
 </tr>

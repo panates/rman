@@ -99,6 +99,47 @@ describe('run: "if" expression', () => {
     });
   });
 
+  describe('Run.evaluateIf() for a package whose selector is not its name', () => {
+    let dir: string;
+
+    after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+    /* `listStatus` is keyed by selector; a lookup by name found nothing, so "changed" was always true
+     * and "dirty" always false for a package renamed in its own `.rmanrc`. */
+    it('reads the status by selector', async () => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rman-if-selector-'));
+      for (const pkg of ['pkg-clean', 'pkg-dirty']) {
+        fs.mkdirSync(path.join(dir, 'packages', pkg), { recursive: true });
+        fs.writeFileSync(
+          path.join(dir, 'packages', pkg, 'package.json'),
+          JSON.stringify({ name: pkg, version: '1.0.0' }),
+        );
+        fs.writeFileSync(path.join(dir, 'packages', pkg, '.rmanrc'), JSON.stringify({ name: `renamed-${pkg}` }));
+      }
+      fs.writeFileSync(
+        path.join(dir, 'package.json'),
+        JSON.stringify({ name: 'root', version: '1.0.0', private: true, workspaces: ['packages/*'] }),
+      );
+      const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' });
+      git('init', '-q');
+      git('config', 'user.email', 't@t.com');
+      git('config', 'user.name', 't');
+      git('add', '-A');
+      git('commit', '-q', '-m', 'init');
+      fs.writeFileSync(path.join(dir, 'packages/pkg-dirty/file.txt'), 'uncommitted');
+
+      const repository = await createRepository(dir);
+      const evalFor = (expr: string, pkgName: string) => {
+        const pkg = repository.getPackage(pkgName)!;
+        expect(pkg.selector).not.toBe(pkg.name);
+        return RunService.evaluateIf(repository, pkg, RunService.parseIfExpr(expr)!, new Map());
+      };
+      expect(await evalFor('changed', 'pkg-clean')).toBe(false);
+      expect(await evalFor('dirty', 'pkg-dirty')).toBe(true);
+      expect(await evalFor('changed', 'pkg-dirty')).toBe(true);
+    });
+  });
+
   describe('Run.evaluateIf()', () => {
     let dir: string;
     let originDir: string;

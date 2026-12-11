@@ -6,6 +6,8 @@
 
 # Options
 
+Options of `ImportService.importRepo`.
+
 ## Properties
 
 <table>

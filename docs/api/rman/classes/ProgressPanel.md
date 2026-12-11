@@ -142,7 +142,7 @@ construction.
 </td>
 <td>
 
-&hyphen;
+The terminal region the panel draws into.
 
 </td>
 </tr>
@@ -158,6 +158,8 @@ construction.
 ```ts
 get enabled(): boolean;
 ```
+
+Whether the panel draws anything - the `enabled` value given to the constructor.
 
 ##### Returns
 
@@ -225,7 +227,8 @@ passThrough(text): void;
 
 Writes `text` above the panel without corrupting it - erase, write, redraw underneath. The
  `TerminalRegion` half of the takeover: a `runBin` child's output goes here while a panel is
- up.
+ up. Always writes to stdout, whatever stream the panel draws on; when the panel is disabled it
+ only writes `text` to stdout.
 
 #### Parameters
 

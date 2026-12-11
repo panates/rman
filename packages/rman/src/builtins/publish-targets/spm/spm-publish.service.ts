@@ -17,6 +17,9 @@ export const SPM_TARGET = 'spm';
  * **Question B, like every target**: is *this version* on the registry already?
  * `spm view <name> --json` answers it, as `npm view` does for the npm target - `up-to-date` when
  * the version is listed, `publish` when it is not, `error` when the lookup itself failed.
+ *
+ * Reach it with `app.getService('spmPublish')`. `spm` must be installed in the repository
+ * (`@syncbridge/syncbuild`).
  */
 /* **A failed lookup is an `'error'`, never "not published"** - as the npm check's is now too (the
  * cloudflare one is still catch-everything). Catch-everything was a measured cost on the npm side
@@ -37,6 +40,12 @@ export class SpmPublishService extends Service {
    * What `publish --target spm` would do. Only packages naming `"spm"` in their own `publish.target`
    * are candidates; one with a dirty working tree is an `'error'` (or `'skip'` under
    * `ignoreDirty`), and the rest are asked of the registry.
+   *
+   * Access and registry come from `options`, else from the package's `publish.spm`. A failed lookup
+   * is an `'error'` entry, not "not published"; the method does not throw for a package's problem.
+   *
+   * @param deps - Test seams. Leave empty to ask the registry with `spm view`.
+   * @returns One entry per candidate package, in topological order.
    */
   async getPlan(
     options: SpmPublishService.Options = {},
@@ -79,6 +88,13 @@ export class SpmPublishService extends Service {
    * in the package's own directory. A failure is reported on its entry, and every later entry whose
    * consumers need the failed package - a dependency, or a peer not marked optional - is marked
    * `'error'` without being tried.
+   *
+   * With no terminal and outside GitHub Actions, spm runs with `--no-wait`: a registry that asks for
+   * approval fails the entry at once.
+   *
+   * @param plan - The entries from {@link SpmPublishService.getPlan}. Only `publish` entries are published.
+   * @returns The plan's entries in the same order. A version spm skipped because the registry has it
+   * becomes `'up-to-date'`; a failed or blocked entry has status `'error'` and the reason.
    */
   /* **A failure stops what a consumer's install needs it for**, as the npm target does: the plan is in
    * dependency order, so a module whose dependency or required peer failed would be refused by the
@@ -220,12 +236,20 @@ export class SpmPublishService extends Service {
   }
 }
 
+/** Types used by {@link SpmPublishService}. */
 export namespace SpmPublishService {
   /** Injectable registry lookup, so a spec needs neither network nor spm. */
   export interface Deps {
+    /**
+     * Lists the versions of `pkg` the registry has. Rejects when the lookup failed. Absent means
+     * `spm view <name> --json` runs.
+     *
+     * @param registry - The registry URL, or `undefined` for spm's default.
+     */
     publishedVersions?(pkg: Package, registry: string | undefined): Promise<string[]>;
   }
 
+  /** Options of {@link SpmPublishService.getPlan}. */
   export interface Options extends PackageFilterOptions {
     /** `--ignore-dirty`: a package with uncommitted changes is skipped rather than an error. */
     ignoreDirty?: boolean;
@@ -235,11 +259,15 @@ export namespace SpmPublishService {
     registry?: string;
   }
 
+  /** The access and registry one package publishes with. */
   export interface Settings {
+    /** `spm publish --access`. Absent means spm's default. */
     access?: 'public' | 'private';
+    /** `spm publish --registry`. Absent means spm's default registry. */
     registry?: string;
   }
 
+  /** One package's outcome in an spm publish plan. */
   export interface Entry extends PublishTarget.Entry {
     /** What the plan decided to publish with, read back by `applyPlan` rather than recomputed. */
     settings: Settings;
@@ -248,6 +276,7 @@ export namespace SpmPublishService {
 
 declare module '../../../core/classes/service.js' {
   interface ServiceMap {
+    /** The {@link SpmPublishService}. */
     spmPublish: SpmPublishService;
   }
 }

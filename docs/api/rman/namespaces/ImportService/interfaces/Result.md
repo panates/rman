@@ -6,6 +6,8 @@
 
 # Result
 
+What `ImportService.importRepo` imported.
+
 ## Properties
 
 <table>
@@ -30,7 +32,7 @@
 </td>
 <td>
 
-&hyphen;
+How many commits were replayed, one per patch.
 
 </td>
 </tr>

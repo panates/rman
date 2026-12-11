@@ -119,7 +119,7 @@ running behind the throw.
 </td>
 <td>
 
-&hyphen;
+The resolved repository - every package found and its config interpolated.
 
 </td>
 </tr>

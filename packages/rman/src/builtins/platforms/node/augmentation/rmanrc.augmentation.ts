@@ -74,13 +74,15 @@ declare module '../../../../commands/publish.command.js' {
  */
 declare module '../../../../services/system-info.js' {
   namespace SystemInfo {
+    /** A Node package manager `rman info` can report: `npm`, `yarn`, `pnpm` or `bun`. */
     type PackageManager = CiService.PackageManager;
 
     interface Options {
       /**
        * Report this package manager's version under `Binaries`, plus the `npmPackages` sections.
        *
-       * Defaults to `.rmanrc "packageManager.node"` (read off `Options.repository`), then to `npm`.
+       * Defaults to `.rmanrc "packageManager.node"` (read off `Options.repository`), then to the
+       * package manager of the nearest lockfile, then to `npm`.
        */
       /* Falls back to `npm` because this package being installed is itself the statement that the
        * repository is a Node one. */

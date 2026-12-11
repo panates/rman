@@ -25,6 +25,11 @@ export class Package {
    * In-repo packages this one depends on - **the full transitive closure**, not just its direct
    * dependencies (see `Repository._updateDependencies`). References, not names: compare by
    * identity.
+   *
+   * The direct edges are the ones the manifest declares (read by its platform's manifest provider)
+   * plus the entries of `.rmanrc "dependencies"`, each matched by package name or by
+   * repository-relative directory. An entry that matches no package is ignored. Empty until
+   * `Repository.create` has linked the graph.
    */
   /* References, not names: a name is only an identifier if the ecosystem guarantees uniqueness,
    * which npm does and others do not - Go identifies a module by import path, and nothing stops a
@@ -148,6 +153,9 @@ export class Package {
    *
    * Assigned by `Repository.create`, which is what has the config; a bare `new Package(dir, app)`
    * gets {@link platformSelector}, which is sources 2 and 3 with no config to consult.
+   *
+   * Two packages with the same selector are an error: `Repository.create` throws and names both
+   * directories.
    */
   /* **Not `name`, and the split is the point.** `name` is what the package calls itself, read from
    * its manifest, and it is an *ecosystem's* promise that such a thing exists and identifies the
@@ -203,6 +211,7 @@ export class Package {
    * otherwise be dragged into: `{...pkg}` and `pkg.manifest.raw` are both real, and an `app` field
    * here would carry the whole world into them. */
   constructor(
+    /** The package's directory - absolute for a package from `Repository.create`. */
     readonly dirname: string,
     app: RmanApplication,
     /**
@@ -229,18 +238,28 @@ export class Package {
     return asked || this.manifest.name || this.basename;
   }
 
+  /** The last segment of {@link dirname} - the package directory's own name. */
   get basename(): string {
     return path.basename(this.dirname);
   }
 
+  /**
+   * The name the manifest gives, for example `package.json#name`. When no platform read a manifest,
+   * the directory name. Not always what addresses the package - see {@link selector}.
+   */
   get name(): string {
     return this.manifest.name;
   }
 
+  /** The version written in the manifest. `0.0.0` when no platform read a manifest. */
   get version(): string {
     return this.manifest.version;
   }
 
+  /**
+   * Whether the manifest marks the package private (`package.json#private`). `false` when the
+   * manifest says nothing. Not the same as `.rmanrc "publish.skip"`.
+   */
   get isPrivate(): boolean {
     return !!this.manifest.private;
   }

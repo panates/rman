@@ -6,6 +6,8 @@
 
 # DockerPublishService
 
+Types used by [DockerPublishService](../../classes/DockerPublishService.md).
+
 ## Interfaces
 
 - [Deps](interfaces/Deps.md)

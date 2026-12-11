@@ -51,7 +51,7 @@ Where this script sits in the config (`['run', 'build']`) - what `RunStepContext
 </td>
 <td>
 
-&hyphen;
+Abort the whole run when this package fails.
 
 </td>
 </tr>
@@ -102,7 +102,7 @@ What the panel-off log line calls it: the package's name, or `root` for a booken
 </td>
 <td>
 
-&hyphen;
+Verbosity of this package's plain log lines.
 
 </td>
 </tr>
@@ -137,7 +137,7 @@ The panel row's name and the task's - unique within the run, and a package's own
 </td>
 <td>
 
-&hyphen;
+The package the steps belong to - the root package for a bookend.
 
 </td>
 </tr>
@@ -171,7 +171,7 @@ The package the run was narrowed to by the directory it started in - `RunStepCon
 </td>
 <td>
 
-&hyphen;
+The steps to run, in order.
 
 </td>
 </tr>
@@ -188,7 +188,7 @@ The package the run was narrowed to by the directory it started in - `RunStepCon
 </td>
 <td>
 
-&hyphen;
+Wait for the package's dependencies in the same run before its first waiting step.
 
 </td>
 </tr>

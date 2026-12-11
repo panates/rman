@@ -26,6 +26,15 @@ export const DOCKER_TARGET = 'docker';
 /**
  * Plans and runs `publish --target docker` for the application's repository: `getPlan` says what
  * would be pushed, `applyPlan` builds and pushes it.
+ *
+ * Reach it with `app.getService('dockerPublish')`.
+ *
+ * @example
+ * ```ts
+ * const docker = app.getService('dockerPublish');
+ * const plan = await docker.getPlan({ ignoreDirty: true });
+ * const result = await docker.applyPlan(plan);
+ * ```
  */
 /* A service class - see `ListService` for the shape and `Service` for the three measured
  * consequences a namespace had. `repository` left the signature because the application carries it. */
@@ -41,6 +50,16 @@ export class DockerPublishService extends Service {
    * `'skip'` - same rule the npm side uses. Otherwise, whether `<image>:<version>` already exists on
    * the registry (via `docker manifest inspect`, queried concurrently) decides the rest:
    * `'up-to-date'` if so, `'publish'` if not.
+   *
+   * A bare `publish.docker.image` (no `/`) is prefixed with `options.namespace`, then with the
+   * `DOCKERHUB_NAMESPACE` environment variable; with neither, the entry is `'error'`. A registry
+   * check that fails for any reason reads as "not published". Each entry's `detail` lists every
+   * tag it would push.
+   *
+   * A package's problem becomes an `'error'` entry; the method does not throw for it.
+   *
+   * @param deps - Test seams. Leave empty to ask the registry with `docker manifest inspect`.
+   * @returns One entry per candidate package, in topological order.
    */
   /* Non-candidates are left out rather than shown as `'skip'` since most packages in a repo aren't
    * docker images. A missing `publish.docker.image` is `'error'` because it is a clear, blocking
@@ -124,6 +143,27 @@ export class DockerPublishService extends Service {
    * build-contexts, build-args, an optional `cwd` override). A package's `publish.docker.readme`
    * file (default `DOCKER_README.md`), if present, updates the DockerHub repo description
    * afterward. A package's own failure doesn't stop unrelated packages elsewhere in the plan.
+   *
+   * Defaults: `architectures` is `["linux/amd64"]` and `dockerfile` is `Dockerfile`. `dockerfile`,
+   * `buildContexts`, a file in `secrets` and `readme` are relative to the package's directory; `cwd`
+   * is relative to the repository root and defaults to the package's directory.
+   *
+   * A `buildArgs` value of exactly `"$NAME"` is replaced with `process.env.NAME`, or an empty string
+   * when it is not set. A `secrets` value of `"$NAME"` reads the variable at build time and fails the
+   * package when it is not set.
+   *
+   * Each image is pushed as `<image>:<version>`, then `latest` for a release or the prerelease
+   * identifier for a prerelease (none when the prerelease has no word, as in `2.0.0-1`), then every
+   * `publish.docker.tags` entry. A calendar version counts as a release.
+   *
+   * Updating the description needs the same DockerHub credentials. If it fails, the entry becomes
+   * `'error'` even though the image was pushed.
+   *
+   * @param plan - The entries from {@link DockerPublishService.getPlan}. Only `publish` entries are built.
+   * @returns The plan's entries in the same order. A pushed entry carries `artifact` with the image
+   * and its digest when buildx reported one. A failed entry has status `'error'` and the reason.
+   * @throws Error when there is a `'publish'` entry and `DOCKERHUB_USERNAME` or `DOCKERHUB_PASSWORD`
+   * is not set, or when `docker login` fails. Nothing is built then.
    */
   async applyPlan(plan: DockerPublishService.Entry[]): Promise<DockerPublishService.Entry[]> {
     const repository = this.repository;
@@ -348,13 +388,17 @@ async function updateDescription(entry: DockerPublishService.Entry): Promise<voi
   if (!res.ok) throw new Error(`DockerHub description update failed: ${res.status}`);
 }
 
+/** Types used by {@link DockerPublishService}. */
 export namespace DockerPublishService {
   /** Injectable "does this tag already exist" check - mainly for tests, so they don't depend on
-   *  network access or a real Docker daemon. Same shape as `PublishService.Deps.npmViewVersion`. */
+   *  network access or a real Docker daemon. */
   export interface Deps {
+    /** Answers whether `<image>:<tag>` exists on the registry. Absent means `docker manifest inspect`
+     *  runs, and any failure reads as `false`. */
     imageExists?: (image: string, tag: string) => Promise<boolean>;
   }
 
+  /** Options of {@link DockerPublishService.getPlan}. */
   export interface Options extends PackageFilterOptions {
     /** A package with uncommitted local changes is excluded (status `'skip'`) instead of aborting
      *  the whole plan (status `'error'`) - same as `version`/`publish --target npm`'s own option. */
@@ -364,6 +408,7 @@ export namespace DockerPublishService {
     namespace?: string;
   }
 
+  /** Options of an apply. The same as {@link DockerPublishService.Options}; `applyPlan` takes none today. */
   export type ApplyOptions = Options;
 
   /**
@@ -382,6 +427,7 @@ export namespace DockerPublishService {
 
 declare module '../../../core/classes/service.js' {
   interface ServiceMap {
+    /** The {@link DockerPublishService}. */
     dockerPublish: DockerPublishService;
   }
 }

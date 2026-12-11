@@ -6,6 +6,8 @@
 
 # ListService
 
+Types used by [ListService](../../classes/ListService.md).
+
 ## Interfaces
 
 - [Item](interfaces/Item.md)

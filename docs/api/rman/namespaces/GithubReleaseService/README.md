@@ -6,6 +6,8 @@
 
 # GithubReleaseService
 
+Types used by [GithubReleaseService](../../classes/GithubReleaseService.md).
+
 ## Interfaces
 
 - [Deps](interfaces/Deps.md)

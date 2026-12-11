@@ -103,7 +103,7 @@ Always set, unlike `CommandContext.package`: the repo-wide bookend belongs to th
 </td>
 <td>
 
-&hyphen;
+The repository the run belongs to - `repository` in a `${{ }}` expression is its scope.
 
 </td>
 </tr>

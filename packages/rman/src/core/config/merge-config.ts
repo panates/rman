@@ -91,13 +91,30 @@ export function carriesPreviousValue(value: unknown): boolean {
  * (`ALWAYS_APPEND`), and what each key held underneath is recorded, so a closer layer can derive
  * from it as `value`.
  *
+ * Key by key, in `source`'s order:
+ *
+ * - `null` or `undefined` is skipped - the value underneath stands. There is no way to unset a key.
+ * - `plugins`, `platforms`, `commands` and `publishTargets` append to what `target` holds, a
+ *   single entry counting as a one-element list. Duplicates are dropped by identity (`===`), the
+ *   first one kept. A string entry is a glob and is resolved against the directory of `origin`,
+ *   unless it looks like a package name; no `origin`, no change.
+ * - A plain object merges into `target`'s object under the same key, replacing anything there
+ *   that is not a plain object.
+ * - Anything else - a list included - replaces. A list is copied, never appended to.
+ *
  * ```yaml
  * # the root says   before: "rm ./build"
  * # a package says  before: "${{ [...value, 'rm ./cache'] }}"
  * # it resolves to   before: ["rm ./build", "rm ./cache"]
  * ```
  *
- * A key with a `+` prefix (`+before`) throws, naming the key and what to write instead.
+ * @param target - the layer underneath, changed in place
+ * @param source - the closer layer, read only
+ * @param origin - the file `source` was read from, recorded per key; omit it when merging a value
+ *   you built rather than read
+ * @returns `target`
+ * @throws Error when a key in `source` starts with `+` (`+before`) - the retired append prefix. The
+ *   message names the key and what to write instead.
  */
 /* One implementation for all of them, so they cannot disagree about what an append means. Plain
  * keys replace and nested objects merge recursively, as a deep merge always has; the two things it

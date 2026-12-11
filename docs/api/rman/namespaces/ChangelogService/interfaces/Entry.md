@@ -123,7 +123,7 @@ Where this entry would be (or, with `options.write`, was) written - **absolute**
 </td>
 <td>
 
-&hyphen;
+The lines under whatever heading `fix` is listed under.
 
 </td>
 </tr>
@@ -159,7 +159,7 @@ Display name for this entry's heading - the group's name under `groupBy: 'group'
 </td>
 <td>
 
-&hyphen;
+The lines of every other section, together.
 
 </td>
 </tr>

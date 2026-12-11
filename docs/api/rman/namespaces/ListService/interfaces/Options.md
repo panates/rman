@@ -6,10 +6,8 @@
 
 # Options
 
-Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `list`, `ci`,
- `clean`, `version`, `publish`, `changelog`) - narrows *which* packages a command applies to,
- independent of what the command actually does to them. The repository's own standing filter,
- `.rmanrc "skip"`, is not an option here: `filterPackages` applies it itself.
+Options of `ListService.getPackages`. The inherited fields select packages by name and
+ platform.
 
 ## Extends
 
@@ -59,7 +57,8 @@ Only include packages the developer has touched but not pushed (dirty, or commit
 </td>
 <td>
 
-&hyphen;
+Only include packages with a file that differs from this commit (any ref git accepts),
+ committed or not. Status then reads `changed` instead of `committed`.
 
 </td>
 </tr>

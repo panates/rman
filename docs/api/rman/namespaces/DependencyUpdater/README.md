@@ -6,6 +6,8 @@
 
 # DependencyUpdater
 
+Types and helpers used by [DependencyUpdater](../../interfaces/DependencyUpdater.md).
+
 ## Interfaces
 
 - [Applied](interfaces/Applied.md)

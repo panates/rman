@@ -19,6 +19,10 @@ the config resolves.
 `version.<slot>` already take a function, and it means something else there - code for `run` to
 call in its own time, with its own context.
 
+**A value function must compute and return, never act.** Every command resolves the config, so
+the function runs on `rman list`, `rman info` and `rman config` too, once per package. Work that
+changes something belongs in a step.
+
 ## Type Parameters
 
 <table>

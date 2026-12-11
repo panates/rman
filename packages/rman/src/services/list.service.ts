@@ -9,7 +9,7 @@ import { groupKeyOf, isNamedGroupKey, isSoloGroupKey, ROOT_GROUP_KEY } from '../
 
 /**
  * Lists the repository's packages, each with its version, location, release group, change status
- * and publish targets.
+ * and publish targets. Reach it with `app.getService('list')`.
  */
 /* **A class, and the shape every service follows now.**
  *
@@ -28,6 +28,20 @@ export class ListService extends Service {
    * have actually changed), each with its version, location, private flag, and change status
    * relative to upstream. Pure data - no console output; `rman list`'s own command decides how to
    * present it (table, JSON, parseable, names only, or a dependency graph).
+   *
+   * A package that its own `.rmanrc "skip"` excludes is still listed. Rows come in discovery order,
+   * or dependencies first with `toposort`. With `includeRoot` in a monorepo, the root package is the
+   * first row and no filter removes it.
+   *
+   * @throws Error when `platform` names a platform no package belongs to.
+   * @throws Error when `toposort` is set and the packages form a dependency cycle.
+   * @throws Error when `changedSince` is not a commit git can diff against.
+   *
+   * @example
+   * ```ts
+   * const items = await app.getService('list').getPackages({ toposort: true });
+   * const graph = Object.fromEntries(items.map(i => [i.name, i.dependencies]));
+   * ```
    */
   async getPackages(options: ListService.Options = {}): Promise<ListService.Item[]> {
     const repository = this.repository;
@@ -95,7 +109,10 @@ export class ListService extends Service {
   }
 }
 
+/** Types used by {@link ListService}. */
 export namespace ListService {
+  /** Options of `ListService.getPackages`. The inherited fields select packages by name and
+   *  platform. */
   export interface Options extends PackageFilterOptions {
     /** Topological order (dependencies before dependents) instead of lexical by directory. */
     toposort?: boolean;
@@ -115,14 +132,19 @@ export namespace ListService {
      *  **Question C, never a release question**: after a push `git cherry` is empty and everything
      *  reads `clean`, which does not mean there is nothing left to release. */
     changed?: boolean;
+    /** Only include packages with a file that differs from this commit (any ref git accepts),
+     *  committed or not. Status then reads `changed` instead of `committed`. */
     changedSince?: string;
   }
 
+  /** One package as `ListService.getPackages` reports it. */
   export interface Item {
+    /** The package's name, from its manifest. */
     name: string;
     /** What addresses this package - `"[glob]"` and `--scope` match it. The same as `name` wherever
      *  the technology names its packages, which is every Node repository; see `Package.selector`. */
     selector: string;
+    /** The package's version, from its manifest. */
     version: string;
     /** The technology that claimed this package's directory - `Package.provider`. Empty when none
      *  did, which is a repository naming no plugin. */
@@ -147,8 +169,17 @@ export namespace ListService {
     /** Whether this row *is* the root package - present only when `includeRoot` asked for it, or in
      *  a single-package repository where the root is the one member. */
     isRoot: boolean;
+    /** The package directory, relative to the repository root, with the platform's separator.
+     *  `"."` for the root package. */
     location: string;
+    /** Whether the package is private (`Package.isPrivate`) - for npm, `"private": true` in
+     *  `package.json`. */
     private: boolean;
+    /**
+     * The package's change status: `dirty` (uncommitted changes under it), `committed` (committed
+     * but not yet on the upstream branch), `changed` (differs from `changedSince`), or `clean`.
+     * `dirty` wins over the other two.
+     */
     status: Repository.PackageStatus;
     /** In-repo package names this one depends on - enough to build a dependency graph without a
      *  second call, e.g. `Object.fromEntries(items.map(i => [i.name, i.dependencies]))`. */
@@ -174,6 +205,7 @@ export namespace ListService {
 
 declare module '../core/classes/service.js' {
   interface ServiceMap {
+    /** The {@link ListService}. */
     list: ListService;
   }
 }

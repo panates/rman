@@ -163,7 +163,7 @@ The dependency's name.
 </td>
 <td>
 
-&hyphen;
+The package declaring the dependency.
 
 </td>
 </tr>
@@ -180,7 +180,8 @@ The dependency's name.
 </td>
 <td>
 
-&hyphen;
+One line saying why the entry is held, skipped or an error, or why an `'update'` stops below
+ `latest`. Absent when there is nothing to explain.
 
 </td>
 </tr>
@@ -215,7 +216,7 @@ The newest version the declared range takes - what an install would put there. A
 </td>
 <td>
 
-&hyphen;
+What the plan does with this dependency - see the list above.
 
 </td>
 </tr>

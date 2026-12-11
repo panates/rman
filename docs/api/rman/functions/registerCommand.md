@@ -10,7 +10,11 @@
 function registerCommand<M>(def): (app) => M;
 ```
 
-Registers a command and hands the register function straight back.
+Registers one of **rman's own** commands and hands the register function straight back.
+
+It pushes onto [commandRegistry](../variables/commandRegistry.md) when the module is imported, and every CLI run walks
+that registry - so a plugin or a repository must not use it, or its command would reach
+repositories that never named it. A contributed command uses [declareCommand](declareCommand.md) instead.
 
 The function runs during init, once there is a `Repository`. The metadata type rides on the
 return type: `ReturnType<typeof someCommand>` is the `CommandMetadata`, and

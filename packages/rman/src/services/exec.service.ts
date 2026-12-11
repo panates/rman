@@ -9,7 +9,8 @@ import { exec as execCommand } from '../utils/exec.js';
 import { filterPackages, type PackageFilterOptions } from '../utils/package-filter.js';
 
 /**
- * Runs an arbitrary shell command in every matching package's directory.
+ * Runs an arbitrary shell command in every matching package's directory. Reach it with
+ * `app.getService('exec')`.
  */
 /* A service class - see `ListService` for the shape and `Service` for the three measured
  * consequences a namespace had. `repository` left the signature because the application carries
@@ -23,6 +24,22 @@ export class ExecService extends Service {
    * matches `run`: topological order and per-package bail by default, the same live progress panel
    * (falling back to a classic one-line-per-package log when it's off), and the same
    * `--scope`/`--ignore`/`--deps`/`--dependents`/`--changed` package filtering.
+   *
+   * When the current directory is inside a package, only that package runs unless `fromRoot` is
+   * set. A package its own `.rmanrc "skip"` excludes never runs. When no package matches, it logs
+   * "No package matched." and returns without an error.
+   *
+   * @param command - The shell command, run as written in each package directory.
+   * @throws Error when `platform` names a platform no package belongs to.
+   * @throws Error when `topo` is on and the packages form a dependency cycle.
+   * @throws Error when `changedSince` is not a commit git can diff against.
+   * @throws Error `"exec" failed` when the command fails in any package. The error carries
+   * `logged: true`: the failure was already printed.
+   *
+   * @example
+   * ```ts
+   * await app.getService('exec').exec('git status --short', { parallel: false });
+   * ```
    */
   async exec(command: string, options: ExecService.Options = {}): Promise<void> {
     const repository = this.repository;
@@ -151,7 +168,10 @@ async function execForPackage(
   }
 }
 
+/** Types used by {@link ExecService}. */
 export namespace ExecService {
+  /** Options of `ExecService.exec`. The inherited fields select packages by name, platform and
+   *  dependency edge. */
   export interface Options extends PackageFilterOptions {
     /** Max packages at once: `true`/omitted = CPU count, a number = that many, `false` = serial (1). */
     parallel?: boolean | number;
@@ -159,8 +179,14 @@ export namespace ExecService {
      *  if one fails. Default true. Set false to run in every matching package independently,
      *  alphabetically, regardless of the dependency graph. */
     topo?: boolean;
+    /** Abort the rest of the run once one package fails. Default true. With `false` every package
+     *  still runs, except one whose dependency failed under `topo`. */
     bail?: boolean;
+    /** Only run in packages with uncommitted changes, or with commits not yet on the upstream
+     *  branch. */
     changed?: boolean;
+    /** Only run in packages with a file that differs from this commit (any ref git accepts),
+     *  committed or not. */
     changedSince?: string;
     /** Show the live progress panel. Default true; auto-disabled when stdout isn't a TTY. */
     progress?: boolean;
@@ -176,6 +202,7 @@ export namespace ExecService {
 
 declare module '../core/classes/service.js' {
   interface ServiceMap {
+    /** The {@link ExecService}. */
     exec: ExecService;
   }
 }

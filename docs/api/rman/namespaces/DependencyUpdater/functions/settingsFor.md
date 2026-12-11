@@ -11,7 +11,15 @@ function settingsFor(pkg, options): Settings;
 ```
 
 The settings `pkg` is planned with: `options` from the command line over its `.rmanrc "deps"`,
- and the defaults under both.
+and the defaults under both.
+
+- `target`: `--target`, else `deps.target`, else the scheme's largest bump (`major` under
+  semver).
+- `targets`: `deps.targets`, or empty when `--target` is given - `--target` overrides every
+  per-glob size too.
+- `reject`: `deps.reject` followed by `--reject`; both apply.
+- `minAge`: `--min-age`, else `deps.minAge`, else `0`.
+- `types`: `deps.types`, or `undefined` (every kind) when it is unset or empty.
 
 ## Parameters
 
@@ -53,3 +61,12 @@ The settings `pkg` is planned with: `options` from the command line over its `.r
 ## Returns
 
 [`Settings`](../interfaces/Settings.md)
+
+## Throws
+
+Error when the resulting `target` is not one of the package's version scheme's
+  `bumpNames`.
+
+## Throws
+
+Error when a `deps.targets` size is not one of them.

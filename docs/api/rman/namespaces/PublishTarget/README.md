@@ -6,6 +6,8 @@
 
 # PublishTarget
 
+Types used by [PublishTarget](../../interfaces/PublishTarget.md).
+
 ## Interfaces
 
 - [Context](interfaces/Context.md)

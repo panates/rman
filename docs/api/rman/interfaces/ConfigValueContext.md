@@ -54,7 +54,7 @@ The config's own top-level keys, bound bare - `vars`, `publish`, `clean`, …
 </td>
 <td>
 
-&hyphen;
+A copy of `process.env` taken when the scope was built. Writing to it changes nothing.
 
 </td>
 </tr>
@@ -151,8 +151,15 @@ where `file` answers only where one is. Resolved against `pkg.dirname` like `fil
 
 `.json`, `.yml`/`.yaml`, `.ini` and XML (`.xml`, `.csproj`, `.vbproj`, `.fsproj`, `.props`,
 `.targets`, `.nuspec`, `.plist`, returned as a DOM document) by extension, or name the format
-for a file that does not say (`read('.npmrc', 'ini')`). **Throws** when the file is absent, as `file.resolve` does - compose
-with `file.exists` when its absence is a case to handle.
+for a file that does not say (`read('.npmrc', 'ini')`). The extension is matched without regard
+to case.
+
+**Throws** when:
+- the file is absent, as `file.resolve` does - compose with `file.exists` when its absence is a
+  case to handle;
+- the path is empty or not a string, or names a directory;
+- the extension is none of the above and no format was named;
+- the file does not parse in its format (malformed XML included).
 
 A package's manifest is `pkg.manifest`, not `read('package.json')`.
 
@@ -173,7 +180,8 @@ The result is **deeply frozen and shared** - see `readStructuredFile`. Spread it
 </td>
 <td>
 
-&hyphen;
+The repository root, as a package, plus what only the repository knows (`monorepo`,
+ `packages`, `package()`). The same object for every package.
 
 </td>
 </tr>
@@ -210,6 +218,15 @@ rman's own `semver`, for version arithmetic (`semver.major(pkg.version)`).
 What this key resolved to in the layers **below** this one - the list form of it, so
 `[...value, 'x']` needs no guard; a scalar underneath arrives as a one-element list. See
 `previousValue`.
+
+- Nothing underneath: an empty list.
+- A boolean underneath: the boolean itself, so `!value` works.
+- A string or number underneath still reads as itself in a template literal or arithmetic
+  (`value + '.md'`). With a list or an object underneath, or nothing, that use **throws**,
+  naming the key.
+- It is a list, so `value === 'build'` is `false` and `value.includes('bui')` matches elements.
+  Compare with `==` or `String(value)`. `value === undefined` is always `false`; ask
+  `value.length === 0`.
 
 </td>
 </tr>

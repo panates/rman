@@ -6,6 +6,8 @@
 
 # GitOptions
 
+What [GitHelper](../classes/GitHelper.md) is constructed with.
+
 ## Properties
 
 <table>
@@ -13,6 +15,7 @@
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -25,6 +28,11 @@
 <td>
 
 `string`
+
+</td>
+<td>
+
+The directory every git command runs in. Defaults to `process.cwd()`.
 
 </td>
 </tr>

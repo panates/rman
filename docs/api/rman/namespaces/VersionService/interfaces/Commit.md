@@ -6,6 +6,8 @@
 
 # Commit
 
+One commit `VersionService.applyPlan` made.
+
 ## Properties
 
 <table>
@@ -30,7 +32,7 @@
 </td>
 <td>
 
-&hyphen;
+The full commit message.
 
 </td>
 </tr>

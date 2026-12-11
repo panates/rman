@@ -24,6 +24,7 @@ const EXTENSIONS = ['.js', '.mjs', '.cjs'];
 /* An object rather than loose parameters so later additions don't break every command already
  * written against it. */
 export interface CommandContext {
+  /** The resolved repository - every package found and its config interpolated. */
   repository: Repository;
   /**
    * The package whose directory rman was invoked from, or `undefined` at the repository root (and
@@ -96,6 +97,14 @@ export interface CommandContext {
  */
 export type ConfigKeys = string[] | ((args: ArgumentsCamelCase) => string[]);
 
+/**
+ * A repository's own command, in the object form - what a `.rman/<name>.mjs` module default-exports
+ * through {@link defineCommand}, or an entry of `.rmanrc "commands"`.
+ *
+ * A module whose export has no `handler` function or no `describe` is not loaded; rman warns and
+ * the rest of the CLI keeps working. A command whose name is a built-in's (other than `build` and
+ * `test`) is refused with an error.
+ */
 export interface CustomCommand {
   /** yargs command string, for a command taking positionals (`'deploy <stage>'`). Defaults to the
    *  module's own file name. */
@@ -104,7 +113,11 @@ export interface CustomCommand {
   /** One line for `rman --help`. Required: a module without it fails to load. */
   /* Without it `rman --help` has nothing to list the command by. */
   describe: string;
+  /** Declares the command's own options and positionals on the yargs instance it is given, and
+   *  returns it. Omit it for a command that takes none. */
   builder?: (argv: Argv) => Argv;
+  /** Runs the command. Gets the context (repository, `runBin`, `logger`, …) and the parsed argv,
+   *  camel-cased. */
   handler: (context: CommandContext, args: ArgumentsCamelCase) => void | Promise<void>;
   /** See `ConfigKeys` - what `rman <this command> --config` narrows its output to. */
   configKeys?: ConfigKeys;

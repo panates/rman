@@ -136,6 +136,13 @@ export const runOptions = {
   },
 } satisfies Record<string, RmanConfig.CommandOption>;
 
+/**
+ * Reads the run options (`runOptions`, plus the package filters) back off a command's parsed argv
+ * as `RunService.Options`. A flag not given is `undefined` there, which leaves the decision to
+ * `.rmanrc run.<script>` or the service's default.
+ *
+ * @param args - the parsed argv, camel-cased (`args.changedSince`)
+ */
 export function readRunOptions(args: any): RunService.Options {
   return {
     ...readPackageFilterOptions(args),

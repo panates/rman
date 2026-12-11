@@ -22,6 +22,7 @@ export namespace ChangeHashService {
    *  means the same thing - this exists so a pipeline can say it explicitly. */
   export const AUTO = 'auto';
 
+  /** Options of `ChangeHashService.detect`: where the change range starts. */
   export interface DetectOptions {
     /**
      * Use this commit/hash directly instead of auto-detecting - applies the same way to every

@@ -6,6 +6,8 @@
 
 # WorkersDeploy
 
+A deploy of a Cloudflare Worker with `wrangler deploy`.
+
 ## Extends
 
 - `DeployBase`
@@ -68,7 +70,7 @@ The wrangler environment, when one is named.
 </td>
 <td>
 
-&hyphen;
+Always `workers`.
 
 </td>
 </tr>

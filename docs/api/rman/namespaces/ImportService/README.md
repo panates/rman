@@ -6,6 +6,8 @@
 
 # ImportService
 
+Types used by [ImportService](../../classes/ImportService.md).
+
 ## Interfaces
 
 - [Options](interfaces/Options.md)

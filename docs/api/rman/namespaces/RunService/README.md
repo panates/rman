@@ -6,6 +6,8 @@
 
 # RunService
 
+Types and helpers used by [RunService](../../classes/RunService.md).
+
 ## Interfaces
 
 - [CommandStep](interfaces/CommandStep.md)

@@ -1,12 +1,24 @@
 import envinfo from 'envinfo';
 import type { Repository } from '../core/classes/repository.js';
 
+/**
+ * What `rman info` reports: the machine rman runs on (`getSystemInfo`) and the repository it runs in
+ * (`getRepositoryInfo`).
+ */
 export namespace SystemInfo {
+  /** The repository half of `rman info`, as returned by `getRepositoryInfo`. */
   export interface RepositoryInfo {
+    /** `'monorepo'` when the root declares workspace packages, `'package'` for a single-package
+     *  repository. */
     type: 'monorepo' | 'package';
+    /** The root package's name. */
     name: string;
+    /** The root package's version. */
     version: string;
+    /** The repository root, absolute. */
     root: string;
+    /** How many packages the repository has. The monorepo root is not counted; a single-package
+     *  repository counts as 1. */
     packageCount: number;
     /** The technologies this run loaded, by `Platform.name`, in the order a directory is offered to
      *  them - so `["cargo", "node"]` means a directory both recognize is a Cargo package. */
@@ -61,6 +73,9 @@ export namespace SystemInfo {
     );
   }
 
+  /**
+   * Describes `repository`: its kind, root package, location, package count and loaded platforms.
+   */
   export function getRepositoryInfo(repository: Repository): SystemInfo.RepositoryInfo {
     return {
       type: repository.monorepo ? 'monorepo' : 'package',

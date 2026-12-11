@@ -34,7 +34,8 @@ there (each group's, and the repository release tag), and whether it pushed.
 </td>
 <td>
 
-&hyphen;
+Every commit made, in order: the monorepo root's sync commit first when there is one, then
+ one per group.
 
 </td>
 </tr>

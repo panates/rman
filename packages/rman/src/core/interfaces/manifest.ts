@@ -13,7 +13,9 @@ import type { Platform } from './plugin.js';
 /* Everything rman's core does - grouping, tagging, changelogs, release identity - is expressed in
  * terms of these three and nothing else. */
 export interface Manifest {
+  /** What the package calls itself in its manifest. The directory name when no provider read one. */
   name: string;
+  /** The package's current version, as written in the manifest. `0.0.0` when no provider read one. */
   version: string;
   /** Excluded from publishing by the package's own declaration (`package.json#private`). Not the
    *  same as `.rmanrc "publish.skip"`, which is the *repository's* declaration about it. */
@@ -219,6 +221,7 @@ export interface ManifestProvider {
   setReference?(manifest: Manifest, field: string, dependency: string, range: string): void;
 }
 
+/** Types used by {@link ManifestProvider}. */
 export namespace ManifestProvider {
   /** One field's reference to an in-repo package - see `ManifestProvider.referencesTo`. */
   export interface Reference {

@@ -50,12 +50,16 @@ export namespace ConventionalCommitsService {
     return !!commitMessageTemplate && templatePattern(commitMessageTemplate).test(subject);
   }
 
+  /** A commit subject split into its Conventional Commits parts, as `parseSubject` returns it. */
   export interface ParsedSubject {
+    /** The commit type (`feat`, `fix`, ...), lower-cased. */
     type: string;
+    /** The text inside the parentheses, as written. Absent when the subject has no scope. */
     scope?: string;
     /** A `!` right before the `:` (e.g. `feat!:`) - Conventional Commits' inline breaking-change
      *  marker. Doesn't cover a `BREAKING CHANGE:` footer, since only the subject line is available. */
     breaking: boolean;
+    /** Everything after the `:` and the spaces that follow it, as written. */
     description: string;
   }
 

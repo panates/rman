@@ -6,6 +6,8 @@
 
 # CommandStep
 
+A step that runs a shell command.
+
 ## Extends
 
 - `StepBase`
@@ -34,7 +36,7 @@
 </td>
 <td>
 
-&hyphen;
+The shell command, run in the package directory.
 
 </td>
 </tr>
@@ -103,7 +105,7 @@ The slot it came from - `before`/`exec`/`after`, which is what the log line show
 </td>
 <td>
 
-&hyphen;
+Never set on a command step.
 
 </td>
 </tr>

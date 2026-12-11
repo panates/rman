@@ -6,6 +6,8 @@
 
 # Options
 
+Options of `GithubReleaseService.getPlan`.
+
 ## Properties
 
 <table>

@@ -16,8 +16,11 @@ written, returning the absolute paths of the ones that actually changed.
 **A listed file a package does not have stays a silent no-op** - that is what lets one `"[*]"`
 declaration cover a repo where only some packages carry one.
 
-**A listed file that exists and cannot be stamped throws**, unless its entry is `optional`. The
-error names the file and, when the package's ecosystem declared none, says so.
+**A listed file that exists and cannot be stamped throws**, unless its entry is `optional`
+(`{ file, optional: true }`). The error names the file and, when the package's ecosystem
+declared none, says so.
+
+A file already at `version` is not written and not returned.
 
 ## Parameters
 
@@ -59,3 +62,8 @@ error names the file and, when the package's ecosystem declared none, says so.
 ## Returns
 
 `string`[]
+
+## Throws
+
+Error when a listed file exists, is not `optional`, and holds no version that can be
+rewritten.

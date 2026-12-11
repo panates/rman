@@ -10,8 +10,12 @@
 function parseIfExpr(raw): IfNode | undefined;
 ```
 
-Recursive-descent parser over `tokenizeIf`'s output: expr := or ; or := and ('or' and)* ;
- and := unary ('and' unary)* ; unary := 'not' unary | GROUP | NAME ['=' VALUE]
+Parses an `if` expression into a tree. Returns `undefined` for a value that is not a string or
+is blank.
+
+`and`, `or` and `not` are matched case-insensitively. A `{NAME}` in a value is replaced by the
+environment variable `NAME`, or by an empty string when it is not set. Tokens after a complete
+expression are ignored: `changed dirty` parses as `changed`.
 
 ## Parameters
 
@@ -41,3 +45,7 @@ Recursive-descent parser over `tokenizeIf`'s output: expr := or ; or := and ('or
 ## Returns
 
 [`IfNode`](../type-aliases/IfNode.md) \| `undefined`
+
+## Throws
+
+Error when a `( )` group is empty.

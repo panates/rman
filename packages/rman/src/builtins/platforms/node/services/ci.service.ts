@@ -14,6 +14,11 @@ import type { PackageFilterOptions } from '../../../../utils/package-filter.js';
 import { filterPackages } from '../../../../utils/package-filter.js';
 import { runBin } from '../../../../utils/run-bin.js';
 
+/**
+ * The Node install steps behind `rman ci` and `rman install`: choosing the package manager, building
+ * its install argv, wiping `node_modules` and lockfiles, and the clean reinstall. Plain functions,
+ * not a service registered with the application.
+ */
 export namespace CiService {
   /**
    * The package managers this plugin knows how to drive, and the `choices` both `ci --package-manager`
@@ -24,9 +29,12 @@ export namespace CiService {
    * act on. One list, one place it is written down. */
   export const PACKAGE_MANAGERS = ['npm', 'yarn', 'pnpm', 'bun'] as const;
 
+  /** One of {@link CiService.PACKAGE_MANAGERS}: `npm`, `yarn`, `pnpm` or `bun`. */
   export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 
+  /** Options of {@link CiService.reinstall}. */
   export interface Options extends PackageFilterOptions {
+    /** The package manager to install with. Absent means {@link CiService.resolvePackageManager} decides. */
     packageManager?: PackageManager;
     /** Show the live progress panel while running. Default true, same as `run`/`build`; auto-disabled
      *  when stdout isn't a TTY. Doesn't affect what's printed once done - see `run`. */
@@ -40,6 +48,11 @@ export namespace CiService {
    * The package manager `pkg` uses: `cliValue` when given, else its `.rmanrc "packageManager.node"`,
    * else the one its lockfile belongs to (`detectPackageManager`), else `npm`. Pass the repository
    * for the one the repository installs with.
+   *
+   * @param cliValue - A value from the command line. It wins over everything else.
+   * @throws Error when `.rmanrc "packageManager"` is a bare string instead of `{ node: ... }`.
+   * @throws Error when `"packageManager.node"` is not one of {@link CiService.PACKAGE_MANAGERS}.
+   * @throws Error when the lockfile lookup finds two package managers' lockfiles in one directory.
    */
   /* **The bare string is refused rather than read.** `packageManager: pnpm` was the old spelling,
    * and rman validates no config keys, so read as an object it would simply have no `node` entry -
@@ -67,6 +80,8 @@ export namespace CiService {
    * The package manager whose lockfile sits nearest `pkg` - its own directory, then each one above
    * it up to the repository root - or `undefined` when there is none. Throws when the nearest
    * directory holding a lockfile holds two package managers' lockfiles, naming them.
+   *
+   * @throws Error when the nearest directory with a lockfile holds lockfiles of two package managers.
    */
   /* **The lockfile, not `package.json#packageManager`.** The lockfile is what the last install
    * actually wrote; the field is a declaration nothing checks, and it goes stale. Measured on this
@@ -100,21 +115,27 @@ export namespace CiService {
   /** What `rman install` hands on, in rman's own words - `installArgv` spells each one for the
    *  package manager that runs. */
   export interface InstallOptions {
+    /** The package manager to install with. Absent means {@link CiService.resolvePackageManager} decides. */
     packageManager?: PackageManager;
     /** Install exactly what the lockfile says, failing rather than changing it. */
     frozenLockfile?: boolean;
     /** Production dependencies only - no `devDependencies`. */
     prod?: boolean;
+    /** Do not run the packages' lifecycle scripts. Not available with yarn. */
     ignoreScripts?: boolean;
     /** Bring the lockfile up to date with the manifests, installing nothing. */
     lockfileOnly?: boolean;
+    /** Install from the local cache only, without the network. Not available with yarn. */
     offline?: boolean;
+    /** Use the local cache first and the network only for what is missing. Not available with yarn. */
     preferOffline?: boolean;
     /** Report what an install would change, writing nothing. */
     dryRun?: boolean;
+    /** The registry URL to install from. Not available with yarn. */
     registry?: string;
     /** Handed on last, as written - whatever a package manager has and these do not say. */
     extra?: string[];
+    /** Verbosity of the install's output. Falls back to the root's `.rmanrc logLevel`, then `info`. */
     logLevel?: LogLevel;
   }
 
@@ -122,6 +143,9 @@ export namespace CiService {
    * `rman install`: one install at the repository root, with the repository's own package manager
    * (`resolvePackageManager`) - nothing is deleted first, which is what sets it apart from
    * `reinstall`.
+   *
+   * @throws Error when the package manager cannot be resolved (see {@link CiService.resolvePackageManager}),
+   * or when an option has no spelling for it (see {@link CiService.installArgv}).
    */
   export async function install(repository: Repository, options: InstallOptions = {}): Promise<void> {
     const manager = resolvePackageManager(repository, options.packageManager);
@@ -135,6 +159,11 @@ export namespace CiService {
   /**
    * The argv `manager` is run with for `options`. Throws, before anything runs, for an option
    * `manager` has no spelling of, naming it and the way round it.
+   *
+   * @returns The arguments after the binary name: `install ...`, or `ci ...` for npm with
+   * `frozenLockfile`. `extra` comes last.
+   * @throws Error when `frozenLockfile` and `lockfileOnly` are both set.
+   * @throws Error when `manager` has no flag for a set option (yarn has only `frozenLockfile`).
    */
   /* **One table, read flag by flag** (`INSTALL_FLAGS`, below), each spelling taken from that tool's
    * own `install --help`: npm 11.12.1, pnpm 12.10.1, bun 1.4.2, yarn 3.4.1. A spelling nobody
@@ -202,6 +231,10 @@ export namespace CiService {
    *
    * Unlike `run`/`build`, it does not end with a per-package success tally: only failures are
    * named, with whatever output they produced, followed by one completed/failed line.
+   *
+   * @throws Error when the package manager cannot be resolved, before anything is deleted.
+   * @throws Error `"ci" failed` when any package or the root install failed, after the failures are
+   * logged.
    */
   /* No tally because `ci`'s packages don't have independently meaningful outcomes the way a build
    * or test run does - wiping a package is trivial and the one step that can genuinely fail, the

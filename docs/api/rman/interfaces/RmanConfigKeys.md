@@ -83,7 +83,12 @@ shape through, which is the opposite of the point.
 </td>
 <td>
 
-&hyphen;
+Branch globs (micromatch) a command may run on - the others are refused. Unset means every
+branch. Read off the repository root only.
+
+Checked by `run`, `build`, `test`, `exec`, `version`, `publish`, `github-release`, and the
+`node` built-in's `ci` and `clean`. `--allow-branch` replaces this value when given; the two are
+never merged. A detached HEAD, or a directory that is not a git repository, is never refused.
 
 </td>
 </tr>
@@ -200,7 +205,13 @@ manifest, and the only way a repository whose manifests rman cannot read has a g
 </td>
 <td>
 
-&hyphen;
+The version group this package releases with. Per-package cascaded.
+
+- `true`, unset or `''` - the repository's default group.
+- a name - joins the other packages naming the same group. At most 15 characters: a letter or
+  digit, then letters, digits, `.`, `-` and `_`. Any other name is an error when a command reads
+  the group, since `changelog.groupBy: 'group'` writes it into a file name.
+- `false` - a group of its own: the package versions independently.
 
 </td>
 </tr>
@@ -217,7 +228,9 @@ manifest, and the only way a repository whose manifests rman cannot read has a g
 </td>
 <td>
 
-&hyphen;
+Branch globs (micromatch) a command refuses to run on. Unset means none. Read off the
+repository root only, by the same commands as `allowBranch`. `--ignore-branch` replaces this
+value when given. A branch must pass both keys.
 
 </td>
 </tr>
@@ -234,7 +247,9 @@ manifest, and the only way a repository whose manifests rman cannot read has a g
 </td>
 <td>
 
-&hyphen;
+The default verbosity of every command - `info` when unset. Read off the repository root
+only. `--log-level` wins when given, and a value that is not one of the four is ignored (the
+default `info` applies). Also the fallback for `run.<script>.logLevel`.
 
 </td>
 </tr>
@@ -292,6 +307,14 @@ address and fails the uniqueness check. Declare it in the package's own `.rmanrc
 
 Which package manager each technology uses, keyed by `Platform.name` - `{ node: 'pnpm' }`.
 Cascades per package. A technology with no choice to make (Cargo has `cargo`) adds no entry.
+
+Under the `node` built-in, `packageManager.node` is `'npm'`, `'yarn'`, `'pnpm'` or `'bun'`.
+The order is: `--package-manager` when given, then this entry, then the lockfile nearest the
+package (its own directory, then each one up to the repository root), then `npm`. Two package
+managers' lockfiles in that nearest directory are an error. `ci`, `install` and `info` read the
+root's entry, `publish` each package's own. `deps` is the exception: it uses the root's
+lockfile first and this entry only when there is no lockfile, or two. The old bare string
+(`packageManager: pnpm`) is an error naming the spelling to use.
 
 </td>
 </tr>

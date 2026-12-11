@@ -22,6 +22,10 @@ A tsconfig with no `outDir` compiles beside its sources, so there is nothing to 
 is. `node_modules`, the output directory itself, `tsconfig*.json`, `package.json` and
 `package-lock.json` are never copied.
 
+`rootDir` and `outDir` are read from `tsc --showConfig`, so values inherited through `extends`
+count. With no `rootDir`, the common directory of the compiled files is used, as `tsc` does.
+Existing files in `outDir` are overwritten.
+
 ## Parameters
 
 <table>
@@ -50,3 +54,21 @@ is. `node_modules`, the output directory itself, `tsconfig*.json`, `package.json
 ## Returns
 
 `Promise`\<`string`[]\>
+
+The absolute paths of the files written, in sorted order. Empty when there is no `outDir`.
+
+## Throws
+
+Error when `tsc --showConfig` fails or does not print a configuration.
+
+## Example
+
+```js
+// .rmanrc.mjs - after the compile, in the same package
+run: {
+  build: {
+    exec: 'tsc -b tsconfig-build.json',
+    after: ({ pkg, runBin }) => copyAssets({ tsconfig: path.join(pkg.dirname, 'tsconfig-build.json'), runBin }),
+  },
+}
+```

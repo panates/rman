@@ -6,6 +6,13 @@
 
 # CustomCommand
 
+A repository's own command, in the object form - what a `.rman/<name>.mjs` module default-exports
+through [defineCommand](../functions/defineCommand.md), or an entry of `.rmanrc "commands"`.
+
+A module whose export has no `handler` function or no `describe` is not loaded; rman warns and
+the rest of the CLI keeps working. A command whose name is a built-in's (other than `build` and
+`test`) is refused with an error.
+
 ## Properties
 
 <table>
@@ -30,7 +37,8 @@
 </td>
 <td>
 
-&hyphen;
+Declares the command's own options and positionals on the yargs instance it is given, and
+ returns it. Omit it for a command that takes none.
 
 </td>
 </tr>
@@ -99,7 +107,8 @@ One line for `rman --help`. Required: a module without it fails to load.
 </td>
 <td>
 
-&hyphen;
+Runs the command. Gets the context (repository, `runBin`, `logger`, …) and the parsed argv,
+ camel-cased.
 
 </td>
 </tr>

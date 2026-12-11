@@ -12,6 +12,7 @@ import { ConventionalCommitsService } from './conventional-commits.service.js';
 
 /**
  * Generates changelog entries from commits and writes them into each package's changelog file.
+ * Reach it with `app.getService('changelog')`.
  */
 /* A service class - see `ListService` for the shape and `Service` for the three measured
  * consequences a namespace had. `repository` left the signature because the application carries
@@ -20,7 +21,27 @@ export class ChangelogService extends Service {
   /**
    * Same as `getEntries`, and additionally - for every returned entry -
    * prepends `entry.content` into that package's own changelog file (see `ChangelogService.Entry.filePath`).
-   * Prints nothing: reporting what happened is the caller's job.
+   * Reporting what happened is the caller's job; the only output is the stale-marker warning below.
+   *
+   * - A missing file is created, with any missing directory, under a `# Changelog` heading. A new
+   *   entry goes right below that heading, and a `---` line separates it from the older ones.
+   * - Each written file carries one `<!-- rman:documented-up-to <sha> -->` marker below the
+   *   heading: the last commit it documents. The next run starts after that commit.
+   * - A file that does not exist yet is filled from the whole history. A file without a marker
+   *   falls back to the usual detection. A marker naming a commit that is not in HEAD's history is
+   *   ignored, with a warning on stderr.
+   * - `options.rebuild` deletes every file this run has an entry for before writing, and ignores
+   *   the markers: each file is rebuilt from the whole history. An explicit `options.from` still
+   *   sets the start.
+   *
+   * @returns The entries written, oldest first per file.
+   * @throws Error for the same reasons as `getEntries`.
+   *
+   * @example
+   * ```ts
+   * const entries = await app.getService('changelog').generateToFile({ scope: '@my/pkg', fromRoot: true });
+   * for (const entry of entries) console.log(`${entry.label}: ${entry.file}`);
+   * ```
    */
   /* Still pure with respect to console output: writing a file is a real, callable-for-its-own-
    * sake side effect (a "save this" request), not presentation, so it stays here rather than in
@@ -86,9 +107,12 @@ export class ChangelogService extends Service {
    * template text itself). The default is
    * `## {{title}} ({{date}})\n\n{{commits}}`. Placeholders:
    *
-   * - `{{title}}` - the entry's heading: the release tag that closes it, or
-   *   `Unreleased — <label>` for an untagged segment;
-   * - `{{date}}` - the tag's committer date, or today for an untagged segment;
+   * - `{{title}}` - the entry's heading: the release tag that closes it. For the untagged segment
+   *   it is the tag `options.version` will get, or `Unreleased — <label>` without `options.version`.
+   *   Under `groupBy: 'group'` with a `{name}` tag pattern, a group of several packages is headed
+   *   `<label> <version>` instead of one member's tag;
+   * - `{{date}}` - `YYYY-MM-DD`: the tagged commit's committer date, or today (UTC) for the untagged
+   *   segment;
    * - `{{commits}}` - the full grouped block, every section with its heading;
    * - `{{features}}` / `{{fixes}}` / `{{other}}` - the bullet lists alone, for a template with its
    *   own headings;
@@ -98,6 +122,29 @@ export class ChangelogService extends Service {
    *
    * Run from inside a single package's own directory, it only covers that package unless
    * `options.fromRoot` says otherwise (see `Repository.currentPackage`).
+   *
+   * More rules a caller may meet:
+   *
+   * - A commit counts as repo-wide when it touches at least 3 packages and more than half of all
+   *   packages. It then goes to the root's entry only.
+   * - A package that moved keeps its older commits: the move is followed through the manifest's
+   *   renames (`git log --follow`).
+   * - A release tag inside the range ends a release, so one package can get several entries,
+   *   oldest first.
+   * - A package with `.rmanrc "publish.skip"` is left out unless `options.includeSkipped` is set.
+   *
+   * @throws Error when `changelog.template` names a file that does not exist.
+   * @throws Error when `changelog.startingAt` is not a version, release tag, date or commit.
+   * @throws Error when `changelog.scopes` or `changelog.groupFiles` is malformed, names a group or
+   * package that does not exist, points outside the repository, or makes two groups share a file.
+   * @throws Error when `options.from` is not a commit git can list commits from.
+   * @throws Error when `options.platform` names a platform no package belongs to.
+   *
+   * @example
+   * ```ts
+   * const entries = await app.getService('changelog').getEntries({ from: 'v1.2.0' });
+   * console.log(entries.map(e => e.content).join('\n'));
+   * ```
    */
   /* Packages that end up resolving to the same hash (an explicit one, or several packages sharing
    * one tag under fixed versioning) only have their commits fetched once, not once per package.
@@ -1300,7 +1347,10 @@ function prependToChangelogFile(file: string, content: string, documentedUpTo: s
   fs.writeFileSync(file, header + marker + content.trimEnd() + '\n' + separator + rest);
 }
 
+/** Types used by {@link ChangelogService}. */
 export namespace ChangelogService {
+  /** Options of `ChangelogService.getEntries` and `ChangelogService.generateToFile`. The inherited
+   *  fields select packages by name, platform and dependency edge. */
   export interface Options extends PackageFilterOptions {
     /** Generate the changelog since this commit/hash - applied the same way to every package.
      *  Default (also `"auto"` explicitly): auto-detect it per package instead, from that package's
@@ -1430,7 +1480,9 @@ export namespace ChangelogService {
      * and everything else together. A repository that adds a section of its own finds it in
      * `other` - the only honest slot for it in a shape that has three. */
     features: string[];
+    /** The lines under whatever heading `fix` is listed under. */
     fixes: string[];
+    /** The lines of every other section, together. */
     other: string[];
     /** The fully rendered entry, via `.rmanrc changelog.template` (or the built-in default). */
     content: string;
@@ -1446,6 +1498,7 @@ export namespace ChangelogService {
 
 declare module '../core/classes/service.js' {
   interface ServiceMap {
+    /** The {@link ChangelogService}. */
     changelog: ChangelogService;
   }
 }

@@ -17,7 +17,8 @@ import { groupNameOf } from '../utils/version-group.js';
 import { ChangeHashService } from './change-hash.service.js';
 
 /**
- * Plans and creates the repository's GitHub Release for the version `version` tagged.
+ * Plans and creates the repository's GitHub Release for the version `version` tagged. Reach it
+ * with `app.getService('githubRelease')`.
  */
 /* A service class - see `ListService` for the shape and `Service` for the three measured
  * consequences a namespace had. `repository` left the signature because the application carries
@@ -46,6 +47,26 @@ export class GithubReleaseService extends Service {
    * Uncommitted changes anywhere make it `'error'` unless `options.ignoreDirty` downgrades it to
    * `'skip'`. An unresolvable `owner/repo`, or a lookup that fails for any reason other than "no
    * such release", is `'error'` too.
+   *
+   * - `owner/repo` comes from `options.repository`, then the root's `githubRelease.repository`,
+   *   then the `origin` remote. Only a `github.com` remote is understood, in SSH
+   *   (`git@github.com:owner/repo.git`) or HTTPS form.
+   * - A release tag that does not exist in this clone is `'error'`: run `version` first, or fetch
+   *   the tags.
+   * - Only a 404 from GitHub means "not released". The lookup needs `GITHUB_TOKEN` or `GH_TOKEN` in
+   *   the environment; without one the entry is `'error'`. `deps.releaseExists` replaces the lookup.
+   * - Under `githubRelease.perGroup` there is one entry per version group, the followed group
+   *   first. A group whose tag is missing is `'skip'`; when every group's tag is missing, the plan is
+   *   one `'error'` entry.
+   *
+   * Problems are reported as `'error'` entries, not thrown.
+   *
+   * @example
+   * ```ts
+   * const service = app.getService('githubRelease');
+   * const plan = await service.getPlan({ ignoreDirty: false });
+   * if (plan.some(e => e.status === 'publish')) await service.applyPlan(plan);
+   * ```
    */
   /* There is deliberately no opt-in: a GitHub Release isn't a place a package ships to (that's
    * `publish.target`, which is about registries - npm, Docker Hub, GitHub Packages), it's the
@@ -142,6 +163,23 @@ export class GithubReleaseService extends Service {
    *
    * An existing release for the tag is updated rather than treated as a failure, so a re-run after
    * a partial failure converges.
+   *
+   * - Only `'publish'` entries are acted on; the others come back unchanged.
+   * - Notes start after the previous repository release. Without one, each package starts after
+   *   its own previous tag, or at the first commit when it has none. Under `perGroup` each package
+   *   always starts after its own previous tag.
+   * - The release is named after its tag. `githubRelease.draft` sets the draft flag.
+   *   `githubRelease.prerelease` sets the prerelease flag; unset, it is whether the version is a
+   *   prerelease (never for a calendar version).
+   * - Every `@name` outside code in the body is put in backticks, so GitHub notifies nobody. A body
+   *   over 125,000 characters is cut at a line break and ends with a note pointing at the
+   *   changelog files.
+   * - `githubRelease.assets` globs are resolved against each package's own directory. Each file is
+   *   uploaded under its base name.
+   * - Needs `GITHUB_TOKEN` or `GH_TOKEN` in the environment.
+   *
+   * @returns The plan, with each entry that failed turned into `'error'` and the GitHub error as
+   * its `reason`. Nothing is thrown for a failed release.
    */
   /* Leaving out a package with nothing in the range is how a package that didn't ship is excluded -
    * no ancestry arithmetic needed. */
@@ -520,25 +558,33 @@ async function defaultReleaseExists(repository: string, tag: string): Promise<bo
   throw new Error(`GitHub release lookup for "${tag}" failed: ${res.status} ${res.statusText}`);
 }
 
+/** Types used by {@link GithubReleaseService}. */
 export namespace GithubReleaseService {
   /** Injectable "does this release already exist" check - mainly for tests, so they don't depend
    *  on network access or a real GitHub token. Same shape as `DockerPublishService.Deps`' own
    *  `imageExists`. */
   export interface Deps {
+    /** Resolves `true` when `repository` (`owner/repo`) already has a release for `tag`. Default:
+     *  a GitHub API lookup. A rejection makes the entry `'error'`. */
     releaseExists?: (repository: string, tag: string) => Promise<boolean>;
   }
 
   /** What `createOrUpdateRelease` sends GitHub besides the tag. */
   export interface ReleaseFields {
+    /** The release title - the tag. */
     name: string;
+    /** The release notes, Markdown, already quoted and cut to fit. */
     body: string;
+    /** Create the release as a draft. */
     draft: boolean;
+    /** Mark the release as a prerelease. */
     prerelease: boolean;
     /** GitHub's own spelling, a string: sent only as `'false'`, for a group the repository does not
      *  follow, so GitHub's default leaves every other release Latest as it does today. */
     make_latest?: 'false';
   }
 
+  /** Options of `GithubReleaseService.getPlan`. */
   export interface Options {
     /** Uncommitted local changes anywhere in the repository make the release `'skip'` instead of
      *  `'error'` - same as `version`/`publish`'s other targets. */
@@ -563,18 +609,22 @@ export namespace GithubReleaseService {
     latest?: boolean;
     /** Under per-group releases: the group's packages, whose notes and assets the release carries. */
     members?: Package[];
+    /** `'publish'` to create, `'up-to-date'` when GitHub already has a release for the tag,
+     *  `'skip'` when it is left out on purpose, `'error'` when it cannot go ahead. */
     status: 'publish' | 'skip' | 'up-to-date' | 'error';
     /** The tag this release belongs to - the repository release tag on a calendar version, the
      *  single shared version's tag otherwise. */
     tag?: string;
     /** `owner/repo` this release lands in - unset only when it couldn't be resolved (an `'error'`). */
     repository?: string;
+    /** Why the entry has its status, in words. Set for every status the service produces. */
     reason?: string;
   }
 }
 
 declare module '../core/classes/service.js' {
   interface ServiceMap {
+    /** The {@link GithubReleaseService}. */
     githubRelease: GithubReleaseService;
   }
 }

@@ -6,6 +6,8 @@
 
 # ProgressSummary
 
+The final count of a [ProgressPanel](../classes/ProgressPanel.md)'s items, by outcome.
+
 ## Properties
 
 <table>
@@ -13,6 +15,7 @@
 <tr>
 <th align="left">Property</th>
 <th align="left">Type</th>
+<th align="left">Description</th>
 </tr>
 </thead>
 <tbody>
@@ -27,6 +30,11 @@
 `number`
 
 </td>
+<td>
+
+Items whose status is `failed`.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -39,6 +47,11 @@
 `number`
 
 </td>
+<td>
+
+Items that are `skipped`, including those still `pending` (or `running`) when counted.
+
+</td>
 </tr>
 <tr>
 <td>
@@ -49,6 +62,11 @@
 <td>
 
 `number`
+
+</td>
+<td>
+
+Items whose status is `success`.
 
 </td>
 </tr>

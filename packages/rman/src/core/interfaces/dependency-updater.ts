@@ -65,11 +65,15 @@ export interface DependencyUpdater {
   refresh?(ctx: DependencyUpdater.Context, names: readonly string[]): Promise<string[]>;
 }
 
+/** Types and helpers used by {@link DependencyUpdater}. */
 export namespace DependencyUpdater {
   /** What one call is handed. */
   export interface Context {
+    /** The running application - its logger and services. */
     readonly app: RmanApplication;
+    /** The repository the packages belong to. */
     readonly repository: Repository;
+    /** The run's own settings, read off the command line. */
     readonly options: Options;
   }
 
@@ -98,7 +102,12 @@ export namespace DependencyUpdater {
     /** `deps.targets`: a dependency-name glob, and the largest move for the names it matches -
      *  ahead of `target`. Empty when `--target` was given, which overrides both. */
     targets: Record<string, string>;
+    /** Globs over dependency names to leave alone - `deps.reject` first, then `--reject`. Empty when
+     *  neither sets any. */
     reject: string[];
+    /** Days a version must have been published before it is offered; fractions allowed. `0` when
+     *  neither `--min-age` nor `deps.minAge` sets it - an updater may then apply an ecosystem
+     *  policy of its own (the `node` one, in a pnpm repository, reads pnpm's `minimumReleaseAge`). */
     minAge: number;
     /** The dependency kinds to look at, in the ecosystem's own words - `undefined` is every one. */
     types?: string[];
@@ -117,6 +126,7 @@ export namespace DependencyUpdater {
    * - `'error'`: the registry gave no answer.
    */
   export interface Entry {
+    /** The package declaring the dependency. */
     package: Package;
     /** The dependency's name. */
     name: string;
@@ -133,6 +143,7 @@ export namespace DependencyUpdater {
     /** The newest version the declared range takes - what an install would put there. An
      *  `'up-to-date'` entry whose `installed` differs from it is still listed. */
     resolved?: string;
+    /** What the plan does with this dependency - see the list above. */
     status: 'update' | 'held' | 'skipped' | 'up-to-date' | 'error';
     /** The range it is rewritten to, on an `'update'`. */
     target?: string;
@@ -143,12 +154,16 @@ export namespace DependencyUpdater {
     available?: string;
     /** How far `target` moves, in the version scheme's own words - `major`. */
     bump?: string;
+    /** One line saying why the entry is held, skipped or an error, or why an `'update'` stops below
+     *  `latest`. Absent when there is nothing to explain. */
     reason?: string;
   }
 
   /** One entry a resolver's refusal is about, and the reason to show for it. */
   export interface Blame {
+    /** The `'update'` entry to hold back - one of the plan's own objects. */
     entry: Entry;
+    /** Why, in one line - shown as the held entry's `reason`. */
     reason: string;
   }
 
@@ -193,8 +208,22 @@ export namespace DependencyUpdater {
     return found ?? { size: settings.target, from: 'deps.target' };
   }
 
-  /** The settings `pkg` is planned with: `options` from the command line over its `.rmanrc "deps"`,
-   *  and the defaults under both. */
+  /**
+   * The settings `pkg` is planned with: `options` from the command line over its `.rmanrc "deps"`,
+   * and the defaults under both.
+   *
+   * - `target`: `--target`, else `deps.target`, else the scheme's largest bump (`major` under
+   *   semver).
+   * - `targets`: `deps.targets`, or empty when `--target` is given - `--target` overrides every
+   *   per-glob size too.
+   * - `reject`: `deps.reject` followed by `--reject`; both apply.
+   * - `minAge`: `--min-age`, else `deps.minAge`, else `0`.
+   * - `types`: `deps.types`, or `undefined` (every kind) when it is unset or empty.
+   *
+   * @throws Error when the resulting `target` is not one of the package's version scheme's
+   *   `bumpNames`.
+   * @throws Error when a `deps.targets` size is not one of them.
+   */
   export function settingsFor(pkg: Package, options: Options): Settings {
     const config = pkg.config.deps ?? {};
     const bumps = pkg.versionScheme.bumpNames;

@@ -3,6 +3,7 @@ import type { RmanApplication } from '../core/application.js';
 import { BinPath } from './bin-path.js';
 import { trackChild } from './child-tracker.js';
 
+/** What {@link exec} takes. Every field is optional. */
 export interface ExecOptions {
   /**
    * The application whose technologies put a repository's locally installed binaries on PATH -
@@ -22,8 +23,14 @@ export interface ExecOptions {
    * prints `+ pkg@1.0.0` and `docker login` prints `Login Succeeded` to stdout, and either would have
    * broken it. Nothing is lost on a terminal, where both streams land in the same place. */
   stdio?: 'inherit' | 'stderr' | 'pipe';
+  /** The directory the command runs in, and the one binary directories are resolved from. Default
+   *  `process.cwd()`. */
   cwd?: string;
+  /** Variables laid **over** the child's environment - `process.env` with the repository's binary
+   *  directories on PATH. A `PATH` given here replaces that PATH whole. */
   env?: Record<string, string | undefined>;
+  /** Called once per line of output, with the stream it came from, as the child writes it. Only
+   *  with `stdio: 'pipe'`; empty lines are passed too. */
   onLine?: (line: string, stdio: 'stderr' | 'stdout') => void;
   /** Reject on a non-zero exit (default `true`). Set false to read `code` instead - for a command
    *  whose failure is an expected answer rather than a problem (`docker buildx create --use` on a
@@ -31,9 +38,16 @@ export interface ExecOptions {
   throwOnError?: boolean;
 }
 
+/** What {@link exec} resolves with. */
 export interface ExecResult {
+  /** The exit code. `null` when the child was ended by a signal, which is not treated as a
+   *  failure. */
   code?: number;
+  /** Set when the command failed - a non-zero exit, or the shell could not be spawned. Only seen
+   *  with `throwOnError: false`; otherwise the promise rejects with it. */
   error?: Error;
+  /** Everything the child wrote, **stdout and stderr together** in arrival order. Empty unless
+   *  `stdio` is `'pipe'`. */
   stdout?: string;
 }
 
@@ -44,6 +58,9 @@ export interface ExecResult {
  * It takes no argv and the shell is not optional. Arguments assembled in code go to `runBin`, which
  * spawns with no shell - so an interpolated value holding a space stays one argument and one
  * holding `;` stays data.
+ *
+ * @throws Error `Command failed (<code>)` on a non-zero exit, or the spawn error, unless
+ *   `throwOnError` is `false`.
  */
 /* **It takes no argv and the shell is not optional**, deliberately: an `argv`/`shell: false` pair
  * would make this able to do `runBin`'s job badly, and for years nothing passed either. Keeping the

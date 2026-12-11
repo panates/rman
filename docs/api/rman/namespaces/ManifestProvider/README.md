@@ -6,6 +6,8 @@
 
 # ManifestProvider
 
+Types used by [ManifestProvider](../../interfaces/ManifestProvider.md).
+
 ## Interfaces
 
 - [Reference](interfaces/Reference.md)

@@ -170,15 +170,21 @@ export { Workspace } from './core/classes/workspace.js';
  * `CommandOption`; the config it happens to contribute to is not what they are naming.
  */
 export { declareCommand } from './interfaces/rman-config.interface.js';
+/** One declared flag of a command. Same as {@link RmanConfig.CommandOption}. */
 export type CommandOption = CommandDeclaration.CommandOption;
+/** One declared positional of a command. Same as {@link RmanConfig.PositionalOption}. */
 /* One declared positional, for the same reason `CommandOption` is here: it is the other half of a
  *  command's surface, and it was the half a plugin could not name without importing yargs. */
 export type PositionalOption = CommandDeclaration.PositionalOption;
+/** What a command declares: its command string, options and handler. Same as {@link RmanConfig.CommandMetadata}. */
 export type CommandMetadata = CommandDeclaration.CommandMetadata;
+/** A function that builds a command for an application. Same as {@link RmanConfig.CommandRegisterFunction}. */
 export type CommandRegisterFunction = CommandDeclaration.CommandRegisterFunction;
+/** The argv type of a command's handler. Same as {@link RmanConfig.ArgsOf}. */
 /* The argv a command's handler is annotated with - see `RmanConfig.ArgsOf` for why it is annotated
  *  rather than inferred. */
 export type ArgsOf<C, Cmd extends string> = CommandDeclaration.ArgsOf<C, Cmd>;
+/** The flags every command accepts. Same as {@link RmanConfig.GlobalArgs}. */
 export type GlobalArgs = CommandDeclaration.GlobalArgs;
 export * from './commands.js';
 export * from './interfaces/rman-config.interface.js';
@@ -239,13 +245,6 @@ export {
   type ProgressSummary,
   type StepLog,
 } from './core/classes/progress-panel.js';
-/* Version stamping helpers a `Plugin.stampVersion` can delegate to - the quoted-constant
- *  pattern most languages share, and the OCI Dockerfile label (which `version` stamps itself, since
- *  the label's value is by specification the package's version). */
-/* A calendar version's time part (`2026.9.15-1430`) is a semver *prerelease identifier* by
- *  construction, so anything asking "is this a preview?" has to rule it out first - `github-release`
- *  does, and so must a publish target deciding whether a version needs its own dist-tag. Exported
- *  because that second caller lives in a plugin. */
 /*
  * **The `node` preset's own surface.** It ships inside rman rather than as `rman-node`, so its
  * services and target are named from here - a repository gets the technology from
@@ -267,9 +266,16 @@ export {
 } from './builtins/platforms/node/utils/copy-assets.js';
 export type { ParsedWorkspaceRange } from './builtins/platforms/node/utils/workspace-range.js';
 export { NPM_TARGET, NpmPublishTarget } from './builtins/publish-targets/npm/npm-publish-target.js';
+/* A calendar version's time part (`2026.9.15-1430`) is a semver *prerelease identifier* by
+ *  construction, so anything asking "is this a preview?" has to rule it out first - `github-release`
+ *  does, and so must a publish target deciding whether a version needs its own dist-tag. Exported
+ *  because that second caller lives in a plugin. */
 export { isCalendarVersion } from './utils/release-version.js';
 export type { RunBinOptions, RunBinResult } from './utils/run-bin.js';
 export { runBin } from './utils/run-bin.js';
+/* Version stamping helpers a `ManifestProvider.stampVersion` can delegate to - the quoted-constant
+ *  pattern most languages share, and the OCI Dockerfile label (which `version` stamps itself, since
+ *  the label's value is by specification the package's version). */
 export { OCI_VERSION_LABEL, stampVersionConstant, stampVersionLabel } from './utils/version-stamp.js';
 /* Types a public signature names: the extra config keys of the built-in commands and targets, and
  * what a command or the npm registry lookup hands back. Exported so the reference can link them. */
