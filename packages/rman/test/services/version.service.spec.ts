@@ -928,6 +928,28 @@ describe('services/version', () => {
       expect(entryFor(plan, 'pkg-a')).toMatchObject({ status: 'error' });
     });
 
+    /* applyPlan wrote every 'bump' entry of a plan holding an 'error' one, releasing part of the
+     * repository; only `rman version` refused such a plan. */
+    it('applyPlan() refuses a plan with an "error" entry, before writing anything', async () => {
+      const dir = tmp();
+      writeJson(dir, 'package.json', { name: 'root', private: true, workspaces: ['packages/*'] });
+      fs.writeFileSync(path.join(dir, '.rmanrc'), '{}');
+      writeJson(dir, 'packages/a/package.json', { name: 'pkg-a', version: '1.0.0' });
+      writeJson(dir, 'packages/b/package.json', { name: 'pkg-b', version: '1.0.0' });
+      initGit(dir);
+      commitAll(dir, 'feat: init');
+      fs.writeFileSync(path.join(dir, 'packages/a/dirty.txt'), 'uncommitted');
+
+      const repo = await createRepository(dir);
+      const plan = await planner().getPlan(repo);
+      expect(entryFor(plan, 'pkg-a')).toMatchObject({ status: 'error' });
+      expect(entryFor(plan, 'pkg-b')).toMatchObject({ status: 'bump' });
+
+      await expect(service('version').applyPlan(plan)).rejects.toThrow(/pkg-a/);
+      expect(JSON.parse(fs.readFileSync(path.join(dir, 'packages/b/package.json'), 'utf-8')).version).toBe('1.0.0');
+      expect(git(dir, 'tag')).toBe('');
+    });
+
     it('ignoreDirty: true downgrades it to "skip" instead, excluding just that package', async () => {
       const dir = tmp();
       writeJson(dir, 'package.json', { name: 'root', private: true, workspaces: ['packages/*'] });

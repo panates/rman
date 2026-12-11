@@ -48,10 +48,6 @@ export class VersionService extends Service {
    * Only `'bump'` entries are written. A monorepo root's entry is not a release: its version is
    * written and committed alone, with no package in the commit.
    *
-   * **`'error'` entries are not checked.** A plan with one is still applied for every `'bump'`
-   * entry, which releases part of the repository. Refuse such a plan before calling this, as
-   * `rman version` does.
-   *
    * For each bumped package, in this order: the `before` hook; the new version and the sibling
    * ranges in the manifest; the `exec` hook; the manifest saved; the Dockerfile
    * `org.opencontainers.image.version` label and the `.rmanrc "version.stamp"` files rewritten; the
@@ -69,6 +65,8 @@ export class VersionService extends Service {
    *    none under `githubRelease.perGroup`.
    *
    * @returns What was written, committed, tagged and pushed.
+   * @throws Error before anything is written when an entry's status is `'error'`, naming each such
+   * package and its reason.
    * @throws Error before anything is written when a `version.stamp` file exists but holds no
    * version its ecosystem can rewrite, unless the entry is `optional`.
    * @throws Error when the calendar release tag already exists (a second release in the same
@@ -80,7 +78,6 @@ export class VersionService extends Service {
    * @example
    * ```ts
    * const plan = await VersionPlanService.getPlanner(app).getPlan(repository);
-   * if (plan.some(e => e.status === 'error')) throw new Error('The version plan has errors');
    * const result = await app.getService('version').applyPlan(plan, { changelog: true });
    * console.log(result.tags.map(t => t.name));
    * ```
@@ -93,6 +90,13 @@ export class VersionService extends Service {
     options: VersionService.ApplyOptions = {},
   ): Promise<VersionService.ApplyResult> {
     const repository = this.repository;
+    const errors = plan.filter(e => e.status === 'error');
+    if (errors.length) {
+      throw new Error(
+        `The version plan has ${errors.length} entr${errors.length === 1 ? 'y' : 'ies'} that cannot be versioned: ` +
+          errors.map(e => `${e.package.name} (${e.reason ?? 'error'})`).join(', '),
+      );
+    }
     const git = new GitHelper({ cwd: repository.dirname });
     // The root's own entry is only ever a real package to write/commit like any other when this
     // *isn't* a monorepo (see `getPlan`) - in a monorepo it's the separate, purely informational
@@ -624,7 +628,7 @@ export namespace VersionService {
 }
 
 /**
- * The lifecycle name `runVersionScript` asks the contributed step sources about. `'version'` because
+ * The lifecycle name `applyPlan`'s version hooks ask the contributed step sources about. `'version'` because
  * that is what the operation is called - which npm then spells `preversion`/`version`/`postversion`
  * on its own, since `pre`/`post` is its convention and its source knows it. Another ecosystem's
  * source is free to answer this name however it spells the same idea.
