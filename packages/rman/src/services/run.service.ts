@@ -1676,10 +1676,10 @@ async function evaluateIfAtom(
         statusMap = await repository.listStatus(value ? { hash: value } : undefined);
         statusCache.set(cacheKey, statusMap);
       }
-      const status = statusMap[pkg.name];
-      /** With a hash, status only ever resolves to 'changed'/'clean' (see Repository.listStatus) -
-       *  the dirty/committed distinction only exists relative to upstream, so those two conditions
-       *  naturally never match when a hash is given. */
+      const status = statusMap[pkg.selector];
+      /* Keyed by selector, not name: a package renamed in its own `.rmanrc` is otherwise missing
+       * from the map. With a hash, `listStatus` still reports uncommitted edits as 'dirty' first,
+       * then 'changed'/'clean' - so `dirty = <hash>` can match, `committed = <hash>` never does. */
       if (name === 'changed') return status !== 'clean';
       return status === name;
     }
