@@ -16,7 +16,7 @@ export const DEFAULT_ASSET_PATTERNS: readonly string[] = ['**/*.json', '**/*.xml
 /** Options of {@link copyAssets}. */
 export interface CopyAssetsOptions {
   /** The tsconfig the build compiles with - its `rootDir` and `outDir` say where the files are and
-   *  where they go. Pass an absolute path: a relative one is resolved from the process directory. */
+   *  where they go. A relative path is resolved from the process directory. */
   tsconfig: string;
   /** Globs over paths relative to `rootDir`. Default `DEFAULT_ASSET_PATTERNS`. */
   patterns?: readonly string[];
@@ -67,12 +67,15 @@ export interface CopyAssetsOptions {
  * lists those inputs under `files`, so the same answer is taken from there. Declaration files are
  * left out of it, as `tsc` leaves them out. */
 export async function copyAssets(options: CopyAssetsOptions): Promise<string[]> {
-  const configDir = path.dirname(path.resolve(options.tsconfig));
+  /* Resolved once and handed to `tsc` absolute: a step's `runBin` runs in the repository root, so a
+   * relative path given to it as written named another file than the one `configDir` came from. */
+  const tsconfig = path.resolve(options.tsconfig);
+  const configDir = path.dirname(tsconfig);
   /** **`onLine` swallows the lines**: a step's `runBin` hands every line to the step's log, and the
    *  whole resolved configuration printed under the package is noise. `output` still collects them. */
   let output: string;
   try {
-    ({ output } = await options.runBin('tsc', ['--showConfig', '-p', options.tsconfig], {
+    ({ output } = await options.runBin('tsc', ['--showConfig', '-p', tsconfig], {
       stdio: 'pipe',
       onLine: () => undefined,
     }));

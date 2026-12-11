@@ -68,6 +68,24 @@ describe('plugins/node/copyAssets', () => {
     expect(exists(dir, 'dist/i18n/en.json')).toBe(true);
   });
 
+  /* A relative path was resolved from the process directory for `rootDir`/`outDir`, but handed to
+   * `tsc` as written - and a step's `runBin` runs in the repository root, not the process directory. */
+  it('resolves a relative tsconfig from the process directory, even when runBin runs elsewhere', async () => {
+    const dir = pkg({
+      'tsconfig.json': { compilerOptions: { rootDir: 'src', outDir: 'build' } },
+      'src/index.ts': 'export const x = 1;',
+      'src/i18n/en.json': '{}',
+    });
+    /** Deeper than the process directory, so the relative path's `..` steps do not all end at `/`. */
+    const deep = path.join(dir, 'a/b/c/d/e/f/g/h/i/j');
+    fs.mkdirSync(deep, { recursive: true });
+    const elsewhere: typeof realTsc = (bin, argv, options) => realTsc(bin, argv, { ...options, cwd: deep });
+
+    await copyAssets({ tsconfig: path.relative(process.cwd(), path.join(dir, 'tsconfig.json')), runBin: elsewhere });
+
+    expect(exists(dir, 'build/i18n/en.json')).toBe(true);
+  });
+
   it("uses the inputs' common directory when no rootDir is declared, as tsc does", async () => {
     const dir = pkg({
       'tsconfig.json': { compilerOptions: { outDir: 'build' }, include: ['src'] },
