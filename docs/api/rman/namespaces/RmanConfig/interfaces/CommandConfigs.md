@@ -6,12 +6,10 @@
 
 # CommandConfigs
 
-**The slot every command merges its own keys into.** Empty here on purpose: the core declares
-no command's config, each command declares its own beside the command itself, and a plugin's
-commands do the same from their own package.
+**The slot every command merges its own keys into.** Empty here: each command declares its own
+beside the command itself, and a plugin's commands do the same from their own package.
 
-A command augments it with its derived contribution rather than a hand-written interface, so
-the option list and the config type cannot drift apart:
+A command augments it with its derived contribution:
 
 ```ts
 const versionCommand = registerCommand(...);
@@ -24,11 +22,8 @@ declare module '../interfaces/rman-config.interface.js' {
 }
 ```
 
-**Two commands may not contribute under the same top-level key.** Interface merging is not a
-deep merge: `{run: {build: ...}}` and `{run: {test: ...}}` is
-`Interface 'CommandConfigs' cannot simultaneously extend types ...` - measured. That is the
-mechanical reason `build` and `test` own nothing and only *read* `run.build`/`run.test`; `run`
-is the single owner of that subtree.
+**Two commands may not contribute under the same top-level key** - interface merging is not a
+deep merge, and the two fail to compile.
 
 ## Extends
 

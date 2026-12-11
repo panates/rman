@@ -9,11 +9,6 @@
 **`publish.npm.*`** - the `npm` publish target's own block, contributed through the
 `PublishTargetConfigs` slot rman's `publish` command exports for any target.
 
-Named after the target, the way `publish.docker.*` already was. It used to be `publish.directory`
-- a bare key sitting directly beside `target`, `skip` and `docker`, so the one block that was
-*not* a target's read as though it belonged to publishing in general. `target` and `skip` are
-genuinely `publish`'s own; `directory` never was.
-
 ## Extends
 
 - [`NpmPublishOptionsKeys`](NpmPublishOptionsKeys.md)
@@ -155,9 +150,8 @@ which is the step that carries the 2FA challenge.
 Per package like every other key here, so a repository can stage the one package that matters
 and publish the rest directly.
 
-Requires npm 11.15.0 or later and Node 22.14.0 or later on whatever runs the publish. rman does not check
-either: the version that matters is the runner's, not the one resolving the config, and npm's
-own "Unknown command: stage" is a better message than a guess made somewhere else.
+Requires npm 11.15.0 or later and Node 22.14.0 or later on whatever runs the publish. rman
+does not check either; an older npm fails with its own "Unknown command: stage".
 
 </td>
 </tr>

@@ -6,8 +6,7 @@
 
 # ChangelogService
 
-A service class - see `ListService` for the shape and `Service` for the three measured
-consequences a namespace had. `repository` left the signature because the application carries it.
+Generates changelog entries from commits and writes them into each package's changelog file.
 
 ## Extends
 
@@ -62,11 +61,9 @@ new ChangelogService(app): ChangelogService;
 generateToFile(options?): Promise<Entry[]>;
 ```
 
-Same as `getEntries`, and additionally - for every returned entry, when `options.write` is
-set - prepends `entry.content` into that package's own changelog file (see `ChangelogService.Entry.filePath`).
-Still pure with respect to console output: writing a file is a real, callable-for-its-own-
-sake side effect (a "save this" request), not presentation, so it stays here rather than in
-the CLI command - printing what happened is the command's job.
+Same as `getEntries`, and additionally - for every returned entry -
+prepends `entry.content` into that package's own changelog file (see `ChangelogService.Entry.filePath`).
+Prints nothing: reporting what happened is the caller's job.
 
 #### Parameters
 
@@ -125,12 +122,10 @@ By default (or with `--from auto` explicitly), the boundary is auto-detected per
 instead of one shared one - see `ChangeHashService.detect`. A package that can't be resolved this way
 (unpublished, no network, no matching tag) has never been released at all, so its whole
 history counts as unreleased - the same view `version` takes, so a first-ever release still
-produces a real changelog. Packages that end up resolving to
-the same hash (an explicit one, or several packages sharing one tag under fixed versioning)
-only have their commits fetched once, not once per package.
+produces a real changelog.
 
 Formatting comes from `.rmanrc changelog.template` - a *path* to a template file (not the
-template text itself, to keep `.rmanrc` readable). The default is
+template text itself). The default is
 `## {{title}} ({{date}})\n\n{{commits}}`. Placeholders:
 
 - `{{title}}` - the entry's heading: the release tag that closes it, or

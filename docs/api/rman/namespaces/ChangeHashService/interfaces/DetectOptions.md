@@ -58,12 +58,6 @@ Use this commit/hash directly instead of auto-detecting - applies the same way t
 package. `AUTO` (or omitting `from` entirely) asks for auto-detection instead of being
 treated as a literal ref.
 
-The keyword used to be `"npm"`, which named a *source* - and the wrong one: auto-detection is
-mostly git, and the registry it may consult is now the ecosystem's business (see
-`Plugin.publishedVersion`). What is being chosen here is a *mode*, so it is spelled
-as one. **A rename, not an alias**: `--from npm` now means a ref literally called `npm`,
-which is what it should have meant all along.
-
 </td>
 </tr>
 </tbody>

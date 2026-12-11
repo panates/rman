@@ -48,7 +48,7 @@
 <td>
 
 yargs command string, for a command taking positionals (`'deploy <stage>'`). Defaults to the
- module's own file name, which is the whole point of the directory.
+ module's own file name.
 
 </td>
 </tr>
@@ -82,7 +82,7 @@ See `ConfigKeys` - what `rman <this command> --config` narrows its output to.
 </td>
 <td>
 
-Required: without it `rman --help` has nothing to list the command by.
+One line for `rman --help`. Required: a module without it fails to load.
 
 </td>
 </tr>

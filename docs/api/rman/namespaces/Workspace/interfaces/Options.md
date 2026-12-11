@@ -82,7 +82,7 @@ Technologies to start with - typically a preset's. They come first, so a reposit
 </td>
 <td>
 
-Plugins to start with - typically the built-ins. They come first, so a repository's own
+Plugins to start with - typically the built-ins. They come first; a repository's own
  additions are appended after them.
 
 </td>

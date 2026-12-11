@@ -10,23 +10,11 @@
 function fromRootOption(verb): object;
 ```
 
-`--from-root`/`-r` - a group of one, and a function because its text is the command's own word
-for what it does. Spread it like the others: `...fromRootOption('Build')`.
+`--from-root`/`-r` as a declaration: runs the command across the whole repository even when the
+current directory is inside a package. `verb` is the command's own word for what it does and
+starts the describe text. Spread it like the others: `...fromRootOption('Build')`.
 
-Only where a command scopes by the current directory; see `applyFromRootOption` for why adding it
-elsewhere is worse than leaving it out.
-
-**It was `--root` through 1.x, and the name said the opposite of what it does.** Every reader
-spells it the same single line - `options.fromRoot ? undefined : repository.currentPackage` - so
-the flag means *ignore where I am standing*, i.e. the **whole repository**. `--root` reads as "the
-root alone", which is the narrowest possible set rather than the widest, and the confusion was
-about to become a contradiction: a `--root-only` beside a `--root` that meant "everything" is
-unreadable.
-
-**`-r` is kept, and a two-letter `-fr` is not possible.** yargs' `short-option-groups` is on by
-default, so `-fr` parses as `-f -r` and `.strict()` answers `Unknown arguments: f, r` (measured).
-Turning that off makes `-fr` work and breaks every grouped short - `rman list -sj` works today.
-So the long name carries the meaning and the incumbent short stays.
+Only for a command that scopes by the current directory.
 
 ## Parameters
 

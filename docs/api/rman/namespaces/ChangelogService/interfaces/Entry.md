@@ -68,10 +68,8 @@ The last commit this entry covers. `generateToFile` writes it into the file as t
 </td>
 <td>
 
-The three buckets `Entry` carried before headings were configurable, derived from
- `sections` so they keep meaning what they meant: whatever `feat` and `fix` are listed under,
- and everything else together. A repository that adds a section of its own finds it in
- `other` - the only honest slot for it in a shape that has three.
+Derived from `sections`: the lines under whatever heading `feat` is listed under. `fixes`
+ holds `fix`'s and `other` everything else together, a repository's own sections included.
 
 </td>
 </tr>
@@ -180,8 +178,7 @@ Display name for this entry's heading - the group's name under `groupBy: 'group'
 
 *Whose directory holds the file**, which under `groupBy: 'group'` is the repository root
  for every group of more than one - the entry is about all of them. The member whose config
- and tags the entry was resolved from is not carried: it is an implementation detail of the
- group, and naming one member here would read as the entry being that package's.
+ and tags the entry was resolved from is not carried.
 
 </td>
 </tr>
@@ -216,8 +213,8 @@ Every section this entry renders, in the order it renders them - the heading a r
 </td>
 <td>
 
-`options.version` when the caller gave one, otherwise resolved from git tags rather than
- package.json - see `resolveVersion`.
+The version of the release tag that closes this segment. For the segment no tag closes
+ yet: `options.version` when the caller gave one, otherwise the manifest's version.
 
 </td>
 </tr>

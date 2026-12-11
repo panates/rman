@@ -8,9 +8,7 @@
 
 What a target is handed, once per call.
 
-`args` is the parsed argv, untyped on purpose: a target declared its own options, so it is the
-only thing that knows their names and types, and the core cannot be made to know them without
-becoming the thing this interface exists to stop it being.
+`args` is the parsed argv, untyped: a target reads the options it declared out of it.
 
 ## Properties
 

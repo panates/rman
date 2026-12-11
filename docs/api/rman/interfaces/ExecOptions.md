@@ -33,9 +33,8 @@
 The application whose technologies put a repository's locally installed binaries on PATH -
 `node_modules/.bin` for a Node repository, whatever another technology uses.
 
-Passed rather than looked up, so a command run against one repository can never pick up the
-binaries of another in the same process. Omitted (a caller outside any repository) leaves the
-inherited PATH exactly as it was, which is also what a repository naming no plugin gets.
+Omitted (a caller outside any repository) leaves the inherited PATH exactly as it was, which is
+also what a repository naming no plugin gets.
 
 </td>
 </tr>

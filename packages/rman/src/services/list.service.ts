@@ -8,7 +8,10 @@ import { filterPackages, type PackageFilterOptions } from '../utils/package-filt
 import { groupKeyOf, isNamedGroupKey, isSoloGroupKey, ROOT_GROUP_KEY } from '../utils/version-group.js';
 
 /**
- * **A class, and the shape every service follows now.**
+ * Lists the repository's packages, each with its version, location, release group, change status
+ * and publish targets.
+ */
+/* **A class, and the shape every service follows now.**
  *
  * `repository` is gone from the signature - it comes from the application, which is what always
  * made the parameter redundant: every caller had one and passed it, and no caller ever had two.
@@ -18,8 +21,7 @@ import { groupKeyOf, isNamedGroupKey, isSoloGroupKey, ROOT_GROUP_KEY } from '../
  * **Declared before the namespace below, which is not style.** A namespace merges *into* a class
  * only when the class comes first - the other order is
  * `Cannot use namespace 'ListService' as a type`. Merged, `ListService.Options` and
- * `ListService.Item` still read exactly as they did, so nothing importing a type had to change.
- */
+ * `ListService.Item` still read exactly as they did, so nothing importing a type had to change. */
 export class ListService extends Service {
   /**
    * `list`: every package in the repository (or, with `changed`/`changedSince`, only the ones that
@@ -99,13 +101,14 @@ export namespace ListService {
     toposort?: boolean;
     /**
      * Also report the **root package**, first, as the row the members' `depth` is measured from.
-     *
-     * Opt-in rather than always, because it changes what the answer *is*: `repository.packages` is
+     * Off by default: the list is otherwise the workspace members only. Has no effect in a
+     * single-package repository, whose one member already is the root.
+     */
+    /* Opt-in rather than always, because it changes what the answer *is*: `repository.packages` is
      * the workspace members, so every other reader of this list - and the count `rman list` prints -
      * is about them. `rman list`'s table asks for it because a tree needs a root to hang from; its
      * `--json`, `--parseable` and `--short` forms do not, and a consumer parsing them sees exactly
-     * what it saw before.
-     */
+     * what it saw before. */
     includeRoot?: boolean;
     /** Only include packages the developer has touched but not pushed (dirty, or committed and not
      *  yet on the upstream branch) - or, with `changedSince`, since that specific commit/hash.

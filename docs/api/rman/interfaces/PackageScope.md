@@ -6,6 +6,9 @@
 
 # PackageScope
 
+One package, as an expression sees it - the same shape for the package the config belongs to
+ and for the repository itself, so `${{ repository.basename }}` reads the way `${{ pkg.basename }}` does.
+
 ## Properties
 
 <table>
@@ -31,7 +34,7 @@
 <td>
 
 The package directory's last segment (`builder`) - not always the same as `unscopedName`,
- which is why both exist, and usually what a sibling path (`../../coverage/builder`) is keyed on.
+ and usually what a sibling path (`../../coverage/builder`) is keyed on.
 
 </td>
 </tr>
@@ -48,7 +51,7 @@ The package directory's last segment (`builder`) - not always the same as `unsco
 </td>
 <td>
 
-Absolute path to the package's own directory - named as rman's own `Package.dirname` is.
+Absolute path to the package's own directory.
 
 </td>
 </tr>
@@ -67,10 +70,6 @@ Absolute path to the package's own directory - named as rman's own `Package.dirn
 
 The whole manifest, as a copy - so an expression can reach a field rman itself has no opinion
 about (`${{ pkg.manifest.engines.node }}`).
-
-Named `manifest`, not `json`: which file a package's identity lives in is the ecosystem's
-business now (see `Plugin`'s manifest members), and `json` was that assumption showing through the one
-remaining user-facing name. A config written against `${{ pkg.json... }}` needs the rename.
 
 </td>
 </tr>
@@ -105,7 +104,7 @@ The package's own name, scope included (`@sqb/builder`).
 <td>
 
 Which ecosystem this package belongs to - `'node'` for one the `node` built-in read, empty when no
-plugin claimed it. The same `Package.provider`, so one declaration can address a single
+plugin claimed it. The same as `Package.provider`; one declaration can address a single
 ecosystem in a polyglot repository (`if: "${{ pkg.provider === 'node' }}"`).
 
 </td>
@@ -123,8 +122,8 @@ ecosystem in a polyglot repository (`if: "${{ pkg.provider === 'node' }}"`).
 </td>
 <td>
 
-That directory relative to the repository root (`packages/builder`), which is what a command
- addressing another package from the root usually needs. Empty string for the root itself.
+That directory relative to the repository root (`packages/builder`). Empty string for the
+ root itself.
 
 </td>
 </tr>
@@ -159,10 +158,7 @@ Just the scope (`@sqb`), or `undefined` for an unscoped package.
 <td>
 
 The version this run is about to write - **bound only during `version`**, and only once its
-plan is computed. Reading it anywhere else throws rather than yielding `undefined`: no other
-command has a target version, so an expression asking for one has been put in the wrong place,
-and a config that quietly evaluates to "undefined" is the failure this evaluator exists to
-prevent.
+plan is computed. Reading it anywhere else throws rather than yielding `undefined`.
 
 </td>
 </tr>

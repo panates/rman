@@ -10,15 +10,8 @@ What a **function step** is handed - a `run.<script>.before`/`.exec`/`.after` or
 `version.<slot>` written as JavaScript instead of a shell command, and the `if` deciding whether
 a script runs at all.
 
-An object rather than loose parameters, for the reason `CommandContext` is one: a member added
-later must not break every step already written against it.
-
-**The whole point of the function form is *when* it runs.** A `${{ }}` expression is evaluated
-while the repository's config resolves - which every command does, `rman list` included - so it
-can only ever answer questions about the state the config was loaded in, and anything it *did*
-would happen on every invocation. A function step runs when its turn comes, with the real
-objects, in the package's own directory. Reach for it exactly when that difference matters;
-a shell command is still the right shape for a shell command.
+A function step runs when its turn comes, with the real objects, in the package's own directory -
+unlike a `${{ }}` expression, which is evaluated while the repository's config resolves.
 
 ## Properties
 
@@ -47,14 +40,12 @@ a shell command is still the right shape for a shell command.
 The directory this step is *about* - the package's own, or the repository root for a monorepo's
 bookend. The same directory a shell step in this slot is spawned in.
 
-**`process.cwd()` is NOT changed, and cannot be.** A shell step gets a real working directory
-because it is a child process; a function step runs inside rman's own, and `run` executes
-packages **concurrently** - one step calling `process.chdir()` would move the ground under
-every other step running at that moment. So a relative path resolves against wherever rman was
-invoked, which is almost never what the step meant:
+**`process.cwd()` is NOT changed.** A function step runs inside rman's own process, so a
+relative path resolves against wherever rman was invoked, which is almost never what the step
+meant:
 
 ```js
-fs.writeFileSync('out.txt', data)                  // the repository root. Measured, and wrong.
+fs.writeFileSync('out.txt', data)                  // the repository root - wrong
 fs.writeFileSync(path.join(ctx.cwd, 'out.txt'), data)   // the package
 ```
 
@@ -93,13 +84,9 @@ Logger at this run's resolved level. **Prefer it to `console`**: with the live p
 </td>
 <td>
 
-The package this step is running for - `pkg`, matching `${{ pkg }}` in an expression rather
-than `CommandContext.package`. `package` is a reserved word, so that spelling forces every
-author to rename it while destructuring (`{ package: current }`), which is friction paid at
-every call site for no benefit.
+The package this step is running for - `pkg`, matching `${{ pkg }}` in an expression.
 
-Always set, unlike `CommandContext.package`: a step belongs to a package by construction, and
-the repo-wide bookend belongs to the root package.
+Always set, unlike `CommandContext.package`: the repo-wide bookend belongs to the root package.
 
 </td>
 </tr>
@@ -133,8 +120,7 @@ the repo-wide bookend belongs to the root package.
 </td>
 <td>
 
-The repository's locally installed binaries, already carrying this run's `cwd` and log level -
-handed over rather than imported, for the reason `CommandContext.runBin` is.
+The repository's locally installed binaries, already carrying this run's `cwd` and log level.
 
 </td>
 </tr>
@@ -154,7 +140,7 @@ handed over rather than imported, for the reason `CommandContext.runBin` is.
 The package the run was narrowed to because rman was started inside it, or `undefined` when it
 covers the repository - started at the root, or with `--from-root`.
 
-What a step asks to tell "the whole repository is building" from "just this package is":
+What a step asks to tell "the whole repository is building" from "just this package is";
 `repository.currentPackage` answers where rman was started and cannot see `--from-root`. Set by
 `run` and the commands built on it (`build`, `test`); `undefined` in a `version` hook, which
 always covers the repository.

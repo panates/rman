@@ -6,11 +6,9 @@
 
 # Options
 
-**Deliberately empty of anything language-specific.** A plugin adds what its own ecosystem
-needs by augmenting this interface - see the `node` built-in, which adds `packageManager` and turns it
-into `envinfo` categories. There is no `packageManager` here, and that is the point: the core
-has no opinion about npm, so a repository in another language cannot end up reporting
-"npm: Not Found", which is a wrong answer rather than a missing feature.
+Options of `getSystemInfo`. Holds nothing language-specific: a plugin adds what its own
+ecosystem needs by augmenting this interface - see the `node` built-in, which adds
+`packageManager` and turns it into `envinfo` categories.
 
 ## Properties
 
@@ -56,8 +54,7 @@ Extra `envinfo` categories, merged **over** the defaults - so an augmentation ca
 
 Report this package manager's version under `Binaries`, plus the `npmPackages` sections.
 
-Defaults to `.rmanrc "packageManager.node"` (read off `Options.repository`), then to `npm` -
-this package being installed is itself the statement that the repository is a Node one.
+Defaults to `.rmanrc "packageManager.node"` (read off `Options.repository`), then to `npm`.
 
 </td>
 </tr>

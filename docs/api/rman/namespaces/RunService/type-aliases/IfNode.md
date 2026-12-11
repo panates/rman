@@ -30,8 +30,8 @@ type IfNode =
 ```
 
 `.rmanrc` conditional execution, GitHub Actions-`if`-flavored but a small closed grammar
-instead of a full expression language (less to get wrong, still covers what's asked for) -
-atoms combined with `and`/`or` (`and` binds tighter, same as most languages) and `(...)`:
+instead of a full expression language - atoms combined with `and`/`or` (`and` binds tighter,
+same as most languages), `not` and `(...)`:
 
 ```yaml
 run:

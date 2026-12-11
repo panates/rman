@@ -38,8 +38,7 @@ config?: Record<string, CommandOption>;
 
 The options this command **owns** - the ones it contributes to `RmanConfig`, under
 `configKey`. An option a command merely *reads* belongs to whoever declares it; name it in
-`configKeys` instead. One key, one owner: two commands declaring the same key differently
-would collide silently in the augmentation's intersection.
+`configKeys` instead. One key, one owner.
 
 ***
 
@@ -52,11 +51,8 @@ configKey?: string;
 Where `config` lands in a `.rmanrc`. Defaults to the first word of `command`, and a dotted
 path nests (`'run.build'` → `{ run: { build: ... } }`).
 
-**Needed exactly once across the nine commands today**, which is why it is optional rather
-than required: `github-release` writes `githubRelease`, since a config key is camelCase and a
-command name is hyphenated. Deriving that with a kebab-to-camel rule was the alternative and
-was refused - it is one more rule to remember, and when it goes wrong the key lands somewhere
-plausible and nobody notices.
+Set it when the first word is not a valid config key: `github-release` writes
+`githubRelease`, since a config key is camelCase and a command name is hyphenated.
 
 ***
 
@@ -195,11 +191,10 @@ positionals?: Record<string, PositionalOption>;
 The positionals `command` declares, described - `'version [bump]'` names `bump`, this says
 what it is. Keyed by name, and **the names are checked against the command string**: a typo
 or a positional the command never declared fails on its own key and names the string it was
-checked against, which the `.positional('bump', ...)` builder call could never do.
+checked against.
 
 Only the description belongs here. Whether one is required (`<x>`) or variadic (`[x..]`) is
-part of the command string, which is the only place it can be, since that is what yargs
-parses.
+part of the command string.
 
 ***
 
@@ -209,13 +204,12 @@ parses.
 printsDocument?: boolean;
 ```
 
-**This command's stdout *is* its answer, so nothing may be printed around it.** `rman config`
-writes a loadable YAML document, `list` a table, `changelog` the notes themselves - a status
-line above or below any of them is content the reader did not ask for, and for `config` it
-makes the output unloadable.
+**This command's stdout *is* its answer, so nothing may be printed around it** - set it on a
+command like `rman config` (a loadable YAML document), `list` (a table) or `changelog` (the
+notes themselves).
 
-Everything else gets a line naming the command when it starts and one giving the result and
-the elapsed time when it ends (`cli.ts`'s `interceptStatusLines`).
+Every command without it gets a line naming the command when it starts and one giving the
+result and the elapsed time when it ends.
 
 ***
 
@@ -225,14 +219,9 @@ the elapsed time when it ends (`cli.ts`'s `interceptStatusLines`).
 shadowable?: boolean;
 ```
 
-**Whether a contributed command may take this name.** `build` and `test` are the only two,
-and they are the only two that carry no logic of their own - both are `run <script>` under a
-shorter name. A name whose holder has nothing to defend should belong to whoever has the
-better answer for it.
-
-Read by `cli.ts`'s `builtInNames`, which is what `assertNoBuiltinShadowing` checks against.
-The existing "one registration per name, keeping the last" rule then does the rest, and
-announces the override at `--log-level verbose`.
+**Whether a contributed command may take this name.** Among the built-ins, `build` and `test`
+set it. A contributed command of the same name replaces it, and the override is announced at
+`--log-level verbose`.
 
 ***
 

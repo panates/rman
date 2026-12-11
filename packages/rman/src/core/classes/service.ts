@@ -4,9 +4,10 @@ import type { Repository } from './repository.js';
 
 /**
  * **The one service shape.** Everything that does work on a repository is a class extending this,
- * constructed once per `RmanApplication` and reached through `app.getService(name)`.
- *
- * rman's services were `export namespace` blocks, and the split between those and the two classes
+ * constructed once per `RmanApplication` and reached through `app.getService(name)`. A subclass
+ * reads the repository and the logger from the application (`this.repository`, `this.logger`).
+ */
+/* rman's services were `export namespace` blocks, and the split between those and the two classes
  * (`VersionPlanService`, `VersionScheme`) was historical rather than principled: whatever needed to
  * be *extended* became a class, and the rest stayed a namespace. Three consequences, all of them
  * measured in this repository:
@@ -28,8 +29,7 @@ import type { Repository } from './repository.js';
  * `ConventionalCommitsService.parseSubject('feat: x')` parses a string and will never hold state,
  * and making it `app.getService('conventionalCommits').parseSubject(...)` would be ceremony that
  * also puts an application between a caller and a parser. The line is whether it needs the
- * repository.
- */
+ * repository. */
 export abstract class Service {
   constructor(protected readonly app: RmanApplication) {}
 
@@ -46,10 +46,10 @@ export abstract class Service {
  * Every service the application can hand out, by name.
  *
  * Declaration-merged, like `RmanConfigKeys`: the core declares its own here, and a plugin adds its
- * own from its own package with `declare module 'rman'`. That is what keeps `getService` typed -
- * a bare `Map<string, Service>` would need a cast at every call and would turn a misspelled name
- * into a runtime failure instead of a compile error.
+ * own from its own package with `declare module 'rman'`. That is what keeps `getService` typed.
  */
+/* A bare `Map<string, Service>` would need a cast at every call and would turn a misspelled name
+ * into a runtime failure instead of a compile error. */
 
 export interface ServiceMap {}
 

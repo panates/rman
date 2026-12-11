@@ -17,6 +17,9 @@ function createStepContext(
 ): RunStepContext;
 ```
 
+The context a function step or `if` is handed - see [RunStepContext](../../../interfaces/RunStepContext.md). `runBin` and
+`logger` are bound to *this run*: `cwd` and the resolved log level.
+
 `onCommand` is told what the step is spawning, for as long as it runs - the argv while a child
 is up, `undefined` when it returns.
 

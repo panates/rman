@@ -11,22 +11,10 @@ function declareCommand<M>(def): (app) => M;
 ```
 
 The same declaration, **without** the registration - for a command that must exist only when
-something asks for it.
+something asks for it. A package puts the returned function in its config's `commands`, and
+rman calls it once the repository exists.
 
-That is exactly a contributed command's situation: `commandRegistry` is a module-level array
-walked by every `runCli`, so a package pushing onto it would give its commands to repositories
-that never named it - the module is imported as soon as anything imports the package. A package
-puts the function in its config's `commands` instead, and `cli.ts` calls it once the repository
-exists.
-
-**Why a factory rather than the metadata itself**: the config is resolved *inside*
-`Repository.create`, before the packages are known (plugins are what find them), so
-`app.repository` throws at that point. The function is stored unrun and called later, in
-`cli.ts`, where the built-ins' own factories run.
-
-Everything `registerCommand` documents about inference - `M & ValidMeta<M>`, the `as const` on
-`command`, the metadata riding on the return type - applies here unchanged; the two differ in one
-line.
+Type checking is the same as `registerCommand`'s, `as const` on `command` included.
 
 ## Type Parameters
 

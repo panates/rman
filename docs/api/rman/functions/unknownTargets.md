@@ -10,8 +10,7 @@
 function unknownTargets(app, pkg): string[];
 ```
 
-Names in a package's `publish.target` that no registered target answers to - a misconfiguration
- that used to be caught by a `choices: ['npm', 'docker']` the core can no longer write down.
+Names in a package's `publish.target` that no registered target answers to.
 
 ## Parameters
 

@@ -10,23 +10,11 @@
 function applyFromRootOption<T>(cmd, verb): Argv<T>;
 ```
 
-`--from-root`/`-r`, with one describe text instead of four near-identical ones.
+Adds `--from-root`/`-r` to a yargs builder: run across the whole repository even when the current
+directory is inside a package. `verb` is the command's own word for what it does and starts the
+describe text.
 
-**It only means anything where a command scopes by the current directory** - `run`/`build`/`test`,
-`exec`, `clean`, `changelog` and `diff` narrow to `Repository.currentPackage` when you stand
-inside a package, and this is the escape hatch. On a command that already works across the whole
-repository (`version`, `publish`, `list`) it would be a flag that does nothing, which
-is worse than not offering it: a no-op flag reads as a promise.
-
-That same rule is why there is no `--root-only` beside it, however naturally the pair reads: it
-would be a no-op on `run`/`build`/`test` (the root is not in `repository.packages` at all and
-contributes only `pre`/`post` bookends), identical to this flag on `diff`, already what this flag
-does on `config`, and on `clean` actively misleading - the root's own sweep recurses through
-`packages/*`, so a `--root-only` there deletes *more* than a package-scoped run, not less
-(measured). Where the root genuinely is a candidate, `--scope /` says so - see `ROOT_SELECTOR`.
-
-`verb` is the command's own word for what it does, so the text stays the sentence each command was
-already saying.
+Only for a command that scopes by the current directory.
 
 ## Type Parameters
 

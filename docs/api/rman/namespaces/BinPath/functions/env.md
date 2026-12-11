@@ -13,8 +13,8 @@ function env(options?): ProcessEnv;
 `env` with the contributed directories prepended to its PATH - what `exec` and `runBin` hand to
 a child process.
 
-Prepended, not appended: a repository's own pinned `eslint` has to win over one that happens to
-be installed globally, which is the whole point of a local install.
+Prepended, not appended: a repository's own pinned `eslint` wins over one that happens to be
+installed globally.
 
 ## Parameters
 

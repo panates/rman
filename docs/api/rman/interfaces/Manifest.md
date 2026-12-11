@@ -8,9 +8,8 @@
 
 A package's identity, however its ecosystem happens to record it.
 
-Three fields rman genuinely needs of every package, plus the raw document for the commands that
-know what ecosystem they are in. Everything rman's core does - grouping, tagging, changelogs,
-release identity - is expressed in terms of these three and nothing else.
+Three fields rman needs of every package, plus the raw document for the commands that know what
+ecosystem they are in.
 
 ## Properties
 

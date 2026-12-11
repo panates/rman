@@ -18,12 +18,10 @@ Narrows `packages` (the full, already-resolved list - toposort order, if any, is
 down to what `options` selects. `scope`/`ignore` match against each package's selector (glob
 syntax via `micromatch` - `*`, `**`, `{a,b}`, ...), plus `ROOT_SELECTOR` (`"/"`) for the root
 package, which is matched structurally rather than by selector; `ignore` is applied after `scope`, on
-whatever it left. `deps`/`dependents` then each independently expand *that* matched set along
-`Package.dependencies` (already the full transitive closure - see
-`Repository`'s own `_updateDependencies`) and their results are unioned in - so
-`--deps --dependents` together never re-expands one direction's additions through the other,
-which would otherwise tend to blow up toward "the whole repository" for any reasonably-connected
-graph.
+whatever it left. `commandPlatforms` and then `platform` narrow by `Package.provider`.
+`deps`/`dependents` then each independently expand *that* matched set along
+`Package.dependencies` (the full transitive closure) and their results are unioned in - so
+`--deps --dependents` together never re-expands one direction's additions through the other.
 
 A package excluded by its own `.rmanrc "skip"` is dropped **first**, before any of that - so
 `--deps` never drags a skipped package back in through a dependency edge.
@@ -102,13 +100,8 @@ A package excluded by its own `.rmanrc "skip"` is dropped **first**, before any 
 </td>
 <td>
 
-Whether each package's own `.rmanrc "skip"` applies. Default `true`: every command that *acts*
-on packages honours it, which is the point of one standing "leave this package alone" instead
-of a separate `skip` invented per command.
-
-`list` passes `false` - an inventory that hides part of the repository is answering a different
-question than the one asked. That is the only caller that does, and it is the test for whether a
-new command should: does it *do* something to the packages, or does it *report* on them?
+Whether each package's own `.rmanrc "skip"` applies. Default `true`. Pass `false` for a command
+that reports on packages rather than acting on them, as `list` does.
 
 </td>
 </tr>
@@ -118,3 +111,7 @@ new command should: does it *do* something to the packages, or does it *report* 
 ## Returns
 
 [`Package`](../classes/Package.md)[]
+
+## Throws
+
+Error when `options.platform` names a platform no package in `packages` belongs to.

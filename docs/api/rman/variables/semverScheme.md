@@ -10,5 +10,4 @@
 const semverScheme: VersionScheme;
 ```
 
-The default, and what every package gets unless something says otherwise - so nothing about
-rman's behaviour changes by this seam existing.
+The default scheme, and what every package gets unless its manifest provider says otherwise.

@@ -14,15 +14,9 @@ Keeps a package's Dockerfile `org.opencontainers.image.version` label in step wi
 just written, returning the absolute path when it actually changed (so the caller can fold it
 into the same commit) and `undefined` otherwise.
 
-Here rather than in a build script: the label is a *statement of the package's version*, so it
-belongs to whatever writes that version - which keeps it in the bump commit, leaves the tree
-clean, and makes it right for anyone building the Dockerfile by hand. A build-time rewrite is
-both later than it needs to be and invisible to git.
-
 The same path `publish --target docker` builds from (`publish.docker.dockerfile`, default
-`Dockerfile`), so the two can never disagree about which file this is. Opt out with
-`.rmanrc "version": { "stampDockerfile": false }`; a package with no Dockerfile, or one that
-doesn't declare the label, is a no-op either way.
+`Dockerfile`). Opt out with `.rmanrc "version": { "stampDockerfile": false }`; a package with
+no Dockerfile, or one that doesn't declare the label, is a no-op either way.
 
 ## Parameters
 

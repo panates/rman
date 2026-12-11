@@ -8,10 +8,6 @@
 
 One directory in the walk's result: which technology claimed it, and what sits below it.
 
-A plain tree rather than `Package`s, keeping the line `Provider` draws: `Repository.create`
-turns this into packages, so identity stays with the manifest provider and discovery stays
-with this one.
-
 ## Properties
 
 <table>

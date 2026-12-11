@@ -7,12 +7,9 @@
 # Progress
 
 **What a run reports, for a caller that wants to render it.** `ChangelogService` prints
-nothing itself - `version --changelog` drives it in the middle of its own output, so a panel
-drawn from inside would land on top of that. The CLI implements this against `ProgressPanel`;
-every other caller leaves it out and the calls cost nothing.
+nothing itself. A caller that leaves it out pays nothing for the calls.
 
-A label names a **file** rather than a package, since that is the unit under
-`changelog.groupBy: 'group'` - it is the same string `Entry.label` carries.
+A label names a **file** rather than a package - it is the same string `Entry.label` carries.
 
 ## Methods
 

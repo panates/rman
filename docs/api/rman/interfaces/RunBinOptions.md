@@ -33,9 +33,8 @@
 The application whose technologies put a repository's locally installed binaries on PATH -
 `node_modules/.bin` for a Node repository, whatever another technology uses.
 
-Passed rather than looked up, so a command run against one repository can never pick up the
-binaries of another in the same process. Omitted (a caller outside any repository) leaves the
-inherited PATH exactly as it was, which is also what a repository naming no plugin gets.
+Omitted (a caller outside any repository) leaves the inherited PATH exactly as it was, which is
+also what a repository naming no plugin gets.
 
 </td>
 </tr>
@@ -110,7 +109,8 @@ passes in - `CommandContext.runBin` does exactly that, so a repository's own com
 </td>
 <td>
 
-The stream each line came from, so a caller printing them can keep stdout and stderr apart.
+Called once per line of the child's output **instead of writing it to the terminal**, with the
+stream each line came from, so a caller printing them can keep stdout and stderr apart.
 
 </td>
 </tr>

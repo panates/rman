@@ -3,19 +3,25 @@ import semver from 'semver';
 /**
  * What the commits said *happened*, in Conventional Commits' own terms: a `!` or `BREAKING CHANGE:`
  * footer, a `feat:`, or anything else (a `fix:`, an unrecognized type, a non-conventional subject).
- *
- * Three, because three is how many sizes a commit message distinguishes - which is a fact about
+ * `VersionScheme.bumpFor` translates one of these into a bump that scheme has a name for.
+ */
+/* Three, because three is how many sizes a commit message distinguishes - which is a fact about
  * commit messages, not about any version format. It is deliberately **not** `patch`/`minor`/`major`:
  * those are semver's words for how a *number* moves, and a scheme numbering
  * `major.minor.build.revision` has four of those and no `patch` at all. `VersionScheme.bumpFor`
- * translates one of these into a bump that scheme actually has a name for.
- */
+ * translates one of these into a bump that scheme actually has a name for. */
 export type ChangeKind = 'fix' | 'feature' | 'breaking';
 
 /**
- * How a package's versions are numbered: named, ordered, validated, and advanced.
+ * How a package's versions are numbered: named, ordered, validated, and advanced. A manifest
+ * provider supplies one; semver is the default.
  *
- * rman's release model was written in semver - tag patterns, changelog headings, release identity,
+ * `bumpNames` and `bumpFor` say which bumps this scheme has and which one a kind of change calls
+ * for. `highestVersion`, `highestBump` and `smallestBump` are implemented from the abstract members
+ * and may be overridden. Subclass `SemverScheme` to keep semver's numbering and change only one of
+ * these.
+ */
+/* rman's release model was written in semver - tag patterns, changelog headings, release identity,
  * "is this version on the registry yet", `"workspace:"` range rewriting all assume versions that
  * can be ordered and incremented. This is the seam for an ecosystem that numbers differently (PEP
  * 440, a date-based scheme, a build counter), and it is a *meaning* seam rather than a storage one:
@@ -35,8 +41,7 @@ export type ChangeKind = 'fix' | 'feature' | 'breaking';
  * disagree - but each is a real decision a scheme may need to make differently (a repo maintaining
  * parallel lines has its own idea of "highest"; a four-part scheme may want the ripple bump to be
  * `build` rather than its actual smallest). Implemented here, overridable there. Subclass
- * `SemverScheme` to keep semver's numbering and change only one of these.
- */
+ * `SemverScheme` to keep semver's numbering and change only one of these. */
 export abstract class VersionScheme {
   /** For error messages, and for `info`. */
   abstract readonly name: string;
@@ -46,12 +51,13 @@ export abstract class VersionScheme {
    * `['patch', 'minor', 'major']`, a four-part `major.minor.build.revision` scheme's
    * `['revision', 'build', 'minor', 'major']`.
    *
-   * The scheme's, not rman's, because these are names for how a *version number* moves and only the
-   * scheme knows what parts it has. This is what `rman version <bump>` validates against and what
-   * `--help` lists, so a repository is offered the bumps its own numbering actually has.
+   * This is what `rman version <bump>` validates against and what `--help` lists.
    *
    * **The order is the default ranking** read by `highestBump` and `smallestBump`.
    */
+  /* The scheme's, not rman's, because these are names for how a *version number* moves and only the
+   * scheme knows what parts it has. Validating against it and listing it in `--help` means a
+   * repository is offered the bumps its own numbering actually has. */
   abstract readonly bumpNames: readonly string[];
 
   /** Which of `bumpNames` a change of this kind calls for - the translation from what a commit said
@@ -76,15 +82,17 @@ export abstract class VersionScheme {
    * Which prerelease line this version belongs to - `'beta'` for `2.0.0-beta.1` - or `undefined`
    * when it is not a preview, or is one with no identifier to name (`2.0.0-1`).
    *
-   * **The one thing a preview needs beyond "is it one", and it is a *name*, which is why it is
+   * npm's publish target derives its dist-tag from this. Returns `undefined` by default;
+   * `SemverScheme` overrides it.
+   */
+  /* **The one thing a preview needs beyond "is it one", and it is a *name*, which is why it is
    * here rather than read out of the version with a regex by whoever wants it.** npm's publish
    * target derives its dist-tag from this, so a beta lands on `beta` instead of on `latest`; the
    * identifier is written in the version itself, so that is a reading rather than a guess.
    *
    * Implemented, not abstract, and returning `undefined` by default: a scheme whose previews have
    * no name (or which has no previews at all) is answering honestly, and the caller's job is to
-   * say so rather than invent one. `SemverScheme` overrides it.
-   */
+   * say so rather than invent one. `SemverScheme` overrides it. */
   prereleaseId(version: string): string | undefined {
     void version;
     return undefined;
@@ -94,11 +102,12 @@ export abstract class VersionScheme {
    * The highest of `versions` - a group's current version is the highest among its members, and a
    * monorepo root's release identity the highest among the groups.
    *
-   * Empty in, `undefined` out: a group with no versions has no highest one, and guessing `0.0.0`
-   * would put a real version line at risk. Override to answer differently - a repository
-   * maintaining parallel lines (a 1.x still receiving fixes beside a 2.x) may want the line being
-   * released rather than the numerically largest.
+   * Empty in, `undefined` out. Override to answer differently - a repository maintaining parallel
+   * lines (a 1.x still receiving fixes beside a 2.x) may want the line being released rather than
+   * the numerically largest.
    */
+  /* Empty in, `undefined` out: a group with no versions has no highest one, and guessing `0.0.0`
+   * would put a real version line at risk. */
   highestVersion(versions: readonly string[]): string | undefined {
     if (!versions.length) return undefined;
     return versions.reduce((highest, v) => (this.compare(v, highest) > 0 ? v : highest));
@@ -108,14 +117,15 @@ export abstract class VersionScheme {
    * The largest of `bumps` - what a group takes when its changed members ask for different sizes.
    * Empty in, `undefined` out.
    *
-   * A name this scheme does not declare ranks **below** every name it does, rather than throwing -
-   * a comparison helper is the wrong place to fail a release. It is a second line of defence, not
-   * the guard: `detectBump` already drops an unrecognized `Release-As:` footer before it gets here,
-   * because ranking such a word low is not the same as ignoring it (ranked low it still *replaces*
-   * what the commit's own subject said - measured, and it turned a `feat:` into a patch).
+   * A name this scheme does not declare ranks **below** every name it does, rather than throwing.
    *
    * Override for bumps that are not totally ordered, or to refuse an unknown name outright.
    */
+  /* Not throwing because a comparison helper is the wrong place to fail a release. It is a second
+   * line of defence, not the guard: `detectBump` already drops an unrecognized `Release-As:` footer
+   * before it gets here, because ranking such a word low is not the same as ignoring it (ranked low
+   * it still *replaces* what the commit's own subject said - measured, and it turned a `feat:` into
+   * a patch). */
   highestBump(bumps: readonly string[]): string | undefined {
     if (!bumps.length) return undefined;
     return bumps.reduce((highest, b) => (this.bumpNames.indexOf(b) > this.bumpNames.indexOf(highest) ? b : highest));
@@ -125,10 +135,13 @@ export abstract class VersionScheme {
    * What a package bumped *only* because a dependency of it moved receives - there being nothing
    * about the package itself for a larger bump to describe. `bumpNames`' first entry by default.
    *
-   * Throws when this scheme declares no bumps at all: such a scheme cannot express a release, and
-   * finding out here beats silently leaving every rippled package unbumped. Override to nominate a
-   * different one - a four-part scheme may reserve `revision` for something else and want `build`.
+   * Override to nominate a different one - a four-part scheme may reserve `revision` for something
+   * else and want `build`.
+   *
+   * @throws Error when this scheme declares no bumps at all.
    */
+  /* Throws because such a scheme cannot express a release, and finding out here beats silently
+   * leaving every rippled package unbumped. */
   smallestBump(): string {
     const smallest = this.bumpNames[0];
     if (!smallest) {
@@ -206,10 +219,11 @@ export class SemverScheme extends VersionScheme {
   /**
    * semver's first prerelease identifier, when it is a word: `2.0.0-beta.1` → `'beta'`.
    *
-   * **`undefined` for a numeric-only prerelease** (`2.0.0-1`, whose identifiers are `[1]`), because
-   * there is no name there to use - and a caller turning that into a dist-tag called `1` would be
-   * inventing one. Same answer for a release, which has no prerelease at all.
+   * **`undefined` for a numeric-only prerelease** (`2.0.0-1`, whose identifiers are `[1]`), and for
+   * a release, which has no prerelease at all.
    */
+  /* There is no name in a numeric-only prerelease to use - and a caller turning that into a
+   * dist-tag called `1` would be inventing one. */
   prereleaseId(version: string): string | undefined {
     const first = semver.prerelease(version)?.[0];
     return typeof first === 'string' ? first : undefined;
@@ -232,22 +246,23 @@ export class SemverScheme extends VersionScheme {
 }
 
 /**
- * The default, and what every package gets unless something says otherwise - so nothing about
- * rman's behaviour changes by this seam existing.
+ * The default scheme, and what every package gets unless its manifest provider says otherwise.
  */
+/* So nothing about rman's behaviour changes by this seam existing. */
 export const semverScheme: VersionScheme = new SemverScheme();
 
 /**
- * Refuses a group whose packages do not agree on a scheme.
+ * Refuses a group whose packages do not agree on a scheme. `group` names the group in the error.
  *
- * A group is one version line: its members are compared against each other and bumped together, so
+ * @throws Error when two entries of `schemes` use schemes with different names.
+ */
+/* A group is one version line: its members are compared against each other and bumped together, so
  * two schemes in one group makes both of those undefined. Better to say so than to compare a PEP
  * 440 version against a semver one and act on whatever falls out.
  *
  * A free function rather than a member, unlike the three above: this is a question about a *set of
  * packages*, and asking one of the disagreeing schemes to arbitrate would be asking a party to the
- * dispute.
- */
+ * dispute. */
 export function assertOneScheme(schemes: { packageName: string; scheme: VersionScheme }[], group: string): void {
   const first = schemes[0];
   if (!first) return;

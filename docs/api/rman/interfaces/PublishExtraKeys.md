@@ -8,14 +8,9 @@
 
 The rest of `publish.*`: **one block per target, contributed by the target**.
 
-`PublishTargetConfigs` is an empty interface on purpose - an extension point rather than a list.
-`docker` below is the core's own target declaring its block; the `node` built-in adds `npm` the same way. Neither could be written here: which targets exist is whatever the
-repository's plugins contribute.
-
-**It had to be a slot, not two declarations of `publish`.** A key that arrives from two places is
-`Interface 'RmanConfig' cannot simultaneously extend types ... Named property 'publish' of types ... are not identical`
-(measured) - so `publish` is contributed once, here, and everything under
-it merges into this one interface first.
+`PublishTargetConfigs` is an extension point rather than a list: `docker` below is the core's own
+target declaring its block; the `node` built-in adds `npm` the same way. Which targets exist is
+whatever the repository's plugins contribute.
 
 ## Extends
 

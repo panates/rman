@@ -119,9 +119,7 @@ Show the live progress panel. Default true; auto-disabled when stdout isn't a TT
 </td>
 <td>
 
-Wait for a package's dependencies before running it. **Default `false`**, unlike `run`'s: a
-command sweeping packages with an independent tool is the common case here, and a wait nobody
-asked for costs the whole point of the call.
+Wait for a package's dependencies before running it. **Default `false`**, unlike `run`'s.
 
 </td>
 </tr>

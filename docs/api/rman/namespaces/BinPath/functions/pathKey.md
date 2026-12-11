@@ -11,11 +11,8 @@ function pathKey(options?): string;
 ```
 
 The name of the PATH variable in `env` - `PATH` everywhere but Windows, where the environment
-is case-insensitive and the key can genuinely arrive as `Path`.
-
-The OS's business, so it lives here rather than in any provider: read the *existing* key rather
-than writing a second one, or a child process inherits two PATHs and the one it reads is up to
-the platform.
+is case-insensitive and the key can genuinely arrive as `Path`. The existing key is returned,
+so a caller writing PATH does not add a second one.
 
 ## Parameters
 

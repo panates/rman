@@ -39,10 +39,6 @@
 **What the current step actually runs** - the shell command, or a function step's name - shown
 beside the label so a silent step says what it is.
 
-The label alone answers "which slot", which is what a reader already knows; a step sitting at
-`before (2/9)` for ten seconds with nothing on stdout is the case this exists for, and it is
-the common one for a build.
-
 </td>
 </tr>
 <tr>

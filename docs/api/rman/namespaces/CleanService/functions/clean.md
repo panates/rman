@@ -10,19 +10,8 @@
 function clean(repository, options?): Promise<void>;
 ```
 
-`clean`: removes build output across every package (root included) - the replacement for
-`ts-cleanup`, plus whatever else `.rmanrc clean.include`/`clean.exclude` says to remove.
-
-**The `node` built-in's rather than always present, because what it knows how to delete is not
-repository-shaped knowledge but TypeScript-shaped**: a compiled `.js`/`.js.map`/`.d.ts` beside
-its `.ts` source, a `*.tsbuildinfo`, and a `node_modules` to skip while looking. A Cargo or Go
-repository has `cargo clean` and `go clean` and nothing here would fire for it, so a core
-`clean` was a command that only appeared to be general.
-
-The `clean.include`/`clean.exclude` globs move with it, and that is the one cost worth naming:
-they are ecosystem-neutral, so a repository wanting only those now has to name this plugin (or
-write the two `rm` lines as a `run` script). Keeping a stub `clean` in core for them would mean
-two commands with one name and a precedence rule between them - worse than the honest move.
+`clean`: removes build output across every package (root included), plus whatever else
+`.rmanrc clean.include`/`clean.exclude` says to remove.
 
 For every package not opted out via its own (cascaded) `clean.skip: true`:
  - deletes compiled `.js`/`.js.map`/`.d.ts` files under its `src`/`test` (see `cleanTsArtifacts`);
@@ -40,8 +29,8 @@ Never touches `node_modules` - that's `ci`'s job, not this one.
 Run from inside a single package's own directory, it only cleans that package unless
 `options.fromRoot` says otherwise (see `Repository.currentPackage`).
 
-Uses the same live progress panel as `run`/`build` (see `core/classes/progress-panel.ts`) - unlike
-`ci`, cleaning genuinely is independent per-package work, so the final per-package tally stays.
+Uses the same live progress panel as `run`/`build` (see `core/classes/progress-panel.ts`) and
+ends with a per-package tally.
 
 ## Parameters
 

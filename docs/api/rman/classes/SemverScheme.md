@@ -69,9 +69,7 @@ Every bump this scheme accepts by name, **smallest first** - semver's
 `['patch', 'minor', 'major']`, a four-part `major.minor.build.revision` scheme's
 `['revision', 'build', 'minor', 'major']`.
 
-The scheme's, not rman's, because these are names for how a *version number* moves and only the
-scheme knows what parts it has. This is what `rman version <bump>` validates against and what
-`--help` lists, so a repository is offered the bumps its own numbering actually has.
+This is what `rman version <bump>` validates against and what `--help` lists.
 
 **The order is the default ranking** read by `highestBump` and `smallestBump`.
 
@@ -218,11 +216,7 @@ highestBump(bumps): string | undefined;
 The largest of `bumps` - what a group takes when its changed members ask for different sizes.
 Empty in, `undefined` out.
 
-A name this scheme does not declare ranks **below** every name it does, rather than throwing -
-a comparison helper is the wrong place to fail a release. It is a second line of defence, not
-the guard: `detectBump` already drops an unrecognized `Release-As:` footer before it gets here,
-because ranking such a word low is not the same as ignoring it (ranked low it still *replaces*
-what the commit's own subject said - measured, and it turned a `feat:` into a patch).
+A name this scheme does not declare ranks **below** every name it does, rather than throwing.
 
 Override for bumps that are not totally ordered, or to refuse an unknown name outright.
 
@@ -270,10 +264,9 @@ highestVersion(versions): string | undefined;
 The highest of `versions` - a group's current version is the highest among its members, and a
 monorepo root's release identity the highest among the groups.
 
-Empty in, `undefined` out: a group with no versions has no highest one, and guessing `0.0.0`
-would put a real version line at risk. Override to answer differently - a repository
-maintaining parallel lines (a 1.x still receiving fixes beside a 2.x) may want the line being
-released rather than the numerically largest.
+Empty in, `undefined` out. Override to answer differently - a repository maintaining parallel
+lines (a 1.x still receiving fixes beside a 2.x) may want the line being released rather than
+the numerically largest.
 
 #### Parameters
 
@@ -488,9 +481,8 @@ prereleaseId(version): string | undefined;
 
 semver's first prerelease identifier, when it is a word: `2.0.0-beta.1` → `'beta'`.
 
-**`undefined` for a numeric-only prerelease** (`2.0.0-1`, whose identifiers are `[1]`), because
-there is no name there to use - and a caller turning that into a dist-tag called `1` would be
-inventing one. Same answer for a release, which has no prerelease at all.
+**`undefined` for a numeric-only prerelease** (`2.0.0-1`, whose identifiers are `[1]`), and for
+a release, which has no prerelease at all.
 
 #### Parameters
 
@@ -536,13 +528,16 @@ smallestBump(): string;
 What a package bumped *only* because a dependency of it moved receives - there being nothing
 about the package itself for a larger bump to describe. `bumpNames`' first entry by default.
 
-Throws when this scheme declares no bumps at all: such a scheme cannot express a release, and
-finding out here beats silently leaving every rippled package unbumped. Override to nominate a
-different one - a four-part scheme may reserve `revision` for something else and want `build`.
+Override to nominate a different one - a four-part scheme may reserve `revision` for something
+else and want `build`.
 
 #### Returns
 
 `string`
+
+#### Throws
+
+Error when this scheme declares no bumps at all.
 
 #### Inherited from
 

@@ -10,8 +10,7 @@
 function flatten(node): Node[];
 ```
 
-Every node below `node`, depth-first, excluding `node` itself - the flat list `Repository`
- reports as its packages, since the root is not one of its own members.
+Every node below `node`, depth-first, excluding `node` itself.
 
 ## Parameters
 

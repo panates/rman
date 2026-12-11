@@ -10,12 +10,8 @@ Conventional Commits, as rman reads them: the subject-line shape, the breaking-c
 the `Release-As:` escape hatch, and the counter-question of whether a commit is a *release
 marker* rather than a change at all.
 
-A namespace for the reason `ChangeHashService` is one - one subject, several operations, named for
-what they do rather than repeating the subject (`parseSubject`, not `parseConventionalCommit`).
-
-**Nothing here knows about versions.** A commit says what happened; `VersionScheme.bumpFor` turns
-that into how a number moves. `parseReleaseAs` is the one place the two meet, and it deliberately
-returns the word as written rather than judging it - see its own doc.
+Nothing here knows about versions: a commit says what happened; `VersionScheme.bumpFor` turns
+that into how a number moves.
 
 ## Interfaces
 

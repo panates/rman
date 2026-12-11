@@ -6,13 +6,8 @@
 
 # PackagePlan
 
-One package's share of a scheduled run: what to do, where, and under which rules.
-
-**The unit the scheduler takes, and why it is a package rather than a bare function.** A row has
-to be named for the panel to label it, for the summary to say which package failed, and for the
-failed list to have something to list; a dependency edge has to name a package for ordering to
-mean anything. A `(() => Promise<void>)[]` carries neither, which is what makes it the wrong
-shape for this even though it is the obvious one.
+One package's share of a scheduled run: what to do, where, and under which rules - the unit the
+scheduler takes.
 
 ## Properties
 

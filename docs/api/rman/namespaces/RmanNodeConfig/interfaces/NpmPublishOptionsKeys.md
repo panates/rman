@@ -151,9 +151,8 @@ which is the step that carries the 2FA challenge.
 Per package like every other key here, so a repository can stage the one package that matters
 and publish the rest directly.
 
-Requires npm 11.15.0 or later and Node 22.14.0 or later on whatever runs the publish. rman does not check
-either: the version that matters is the runner's, not the one resolving the config, and npm's
-own "Unknown command: stage" is a better message than a guess made somewhere else.
+Requires npm 11.15.0 or later and Node 22.14.0 or later on whatever runs the publish. rman
+does not check either; an older npm fails with its own "Unknown command: stage".
 
 </td>
 </tr>

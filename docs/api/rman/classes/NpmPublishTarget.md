@@ -6,24 +6,10 @@
 
 # NpmPublishTarget
 
-**npm, as a publish target** - what is left of the old `rman-node` `publish` command once the command
-itself went back to the core where it belonged.
-
-The split is worth stating, because it is the whole point of the move: everything about
-*publishing a repository* - which packages are candidates, dependency order, the plan/confirm/
-apply shape, `--dry-run`, the JSON a CI gate reads - is the core's and always was. What is npm's
-is this file: seven flags, one registry question, and one push. A Cargo or Maven target is the
-same size.
-
-**`claims` is the other half, and it fixes a real bug.** The core used to default a package with
-no `publish.target` to `['npm']`, which is a statement only an ecosystem can make - so a Cargo
-package beside a Node one was reported by `rman list --json` as shipping to npm, and treated by
-`publish` as an npm candidate. Asking `pkg.provider === 'node'` puts the answer where the
-knowledge is: this plugin read that manifest, so this plugin is the one that can say so.
-
-A class, like `NodePlugin` and `NodeManifestProvider`: a config declares it as
-`publishTargets: [new NpmPublishTarget()]`, which is one shape for everything a plugin package
-contributes rather than an object literal here and a class there.
+**npm, as a publish target**: by default every package read through the `node` platform ships
+here; the plan asks the registry which versions are already published, and the publish runs the
+configured package manager's own `publish`. A config declares it as
+`publishTargets: [new NpmPublishTarget()]`.
 
 ## Implements
 
@@ -71,8 +57,7 @@ new NpmPublishTarget(): NpmPublishTarget;
 </td>
 <td>
 
-One line for `--target`'s help - a reader asking `rman publish --help` in a polyglot
- repository has no other way to find out which targets are even installed.
+One line for `--target`'s help in `rman publish --help`.
 
 </td>
 </tr>
@@ -118,9 +103,8 @@ The name `publish.target` and `--target` use, and the label printed beside a pac
 
 This target's own flags, merged into `publish`'s options.
 
-Flat, not namespaced: `--tag` reads better than `--npm-tag`, and two targets colliding on a
-name is refused loudly by the command rather than resolved by a rule nobody would remember.
-Name a flag for the target when it genuinely belongs to one (`--docker-namespace`).
+Flat, not namespaced; two targets declaring the same name are refused by the command. Name a
+flag for the target when it genuinely belongs to one (`--docker-namespace`).
 
 </td>
 </tr>
@@ -938,8 +922,7 @@ Publishes every `'publish'` entry in `plan`, and returns what it did.
 getPlan(ctx): Promise<Entry[]>;
 ```
 
-What this target *would* do - never publishes. Called even under `--dry-run`, which is the
- whole point of the split.
+What this target *would* do - never publishes. Called even under `--dry-run`.
 
 #### Parameters
 
@@ -1068,8 +1051,11 @@ npm's `private` rule, the same function `getPlan` asks.
 waitUntilAvailable(ctx, published): Promise<Entry[]>;
 ```
 
-The shared filters plus the two flags both halves need - read here rather than in the
- service, which keeps taking a plain options object and stays callable without a CLI.
+Waits until what `applyPlan` just published is served by this target's registry, and returns
+the entries that still are not when it gives up - none when everything showed up.
+
+Asked by `publish` before a `publishesLast` target runs, so an image built from these packages
+finds them. Absent, nothing waits for this target.
 
 #### Parameters
 

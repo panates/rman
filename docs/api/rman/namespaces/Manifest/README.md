@@ -7,12 +7,7 @@
 # Manifest
 
 The registry, merged onto the `Manifest` interface so one name carries both the shape and the
-operations - `Manifest.read(dir)` returns a `Manifest`.
-
-A namespace rather than loose `addManifestProvider`/`readManifest` functions because a namespace
-is what a plugin can *augment*: `declare module 'rman' { namespace Manifest { ... } }` is how
-the `node` built-in already adds to `SystemInfo`, and anything this seam grows later can arrive the
-same way instead of as another top-level export.
+operations: `Manifest.read(platform, dir)` returns a `Manifest` with its scheme and file name.
 
 ## Functions
 

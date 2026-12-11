@@ -11,15 +11,10 @@ const basePlatform: Platform;
 ```
 
 The platform a package gets when **none** claimed its directory - a repository naming no
-platform, or a directory none of the named ones recognized.
+platform, or a directory none of the named ones recognized. Its `name` is empty, so
+`Package.platform` is never `undefined`.
 
-It exists so `Package.platform` need not be optional. `Package.provider` was an empty string for
-exactly this case, and every reader had to know that; an object with an empty `name` says the
-same thing without a guard, and `pkg.provider === 'node'` - the check docs/decisions/platforms.md prescribes -
-reads the same either way.
-
-**Every documented behaviour of "no plugin" survives unchanged**, because the absences are the
-behaviour:
+Every optional member is absent, and the absences are the behaviour:
 
 - a reader that recognizes nothing → `Manifest.read` falls through to its own empty manifest,
   exactly as it does when no plugin answers;

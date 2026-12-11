@@ -6,12 +6,8 @@
 
 # NodeVersionPlanService
 
-How a release is planned for an npm repository.
-
-rman's core holds the parts that are true of any repository - groups, conventional-commit
-severities, the cascade mechanics, the monorepo root's release identity - and leaves two decisions
-abstract because they are statements about an *ecosystem* rather than about releases. This is
-npm's pair of answers.
+How a release is planned for an npm repository: npm's answers to the two decisions
+`VersionPlanService` leaves abstract, `detectBoundary` and `cascade`.
 
 Registered through the plugin's `versionPlanner`, so `rman version` works in a
 repository that registered the `node` built-in and say what is missing in one that did not.
@@ -73,9 +69,7 @@ own) - it gets one trailing entry instead, carrying the repository's own release
 single group's version when there is one, a calendar version once there are several - see
 `buildRootEntry`.
 
-"Since its own last release" is `detectBoundary`'s answer, which for every platform so far is the
-shared `ChangeHashService.detect` - the same boundary `changelog` measures from, so the two never
-disagree about which commits are unreleased.
+"Since its own last release" is `detectBoundary`'s answer.
 
 #### Parameters
 

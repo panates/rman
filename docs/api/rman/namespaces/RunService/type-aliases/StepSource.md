@@ -12,10 +12,9 @@ type StepSource = (pkg, script) => ScriptSlots | undefined;
 
 Where a package's steps can come from besides its `.rmanrc`.
 
-The core knows one source: the config. **`package.json#scripts` is not a source the core has**,
-because "a script lives in package.json" is true of a Node repository and of nothing else -
-the `node` built-in contributes that one (with npm's `pre<script>`/`post<script>` convention and its
-`&&` splitting), and a plugin for another ecosystem would contribute its own.
+The core knows one source: the config. The `node` built-in contributes `package.json#scripts`
+(with npm's `pre<script>`/`post<script>` convention and its `&&` splitting), and a plugin for
+another ecosystem would contribute its own.
 
 Returns `undefined` for "this package declares nothing", not empty slots - the difference
 decides whether the config's value applies.

@@ -19,9 +19,9 @@ function stampVersion(
 Rewrites a hard-coded version in `content` through `pkg`'s own ecosystem - see
 `ManifestProvider.stampVersion`.
 
-`undefined` covers three cases the caller has to tell apart from each other, and cannot: no
-provider claimed the package, the provider has no opinion about stamping, or it looked and found
-nothing to change. All three mean "this file was not stamped", which is what `version` reports.
+`undefined` covers three cases: no provider claimed the package, the provider has no opinion
+about stamping, or it looked and found nothing to change. All three mean "this file was not
+stamped".
 
 ## Parameters
 

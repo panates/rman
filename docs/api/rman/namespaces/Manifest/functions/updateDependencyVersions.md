@@ -12,8 +12,7 @@ function updateDependencyVersions(pkg, bumped): void;
 
 Refreshes `pkg`'s references to the packages in `bumped`, via whichever provider recognizes it.
 
-No provider, or one without an opinion, means nothing to rewrite - a repository whose packages
-reference each other by path has nothing here to go stale.
+No provider, or one without an opinion, means nothing to rewrite.
 
 ## Parameters
 

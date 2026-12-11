@@ -50,12 +50,7 @@ A repository: its root package and every package below it. Build one with
 <td>
 
 The application this repository belongs to - its services, its technologies, its logger.
-
-**Non-enumerable**, like `_repoScope` and `_git` beside it: the two things that walk a
-repository are `{...pkg}` spreads and the config scope, and an enumerable back-reference to the
-whole application would be dragged into both. A `Package` deliberately has no such field at
-all; a repository is never spread or serialized, which is what makes this one safe - measured,
-rather than assumed.
+Non-enumerable.
 
 </td>
 </tr>
@@ -85,14 +80,8 @@ rather than assumed.
 The packages whose directories sit directly inside this one - **the tree edge**, in the order
 the platform that claimed this directory gave them.
 
-This is the shape discovery actually has, and it used to be flattened away: a provider was
-asked once at the repository root and returned one list, so a package nested inside another was
-only reconstructible by comparing path prefixes (which `_linkPackages` and `currentPackage`
-both did, separately). `Workspace.walk` descends, so the containment is known as it is found -
-and `Repository.packages` is now this tree flattened rather than the other way round.
-
 Empty for a leaf, and for every package in an ordinary flat monorepo - where the root's
-`children` is the whole member list.
+`children` is the whole member list. `Repository.packages` is this tree flattened.
 
 </td>
 </tr>
@@ -120,12 +109,8 @@ Empty for a leaf, and for every package in an ordinary flat monorepo - where the
 <td>
 
 Effective rman config for this package, cascaded from the repository root, with every
-`${{ ... }}` expression already evaluated.
-
-**`ResolvedConfig`, not `RmanConfig`, and that is the whole two-view split in one line.**
-`RmanConfig` is what an *author* writes, where a value may be a function; this is what a
-*reader* gets, where it has already been called. Derived from the one the author writes, so
-there is no second type to keep in step - see `Resolved`.
+`${{ ... }}` expression already evaluated - a `ResolvedConfig`, where every value function has
+already been called. See `rawConfig` for the unevaluated config.
 
 </td>
 </tr>
@@ -246,15 +231,9 @@ entry naming no package is an error.
 </td>
 <td>
 
-**Default `true`, so the flag that does something is `--no-commit-hash`.** GitHub autolinks a
-bare abbreviated sha wherever it renders Markdown inside a repository, so the plain
-`(a1b2c3d)` this writes is a link on the page and stays readable in a terminal - which a
-hand-built `[a1b2c3d](https://.../commit/a1b2c3d)` would not be, and which rman could not build
-anyway without knowing the forge.
-
-`'both'` rather than config-only: it is a lasting preference, and it is also the one thing a
-caller may want to turn off for a single run - `github-release` bodies are rendered in the same
-repository, but notes pasted somewhere else lose the autolinking and keep the noise.
+Whether each line ends with its commit's short sha, as a plain `(a1b2c3d)`. **Default `true`,
+so the flag that does something is `--no-commit-hash`** - for notes read outside the
+repository, where GitHub does not autolink the sha.
 
 </td>
 </tr>
@@ -281,8 +260,8 @@ repository, but notes pasted somewhere else lose the autolinking and keep the no
 </td>
 <td>
 
-The one option here that is also a config key - hence `'both'`, and hence this command
- contributing `changelog.filePath` to `RmanConfig`.
+With `--write`, the file to prepend into, relative to each package's own directory - default
+ `CHANGELOG.md`.
 
 </td>
 </tr>
@@ -314,13 +293,7 @@ one to each set of packages that versions and releases together (`.rmanrc group`
 the repository root - `CHANGELOG.md` for the default group, `CHANGELOG-<name>.md` for a named
 one. A `group: false` package is a group of itself either way, so its file stays its own.
 
-**`'package'` is the default because changing a repository's layout silently is not something a
-minor release may do**, not because it is the better answer. For a repository releasing along
-one line it is measurably the worse one: every package is bumped together, so most of them have
-no commit of their own and get a file that only ever says "Updated dependencies" - measured on
-`panates/sqb`, fifteen of seventeen. The whole release is then readable nowhere.
-
-Read off the repository root and nowhere else - see `changelogGroupBy`.
+Default `'package'`. Read off the repository root and nowhere else - see `changelogGroupBy`.
 
 </td>
 </tr>
@@ -385,9 +358,7 @@ and the write reads the group's entire history.
 </td>
 <td>
 
-Config-only, from here down - `.rmanrc "changelog.*"` keys with no reason to be a flag. All
-three are plain strings or a string list, so this command needs no `Extra` at all: its whole
-config block is derived from what is declared here.
+Conventional-commit types to leave out of the notes entirely (e.g. `["chore", "ci"]`).
 
 </td>
 </tr>
@@ -414,10 +385,8 @@ config block is derived from what is declared here.
 </td>
 <td>
 
-**The panel is drawn on stderr, not stdout**, which is the whole reason this needed a change
-rather than a call: `changelog` is `printsDocument`, so `rman changelog > NOTES.md` would
-otherwise capture the panel's cursor-movement codes into the notes. Same reasoning the status
-region already carries.
+Show a live progress panel - default true; auto-disabled when stderr is not a TTY. **The panel
+is drawn on stderr, not stdout**, so `rman changelog > NOTES.md` captures only the notes.
 
 </td>
 </tr>
@@ -484,11 +453,7 @@ Only the notes follow it. Which packages get a new version is still decided by t
 The order the sections come out in, as a list of commit **types** - `['fix', 'feat', 'docs']`.
 Per-package cascaded.
 
-Separate from `titles` because they are separate decisions, and letting one key do both was
-the wrong shape: `titles` patches a heading's *wording*, so a repository renaming `feat` would
-otherwise also be silently re-deciding where it sits. A type left out keeps its place after the
-listed ones; `'*'` is always last whatever this says, since a catch-all in the middle swallows
-the sections after it.
+A type left out keeps its place after the listed ones; `'*'` is always last whatever this says.
 
 </td>
 </tr>
@@ -516,13 +481,9 @@ the sections after it.
 <td>
 
 **Where a package's history starts being worth documenting**, as one key taking whichever form
-the answer naturally has - a version or tag, a date, or a commit.
-
-`'both'`, because it is a lasting fact about the package ("we do not publish what happened
-before 2.0"), not a decision per run. That is also what separates it from `--from`, which those
-three forms would otherwise duplicate: `--from` is this run's boundary and applies identically
-to every package, while this lives in `.rmanrc`, is cascaded per package, and still holds on
-the run after next.
+the answer naturally has - a version or release tag (inclusive), a `YYYY-MM-DD` date, or a
+commit. Releases older than it are left out. Cascaded per package, unlike `--from`, which is
+one run's boundary applied to every package.
 
 </td>
 </tr>
@@ -643,18 +604,9 @@ chooses both the wording and the running order.
 </td>
 <td>
 
-**Default `true`, so the flag that does something is `--no-unreleased`** - and that is the one
-place this deliberately differs from `auto-changelog`, which defaults it off.
-
-There, a changelog is generated from a finished history and the unreleased section is the
-unusual thing to want. Here it is the *ordinary* one: `rman changelog` exists to answer what is
-not released yet, down to the message it prints when there is nothing ("No unreleased
-changes."), and `version --changelog` writes the entry for the release it is about to cut -
-which is that segment. Defaulting it off would make the common case need a flag, and make
-`version --changelog` silently write nothing.
-
-What it *is* for is the other direction, which only became possible once `--write` started
-backfilling: a changelog of released history, with the work in progress left out.
+Whether the commits not released yet get an entry. **Default `true`, so the flag that does
+something is `--no-unreleased`** - for a changelog of released history, with the work in
+progress left out. (`auto-changelog` defaults it off.)
 
 </td>
 </tr>
@@ -853,38 +805,28 @@ Where this repository keeps command modules of its own - a glob, or a list of th
 commands: ['tools/commands/*.mjs']
 ```
 
-**Where a command comes from, whoever ships it.** A repository writing one of its own, and a
-package contributing three, reach yargs by this one key - so there is one source of
-non-built-in commands and one precedence slot. `.rman/*.{js,mjs,cjs}` is simply this key's
-default value rather than a second mechanism beside it, and a package needs no plugin to
-contribute a command: a plugin is a *technology*, and a command is not one.
+Every non-built-in command - a repository's own or one a package contributes - arrives through
+this key. `.rman/*.{js,mjs,cjs}` is its default value, and a package needs no plugin to
+contribute a command.
 
-**A relative glob is anchored to the file that declared it**, not to the repository root (see
-`anchorContributions`), so a shared config can ship commands with `commands: './commands/*.js'`
-and have it mean its own directory.
+**A relative glob is anchored to the file that declared it**, not to the repository root, so a
+shared config can ship commands with `commands: './commands/*.js'` and have it mean its own
+directory.
 
-**Always appends** (`ALWAYS_APPEND`), like the other two contribution keys and for the same
-reason: naming a directory of your own never means "and stop loading the ones my shared config
-ships". It follows that a closer layer cannot *un*-say one.
+**Always appends**: a closer layer cannot *un*-say one.
 
-**Trap: a glob replaces the `.rman/` default and an instance does not.** The default applies
-only when *no* glob was declared anywhere - the key appends onto other layers, not onto a
-built-in fallback - so a shared config shipping its commands by glob silently takes the
-`.rman/` directory away from every repository inheriting it. Measured both ways on the same
-pair of repositories: with the shared config declaring instances, the consumer's own
-`.rman/hello.mjs` is in `rman --help`; with it declaring `'./commands/*.js'`, that command is
-simply gone. **A config meant to be inherited should therefore list its commands
-individually.**
+**A glob replaces the `.rman/` default and an instance does not.** The default applies only
+when *no* glob was declared anywhere, so a shared config shipping its commands by glob takes
+the `.rman/` directory away from every repository inheriting it. **A config meant to be
+inherited should therefore list its commands individually.**
 
-Declared at any level, unlike `plugins` and `publishTargets`, because by the time this is read
-the packages exist - so a package's own `.rmanrc` may contribute one. The commands themselves
-are still repository-wide, because there is one command list; a package declaring one is
+Declared at any level, unlike `plugins` and `publishTargets`, so a package's own `.rmanrc` may
+contribute one. The commands themselves are still repository-wide; a package declaring one is
 contributing it to the repository.
 
 A module exports either form: the declarative `app => ({ ... })` factory, which is the one to
-write, or the `defineCommand({ ... })` object. **`.ts` is not loadable** - rman imports these in
-its own process, with no loader registered - so a TypeScript repository compiles them first or
-writes them as `.mjs`.
+write, or the `defineCommand({ ... })` object. **`.ts` is not loadable**, so a TypeScript
+repository compiles them first or writes them as `.mjs`.
 
 </td>
 </tr>
@@ -916,23 +858,11 @@ rman's own dependency graph (topo-sort, `--deps`/`--dependents`, `run`'s schedul
 cascade). Declared from the root via a selector (`"[pkg-a]": { dependencies: [...] }`) or in the
 package's own `.rmanrc`.
 
-Each entry is a package **name, or a repository-relative directory** - tried in that order. The
-path form is not a convenience: a name identifies a package only where the ecosystem guarantees
-uniqueness, which npm does and others do not, while a directory is unique by construction. It is
-the same reason `Workspace.Layout` carries paths and `Package.dependencies` holds references
-rather than names.
+Each entry is a package **name, or a repository-relative directory** - tried in that order. A
+directory is unique by construction where a name may not be.
 
-**A list, and only a list.** It used to accept a `Record<string, string>` too, documented as "an
-explicit name → range map" - and the ranges went nowhere: the one reader took `Object.keys` and
-dropped the values. Nor could they ever mean anything here, since the cascade works from groups
-and severities, and `Plugin.updateDependencyVersions` rewrites ranges in the
-*manifest* - a range declared only in `.rmanrc` has no file to be written to. What this key
-states is an **edge**, and an edge needs two ends and nothing else.
-
-**Core, and it has to be**: it is layered on top of whatever `Plugin.readDependencies`
-read, and it is the *only* way a repository with no provider at all has a graph - a repo whose
-manifests rman cannot read can still state its edges by hand. Moving it to an ecosystem plugin
-would take that away from exactly the repositories that need it.
+A list of edges only: no version ranges. Layered on top of the dependencies read from the
+manifest, and the only way a repository whose manifests rman cannot read has a graph.
 
 </td>
 </tr>
@@ -1163,11 +1093,7 @@ A bare name resolves through *this* file's own `node_modules`, so a subpath work
 target may be YAML, JSON, or a module exporting a config via `defineConfig`, and may itself
 `extends` another.
 
-Top level only: a `"[selector]"` block naming one is an error rather than a no-op, since
-inheritance is a statement about this config and not about the packages a selector names.
-
-Resolved away long before a reader sees one, and kept on this type because `rman config` prints
-the object it was resolved from.
+Top level only: a `"[selector]"` block naming one is an error rather than a no-op.
 
 </td>
 </tr>
@@ -1248,9 +1174,7 @@ the object it was resolved from.
 </td>
 <td>
 
-Config-only: details of the release, with no reason to be a flag. `target: 'config'` is what
- says so, and it is the whole point of the field - a key can exist in `.rmanrc` without
- existing on the command line.
+Config-only: create the release as a draft. Set in `.rmanrc`; there is no command-line flag.
 
 </td>
 </tr>
@@ -1501,27 +1425,21 @@ match against, overriding whatever its platform said.
 name: web
 ```
 
-**The escape hatch for an ecosystem that cannot name a package, and only that.** npm can:
-`package.json#name` exists and identifies the package, so a Node repository never writes this.
-An ecosystem where a package need not be named, or where the name is an import path nobody
-would type after `--scope`, leaves `ManifestProvider.selector` unanswered and the repository
-fills it in here.
+For an ecosystem that cannot name a package: one where a package need not be named, or where
+the name is an import path nobody would type after `--scope`, leaves `ManifestProvider.selector`
+unanswered and the repository fills it in here. A Node repository never writes this -
+`package.json#name` identifies the package.
 
 **It does not rename the package.** `pkg.name` is still what the manifest says, so tags,
-changelogs and the registry are untouched - this is an address, and `Package.selector` is where
-it lands.
+changelogs and the registry are untouched; this sets `Package.selector`.
 
-**Unique within the repository, and checked.** Two packages answering to one selector make
-`"[that]"` and `--scope that` ambiguous, and the ambiguity is silent: the config reaches both
-and `getPackage` returns whichever came first. The error names both directories.
+**Unique within the repository, and checked**: two packages answering to one selector is an
+error naming both directories.
 
-**Cascades like any unmarked key, which for this one is almost always a mistake** - one
-declaration above two packages gives them the same address, so the uniqueness check fires and
-says so. Declare it in the package's own `.rmanrc`.
+**Cascades like any unmarked key**, so one declaration above two packages gives them the same
+address and fails the uniqueness check. Declare it in the package's own `.rmanrc`.
 
-**Not inside a `"[glob]"` block**, which is refused rather than ignored: the glob matches the
-selector, so a block that sets it would need its own answer to find itself. Read from the
-unmarked cascade for the same reason `platform` is - before the package exists.
+**Not inside a `"[glob]"` block**, which is refused rather than ignored.
 
 </td>
 </tr>
@@ -1616,8 +1534,7 @@ Each matched directory is then claimed like any other: by its own `platform`, or
 loaded technology that recognizes it. One that no technology recognizes is an error naming the
 directory, since listing it here says it is a package.
 
-Read from this directory's own config only, never cascaded: a glob is relative to the file that
-wrote it, and a parent's list re-read in every child would look for `gateway/gateway`.
+Read from this directory's own config only, never cascaded.
 
 </td>
 </tr>
@@ -1653,28 +1570,20 @@ extends: ['rman:node', 'rman:cargo']
 ```
 
 **`platforms` contributes; this selects.** `platforms` (or `extends`) says which technologies
-the repository has available. Which technology a given directory's package belongs to is a
-fact about the *package*, and a repository may hold more than one - so this is an ordinary
-cascading key, declared wherever the answer changes. **It loads nothing**: a name no
+the repository has available; this says which one a directory's package belongs to, as an
+ordinary cascading key declared wherever the answer changes. **It loads nothing**: a name no
 registered platform answers to is an error, and the fix is `platforms` or `extends`.
 
 - **A declaration wins over the guess.** Without it, a directory belongs to the first
-  registered platform whose manifest provider recognizes it (`app.platformFor`) - which is a
-  reasonable default and is registration order deciding a question about someone's code. Naming
-  it takes the answer away from load order.
-- **The named platform validates it, and a mismatch is an error.** If it does not recognize the
-  directory the declaration is simply untrue, and the alternative is a package reading as
-  nameless at `0.0.0` - which looks like a working repository. The message names the file the
-  platform looked for.
+  registered platform whose manifest provider recognizes it (`app.platformFor`).
+- **The named platform validates it, and a mismatch is an error** naming the file the platform
+  looked for.
 - **It cascades like any unmarked key**, so one line at the root covers a single-technology
   repository and a package's own `.rmanrc` overrides it for that subtree. `"[/]"` keeps it on
   the root package alone.
 - Refused inside a `"[glob]"` block and inside a nested `"[/]"`.
 
-**A plain string, never a `${{ }}` expression.** This is read while the packages are still
-being found, so there is no `pkg` for an expression to be about - it is what decides what a
-package *is*. An expression here is refused rather than passed through as a literal, which is
-what silently happened until it was.
+**A plain string, never a `${{ }}` expression** - an expression here is refused.
 
 </td>
 </tr>
@@ -1767,16 +1676,12 @@ declares.
 plugins: './plugins/*.js'
 ```
 
-**A package name is not one of the forms.** A package's entry point exports an rman *config*,
-and a config's way into a repository is `extends`, the key that means "merge this underneath
-mine". Naming a package here is refused with a message saying so, rather than half-read.
+**A package name is not one of the forms**: naming a package here is refused with a message
+saying so. A package's way in is `extends`.
 
 A plugin that cannot be loaded is an error, not a skip.
 
-**Root level only, and unlike `commands` this is forced rather than chosen**: `loadPlugins`
-runs inside `Repository.create` *before* the packages are known, because a plugin's
-`getWorkspace` is what finds them - so there are no package configs to read. An entry in a
-package's own `.rmanrc` is never seen.
+**Root level only**: an entry in a package's own `.rmanrc` is never seen.
 
 </td>
 </tr>
@@ -2882,9 +2787,8 @@ which is the step that carries the 2FA challenge.
 Per package like every other key here, so a repository can stage the one package that matters
 and publish the rest directly.
 
-Requires npm 11.15.0 or later and Node 22.14.0 or later on whatever runs the publish. rman does not check
-either: the version that matters is the runner's, not the one resolving the config, and npm's
-own "Unknown command: stage" is a better message than a guess made somewhere else.
+Requires npm 11.15.0 or later and Node 22.14.0 or later on whatever runs the publish. rman
+does not check either; an older npm fails with its own "Unknown command: stage".
 
 </td>
 </tr>
@@ -3216,13 +3120,11 @@ Values for `${{ vars.* }}` to read, for this node and everything under it.
 Publish targets this repository has - where a package's artifact ships. An instance, or a glob
 naming `.js` modules that `export default` one.
 
-The same two forms as `plugins` and `commands`, and for the same reason: a target is a
-contribution, so a config declares it rather than a plugin registering it by hand. rman's own
-`docker` target is built in; the `node` built-in contributes `npm`.
+The same two forms as `plugins` and `commands`. rman's own `docker` target is built in; the
+`node` built-in contributes `npm`.
 
-Always appends. **Root level only, like `plugins` and for the same mechanical reason** - both
-are read by `loadPlugins` inside `Repository.create`, before there is a package whose config
-could be consulted. `commands` is the one of the three that is read at any level.
+Always appends. **Root level only, like `plugins`**; `commands` is the one of the three that is
+read at any level.
 
 </td>
 </tr>
@@ -3282,14 +3184,11 @@ Leave this package alone: **every command that acts on packages skips it** - `ru
 `test`, `exec`, `clean`, `publish`, `version`, `changelog`. Per-package cascaded, so a root
 `"[selector]"` block can say it for several at once.
 
-One standing statement rather than a `skip` invented per command, which is what it was: three
-separate keys carried it and none of them meant quite the same thing. The finer-grained ones
-remain for when only one command should stop - `run.<script>.skip` for a single script,
-`publish.skip` for "never distributed, by any target" (which `changelog` reuses on purpose).
+For when only one command should stop: `run.<script>.skip` for a single script, `publish.skip`
+for "never distributed, by any target" (which `changelog` also reads).
 
-**The commands that *report* deliberately ignore it** - `list` still shows the package, because
-it is still in the repository and an inventory hiding part of one is answering a different
-question. `changed` follows `version`, since its whole job is to say what `version` would do.
+**The commands that *report* ignore it** - `list` still shows the package. `changed` follows
+`version`.
 
 </td>
 </tr>
@@ -3582,8 +3481,9 @@ Command(s) run at the version write itself, when the package does not declare a 
 </td>
 <td>
 
-`target: 'both'`: a flag for one prerelease, and `.rmanrc "version.preid"` for a repository
- that releases on a prerelease line for good (`4.13.3-rev.N`).
+Makes the bump a prerelease with this identifier - as a flag for one prerelease, or as
+ `.rmanrc "version.preid"` for a repository that releases on a prerelease line for good
+ (`4.13.3-rev.N`). Every member of a group has to agree on it.
 
 </td>
 </tr>
@@ -3637,9 +3537,9 @@ Command(s) run at the version write itself, when the package does not declare a 
 </td>
 <td>
 
-Config-only, from here down: `.rmanrc "version.*"` keys with no reason to be a flag.
-`--message` is `commitMessage`'s flag and is declared above; the rest are settings a repository
-states once, not things a single run overrides.
+Whether this package takes a version at all. Unset, a package kept out of publishing
+ (`publish.skip`, or private) is left out; `true` leaves out one that publishes, `false`
+ versions one that does not.
 
 </td>
 </tr>
@@ -3672,10 +3572,6 @@ Files whose hard-coded version is rewritten to the version being written, in the
  declaration covers a repo where only some packages carry one. A file that *exists* and holds
  nothing rewritable is an error instead - unless the entry is `{ file, optional: true }`, which
  is how a shared preset says "stamp it where there is one".
-
- Stamping the source, not the build output: a build-time rewrite leaves the checked-in file
- claiming a placeholder, so anything running from source reports that placeholder, git never
- records the released version, and the rewrite has to be redone on every build.
 
 </td>
 </tr>
@@ -3786,12 +3682,8 @@ The directory `Repository.create()` was actually invoked from - unlike `dirname`
 <td>
 
 In-repo packages this one depends on - **the full transitive closure**, not just its direct
-dependencies (see `Repository._updateDependencies`).
-
-References, not names: a name is only an identifier if the ecosystem guarantees uniqueness,
-which npm does and others do not - Go identifies a module by import path, and nothing stops a
-repository from holding two packages whose short names collide. A `Package` is unambiguous
-whatever the ecosystem, and comparing by identity removes a lookup from every consumer.
+dependencies (see `Repository._updateDependencies`). References, not names: compare by
+identity.
 
 </td>
 </tr>
@@ -3846,11 +3738,7 @@ whatever the ecosystem, and comparing by identity removes a lookup from every co
 <td>
 
 This package's identity, read by the manifest provider of the platform that claimed its directory.
-
-There is no `json` here any more, and that is the point: `package.json` is npm's answer to
-"where is a package's name and version written", not rman's. `manifest.raw` is still the whole
-document for a command that knows its own ecosystem - the `node` built-in reads `scripts` and
-`publishConfig` off it - but the core only ever touches `name`, `version` and `private`.
+`manifest.raw` is the whole document, for a command that knows its own ecosystem.
 
 </td>
 </tr>
@@ -3963,20 +3851,8 @@ The package whose directory contains this one - the repository root for an ordin
 a genuine enclosing package for one nested inside another (which `Repository.currentPackage`
 already has to reason about). `undefined` for the root itself, which nothing contains.
 
-**Non-enumerable, and `children` is not** - the two halves of one edge, and only one of them
-can be the one a walk follows. A tree is walked downwards, so `children` has to be visible and
-`parent` must not be, or a `toEqual` diff climbs back to the root and down again. Assigned
-through `defineProperty` by `Repository._linkPackages`, the same way `Repository.app` and
-`ORIGINS` travel.
-
-**`declare`, and that is load-bearing.** A plain `readonly parent?: Package` is a *class field*
-under this target, so TypeScript emits `parent;` and every package gets an **enumerable**
-`undefined` that the later `defineProperty` only replaces on the packages that have a parent.
-Measured: `Object.keys(rootPackage)` listed `parent` while `Object.keys(pkg-a)` did not, which
-is the exact opposite of what either name suggests. `declare` emits nothing, so the property
-exists only where it is defined.
-
-The other back-reference, `repository`, is non-enumerable for the same reason.
+Non-enumerable, unlike `children`, so a walk or a serialization follows the tree downwards
+only.
 
 </td>
 </tr>
@@ -4006,11 +3882,9 @@ The other back-reference, `repository`, is non-enumerable for the same reason.
 **The technology this package belongs to** - the platform whose manifest provider claimed the
 directory, or `basePlatform` when none did.
 
-Per *package*, not per repository: the question is asked per directory, so a polyglot monorepo
-can hold a `node` package beside a `cargo` one and a command sweeping `getPackages()` can tell
-them apart. It is also what carries the rest of the technology's answers - where its binaries
-live, where its scripts come from, how its releases are planned - so anything that used to walk
-four separate registries asking "is this yours?" now asks the package it already has.
+Per package, not per repository: a polyglot monorepo can hold a `node` package beside a `cargo`
+one. It also carries the rest of the technology's answers - where its binaries live, where its
+scripts come from, how its releases are planned.
 
 </td>
 </tr>
@@ -4071,19 +3945,8 @@ the author wrote it.
 The repository this package belongs to - so anything holding a package can reach the whole
 picture (its siblings, the root's config, git) without being handed it separately.
 
-Assigned by `Repository.create` rather than taken as a constructor argument, and it has to be:
-`Repository extends Package`, so a repository constructing itself runs this constructor before
-it exists to be passed in. A repository's own is itself.
-
-**Non-enumerable, and `declare` for the same reason `parent` is** - this is the *other* half of
-why a package could not be serialized, and the older half. A `Repository` holds every package,
-so one enumerable back-reference makes `JSON.stringify(anyPackage)` a cycle whatever the tree
-edges do: measured before `parent` was touched at all, and the error even named it
-(`property 'repository' closes the circle`). Making only `parent` non-enumerable would have
-delivered a tree that still cannot be dumped, which is the whole reason the asymmetry exists.
-
-It is the same rule `Repository.app`, `_repoScope` and `_git` already follow: a back-reference
-to something that holds everything has no business in a walk of one package.
+Assigned by `Repository.create`, not by the constructor; a repository's own is itself.
+Non-enumerable, so it does not appear in `Object.keys`, spreads or `JSON.stringify`.
 
 </td>
 </tr>
@@ -4146,19 +4009,11 @@ Three sources, first one that answers:
 2. its platform's `manifestProvider.selector`;
 3. the manifest's own `name`, which is the default that answer falls back to.
 
-**Not `name`, and the split is the point.** `name` is what the package calls itself, read from
-its manifest, and it is an *ecosystem's* promise that such a thing exists and identifies the
-package - npm's promise, not rman's. Selectors matched `pkg.name` until this existed, so a
-repository whose technology has no name concept had packages it could not address at all, and
-one whose names are not unique (or are import paths) could only address them badly. They
-coincide for every Node repository, which is why nothing had to change for one.
-
-**The root's is nearly unused, deliberately.** A glob never matches the root and `"[/]"` needs
-no name - the root is addressed structurally, which is the whole reason it is `/`. It still has
-one so that nothing has to special-case it.
+Not the same as `name`, which is what the package calls itself in its manifest. A glob never
+matches the root in a monorepo; the root is addressed as `/`.
 
 Assigned by `Repository.create`, which is what has the config; a bare `new Package(dir, app)`
-gets the manifest's name, which is sources 2 and 3 with no config to consult.
+gets [platformSelector](Package.md#platformselector), which is sources 2 and 3 with no config to consult.
 
 </td>
 </tr>
@@ -4187,13 +4042,8 @@ gets the manifest's name, which is sources 2 and 3 with no config to consult.
 
 How this package's versions are numbered - `pkg.versionScheme.next(pkg.version, 'minor')`.
 
-Comes from the same provider that read the manifest, because the ecosystem that decides where
-a version is written is the one that decides how it is numbered - a `pyproject.toml` read with
-semver's arithmetic would be a pair that never occurs in reality.
-
-Defaults to semver, so this seam existing changes nothing. **A group must not mix schemes** -
-a group is one version line, and comparing across schemes is meaningless; `assertOneScheme`
-refuses it rather than acting on whatever falls out.
+Comes from the same provider that read the manifest; defaults to semver. A group must not mix
+schemes - `assertOneScheme` refuses it.
 
 </td>
 </tr>
@@ -4379,12 +4229,7 @@ configScope(pkg, options?): ConfigScope;
 ```
 
 The scope a `${{ ... }}` expression is evaluated against for `pkg`, optionally with the version
-a run is about to write bound into it.
-
-`version` is the only caller that passes one, and it has to: the config was resolved before its
-plan existed, so `pkg.targetVersion` had nothing to be. Re-evaluating that raw value against
-this is how that one binding gets filled in, without every other command paying for it - or
-seeing a value that means nothing to them.
+a run is about to write bound into it as `pkg.targetVersion`.
 
 #### Parameters
 
@@ -4552,16 +4397,10 @@ dirty, the reference point decides the rest: without `hash`, `committed`
 means committed but not yet in the upstream branch; with `hash`, `changed`
 means it differs from that commit. Otherwise a package is `clean`.
 
-**Keyed by `Package.selector`**, which is what addresses a package - it was `name`, and the two
-coincide wherever a technology names its packages. A repository whose does not had every such
-package answering to `""`, so one entry stood for all of them.
+**Keyed by `Package.selector`**, which is what addresses a package.
 
-**`includeRoot` is opt-in, and the reason is that the root's answer means something different.**
-Its directory contains every other package, so the same rule - "does a changed file fall under
-this directory" - reports `dirty` for the root whenever *anything* in the repository is dirty.
-That is the honest reading of the rule rather than a bug, and it is not what `run --changed`
-wants, so only a caller that asked for the root gets it (`rman list`'s table, which shows the
-root as the tree's own row).
+**`includeRoot` is opt-in.** The root's directory contains every other package, so it reports
+`dirty` whenever *anything* in the repository is dirty.
 
 #### Parameters
 
@@ -4645,10 +4484,8 @@ reloadManifest(): Manifest;
 ```
 
 Re-reads from disk - for a command that has just written the manifest itself and wants the
-package to agree with the file again.
-
-Through **its own** technology's provider, like the constructor: the package already knows
-which platform claimed it, and a second opinion on a re-read was never wanted.
+package to agree with the file again. Reads through this package's own platform's provider,
+like the constructor, and returns the new manifest.
 
 #### Returns
 
@@ -4737,11 +4574,10 @@ Two steps, in this order because the second needs the first:
    say where its child packages are, and repeat for each child. A root no platform gives
    children to is a repository that is itself the one package.
 
-**A repository no technology recognizes has no packages beyond itself**, and that is the
-boundary working rather than failing: `workspaces` in a `package.json` is npm's idea, so it
-takes a platform that reads one for the directory to be a workspace at all. rman's own presets
+**A repository no technology recognizes has no packages beyond itself.** rman's own presets
 are laid under every root (see `DEFAULT_PRESETS`), so a plain Node repository needs no config
-file to say so; anything else arrives through `extends` or `platforms`.
+file to say so; anything else arrives through `extends` or `platforms`. `options.presets`
+replaces that list - `[]` for none.
 
 #### Parameters
 

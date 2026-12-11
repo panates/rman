@@ -14,17 +14,22 @@ import type { ConfigValueContext } from './config-scope.interface.js';
  * Purely a typing aid - never read by rman itself, which only ever sees the plain JS object a
  * config file exports.
  *
- * **Two halves, and the split is who declares a key.** `RmanConfigKeys` holds the ones no command
- * owns; `CommandConfigs` is what every command contributes its own into, from beside the command
- * (see `CommandContribution`). This used to be two files and two types both called `RmanConfig` -
- * one for the config shape, one for the command declarations - which is why the package could not
- * export the second at all.
+ * `RmanConfigKeys` holds the keys no command owns; `CommandConfigs` is what every command
+ * contributes its own keys into (see `CommandContribution`).
  *
- * **This is the type an *author* writes**, and `ResolvedConfig` - derived from it - is what a
- * *reader* gets. One type could not be both: a value may be written as a **function** here, because
- * rman calls it while the config resolves, and by the time anything reads `pkg.config` it has
- * already been called. Answering only the reader's question is what this type used to do, and it
- * made `docs/rman.md`'s own `changelog: { filePath: ({ vars }) => ... }` a compile error.
+ * This is the type a config *author* writes: a value may be written as a **function**, which rman
+ * calls while the config resolves. `ResolvedConfig`, derived from it, is what a *reader* of
+ * `pkg.config` gets. Every option a command declares may be written as a function (see
+ * `CommandConfigFromMetadata`).
+ */
+/* **Two halves, and the split is who declares a key.** This used to be two files and two types
+ * both called `RmanConfig` - one for the config shape, one for the command declarations - which is
+ * why the package could not export the second at all.
+ *
+ * **One type could not be both the author's and the reader's**: by the time anything reads
+ * `pkg.config` a value function has already been called. Answering only the reader's question is
+ * what this type used to do, and it made `docs/rman.md`'s own
+ * `changelog: { filePath: ({ vars }) => ... }` a compile error.
  *
  * **The direction matters, and it was measured the wrong way round first.** Widening this type
  * while `Package.config` still used it moved the cast to every **read** - six sites broke
@@ -43,8 +48,7 @@ import type { ConfigValueContext } from './config-scope.interface.js';
  * Which keys may be written as a function is not a judgement made key by key: every option a
  * command declares is one, because an option's value is by construction a value rather than a step
  * (`CommandConfigFromMetadata`). Only the hand-written `Extra` keys are decided individually, since
- * that is where a step key lives.
- */
+ * that is where a step key lives. */
 export interface RmanConfig extends RmanConfigKeys, RmanConfig.CommandConfigs {
   /**
    * Configs to inherit from, merged **underneath** this one - a shared package
@@ -54,12 +58,13 @@ export interface RmanConfig extends RmanConfigKeys, RmanConfig.CommandConfigs {
    * target may be YAML, JSON, or a module exporting a config via `defineConfig`, and may itself
    * `extends` another.
    *
-   * Top level only: a `"[selector]"` block naming one is an error rather than a no-op, since
-   * inheritance is a statement about this config and not about the packages a selector names.
+   * Top level only: a `"[selector]"` block naming one is an error rather than a no-op.
+   */
+  /* A selector block naming one is refused because inheritance is a statement about this config
+   * and not about the packages a selector names.
    *
    * Resolved away long before a reader sees one, and kept on this type because `rman config` prints
-   * the object it was resolved from.
-   */
+   * the object it was resolved from. */
   extends?: string | string[];
 }
 
@@ -68,8 +73,9 @@ export interface RmanConfig extends RmanConfigKeys, RmanConfig.CommandConfigs {
  * `export default` one.
  *
  * Both authoring forms count as "a command": the declarative `app => ({ ... })` factory, which is
- * the one to write, and the older `defineCommand({ ... })` object a `.rman/*.mjs` uses.
+ * the one to write, and the `defineCommand({ ... })` object.
  */
+/* The `defineCommand` object is the older form, the one a `.rman/*.mjs` uses. */
 export type CommandEntry = string | CustomCommand | RmanConfig.CommandRegisterFunction;
 
 /** One entry of `.rmanrc "publishTargets"` - a target, or a **glob** naming `.js` modules that
@@ -78,25 +84,29 @@ export type PublishTargetEntry = string | PublishTarget;
 
 /**
  * `.rmanrc "packageManager"`: one entry per technology, by `Platform.name`. Empty here - each
- * platform that has a package manager to choose adds its own entry by declaration merging, the way
- * `PublishTargetConfigs` collects the publish targets' blocks.
+ * platform that has a package manager to choose adds its own entry by declaration merging.
  */
+/* The same way `PublishTargetConfigs` collects the publish targets' blocks. */
 export interface PackageManagers {}
 
 /**
- * **The `.rmanrc` keys no command owns**, without `extends` - kept
- * separate from `RmanConfig` only so the two halves stay legible. A key a *command* owns is
- * declared beside that command and arrives through `RmanConfig.CommandConfigs` instead.
+ * **The `.rmanrc` keys no command owns**, without `extends`. A key a *command* owns is declared
+ * beside that command and arrives through `RmanConfig.CommandConfigs` instead.
  *
- * **A plugin adds its own keys here, by declaration merging** - the `node` built-in contributes `clean`
- * from its own `augmentation/rmanrc.augmentation.ts`, so `pkg.config.clean` stays typed wherever it
- * is read without the core having to know npm has a `node_modules` or that TypeScript has build
- * output. (A *target's* block is different again: `publish.npm.*` goes through the
- * `PublishTargetConfigs` slot, beside the core's own `publish.docker.*`.)
+ * **A plugin adds its own keys here, by declaration merging** - the `node` built-in contributes
+ * `clean`, so `pkg.config.clean` stays typed wherever it is read. (A *target's* block goes through
+ * the `PublishTargetConfigs` slot instead: `publish.npm.*`, beside the core's own
+ * `publish.docker.*`.)
  *
- * A config author annotates with the plugin's own name for the union - `RmanNodeConfig` - which is
- * what makes the import that carries the augmentation explicit rather than incidental.
+ * A config author annotates with the plugin's own name for the union - `RmanNodeConfig`.
  */
+/* Kept separate from `RmanConfig` only so the two halves stay legible.
+ *
+ * The `node` built-in contributes `clean` from its own `augmentation/rmanrc.augmentation.ts`, so
+ * the core does not have to know npm has a `node_modules` or that TypeScript has build output.
+ *
+ * Annotating with `RmanNodeConfig` is what makes the import that carries the augmentation explicit
+ * rather than incidental. */
 export interface RmanConfigKeys {
   /**
    * Plugins - a name and a hook run after one of the core's two stages (see `Plugin`). A
@@ -123,17 +133,20 @@ export interface RmanConfigKeys {
    * plugins: './plugins/*.js'
    * ```
    *
-   * **A package name is not one of the forms.** A package's entry point exports an rman *config*,
-   * and a config's way into a repository is `extends`, the key that means "merge this underneath
-   * mine". Naming a package here is refused with a message saying so, rather than half-read.
+   * **A package name is not one of the forms**: naming a package here is refused with a message
+   * saying so. A package's way in is `extends`.
    *
    * A plugin that cannot be loaded is an error, not a skip.
    *
+   * **Root level only**: an entry in a package's own `.rmanrc` is never seen.
+   */
+  /* A package's entry point exports an rman *config*, and a config's way into a repository is
+   * `extends`, the key that means "merge this underneath mine" - so a package name here is refused
+   * rather than half-read.
+   *
    * **Root level only, and unlike `commands` this is forced rather than chosen**: `loadPlugins`
    * runs inside `Repository.create` *before* the packages are known, because a plugin's
-   * `getWorkspace` is what finds them - so there are no package configs to read. An entry in a
-   * package's own `.rmanrc` is never seen.
-   */
+   * `getWorkspace` is what finds them - so there are no package configs to read. */
   plugins?: string | Plugin | (string | Plugin)[];
 
   /**
@@ -170,29 +183,35 @@ export interface RmanConfigKeys {
    * ```
    *
    * **`platforms` contributes; this selects.** `platforms` (or `extends`) says which technologies
-   * the repository has available. Which technology a given directory's package belongs to is a
-   * fact about the *package*, and a repository may hold more than one - so this is an ordinary
-   * cascading key, declared wherever the answer changes. **It loads nothing**: a name no
+   * the repository has available; this says which one a directory's package belongs to, as an
+   * ordinary cascading key declared wherever the answer changes. **It loads nothing**: a name no
    * registered platform answers to is an error, and the fix is `platforms` or `extends`.
    *
    * - **A declaration wins over the guess.** Without it, a directory belongs to the first
-   *   registered platform whose manifest provider recognizes it (`app.platformFor`) - which is a
-   *   reasonable default and is registration order deciding a question about someone's code. Naming
-   *   it takes the answer away from load order.
-   * - **The named platform validates it, and a mismatch is an error.** If it does not recognize the
-   *   directory the declaration is simply untrue, and the alternative is a package reading as
-   *   nameless at `0.0.0` - which looks like a working repository. The message names the file the
-   *   platform looked for.
+   *   registered platform whose manifest provider recognizes it (`app.platformFor`).
+   * - **The named platform validates it, and a mismatch is an error** naming the file the platform
+   *   looked for.
    * - **It cascades like any unmarked key**, so one line at the root covers a single-technology
    *   repository and a package's own `.rmanrc` overrides it for that subtree. `"[/]"` keeps it on
    *   the root package alone.
    * - Refused inside a `"[glob]"` block and inside a nested `"[/]"`.
    *
-   * **A plain string, never a `${{ }}` expression.** This is read while the packages are still
-   * being found, so there is no `pkg` for an expression to be about - it is what decides what a
-   * package *is*. An expression here is refused rather than passed through as a literal, which is
-   * what silently happened until it was.
+   * **A plain string, never a `${{ }}` expression** - an expression here is refused.
    */
+  /* Which technology a given directory's package belongs to is a fact about the *package*, and a
+   * repository may hold more than one - hence a cascading key.
+   *
+   * The first-registered-platform default is reasonable, and it is registration order deciding a
+   * question about someone's code. Naming it takes the answer away from load order.
+   *
+   * A mismatch is an error because, if the named platform does not recognize the directory, the
+   * declaration is simply untrue, and the alternative is a package reading as nameless at `0.0.0` -
+   * which looks like a working repository.
+   *
+   * No expression, because this is read while the packages are still being found, so there is no
+   * `pkg` for an expression to be about - it is what decides what a package *is*. An expression is
+   * refused rather than passed through as a literal, which is what silently happened until it
+   * was. */
   platform?: string;
 
   /**
@@ -209,10 +228,12 @@ export interface RmanConfigKeys {
    * loaded technology that recognizes it. One that no technology recognizes is an error naming the
    * directory, since listing it here says it is a package.
    *
-   * Read from this directory's own config only, never cascaded: a glob is relative to the file that
-   * wrote it, and a parent's list re-read in every child would look for `gateway/gateway`.
+   * Read from this directory's own config only, never cascaded.
    */
-  /* **Why a key, and not a scan for manifests.** A directory is a package only when the technology
+  /* Never cascaded because a glob is relative to the file that wrote it, and a parent's list
+   * re-read in every child would look for `gateway/gateway`.
+   *
+   * **Why a key, and not a scan for manifests.** A directory is a package only when the technology
    * of the directory above lists it (`Workspace._discover`), so a Rust workspace beside a pnpm one
    * was never reached: node lists only `pnpm-workspace.yaml`'s members, and no Cargo.toml detection
    * can see a directory the walk never visits. Scanning the tree for manifests was set aside - it
@@ -229,28 +250,33 @@ export interface RmanConfigKeys {
    * name: web
    * ```
    *
-   * **The escape hatch for an ecosystem that cannot name a package, and only that.** npm can:
-   * `package.json#name` exists and identifies the package, so a Node repository never writes this.
-   * An ecosystem where a package need not be named, or where the name is an import path nobody
-   * would type after `--scope`, leaves `ManifestProvider.selector` unanswered and the repository
-   * fills it in here.
+   * For an ecosystem that cannot name a package: one where a package need not be named, or where
+   * the name is an import path nobody would type after `--scope`, leaves `ManifestProvider.selector`
+   * unanswered and the repository fills it in here. A Node repository never writes this -
+   * `package.json#name` identifies the package.
    *
    * **It does not rename the package.** `pkg.name` is still what the manifest says, so tags,
-   * changelogs and the registry are untouched - this is an address, and `Package.selector` is where
-   * it lands.
+   * changelogs and the registry are untouched; this sets `Package.selector`.
    *
-   * **Unique within the repository, and checked.** Two packages answering to one selector make
-   * `"[that]"` and `--scope that` ambiguous, and the ambiguity is silent: the config reaches both
-   * and `getPackage` returns whichever came first. The error names both directories.
+   * **Unique within the repository, and checked**: two packages answering to one selector is an
+   * error naming both directories.
    *
-   * **Cascades like any unmarked key, which for this one is almost always a mistake** - one
-   * declaration above two packages gives them the same address, so the uniqueness check fires and
-   * says so. Declare it in the package's own `.rmanrc`.
+   * **Cascades like any unmarked key**, so one declaration above two packages gives them the same
+   * address and fails the uniqueness check. Declare it in the package's own `.rmanrc`.
    *
-   * **Not inside a `"[glob]"` block**, which is refused rather than ignored: the glob matches the
-   * selector, so a block that sets it would need its own answer to find itself. Read from the
-   * unmarked cascade for the same reason `platform` is - before the package exists.
+   * **Not inside a `"[glob]"` block**, which is refused rather than ignored.
    */
+  /* **The escape hatch for an ecosystem that cannot name a package, and only that.**
+   *
+   * The uniqueness check exists because two packages answering to one selector make `"[that]"` and
+   * `--scope that` ambiguous, and the ambiguity is silent: the config reaches both and `getPackage`
+   * returns whichever came first.
+   *
+   * Cascading is, for this key, almost always a mistake - the uniqueness check fires and says so.
+   *
+   * Refused inside a glob block because the glob matches the selector, so a block that sets it would
+   * need its own answer to find itself. Read from the unmarked cascade for the same reason
+   * `platform` is - before the package exists. */
   name?: string;
 
   /**
@@ -260,53 +286,69 @@ export interface RmanConfigKeys {
    * commands: ['tools/commands/*.mjs']
    * ```
    *
-   * **Where a command comes from, whoever ships it.** A repository writing one of its own, and a
+   * Every non-built-in command - a repository's own or one a package contributes - arrives through
+   * this key. `.rman/*.{js,mjs,cjs}` is its default value, and a package needs no plugin to
+   * contribute a command.
+   *
+   * **A relative glob is anchored to the file that declared it**, not to the repository root, so a
+   * shared config can ship commands with `commands: './commands/*.js'` and have it mean its own
+   * directory.
+   *
+   * **Always appends**: a closer layer cannot *un*-say one.
+   *
+   * **A glob replaces the `.rman/` default and an instance does not.** The default applies only
+   * when *no* glob was declared anywhere, so a shared config shipping its commands by glob takes
+   * the `.rman/` directory away from every repository inheriting it. **A config meant to be
+   * inherited should therefore list its commands individually.**
+   *
+   * Declared at any level, unlike `plugins` and `publishTargets`, so a package's own `.rmanrc` may
+   * contribute one. The commands themselves are still repository-wide; a package declaring one is
+   * contributing it to the repository.
+   *
+   * A module exports either form: the declarative `app => ({ ... })` factory, which is the one to
+   * write, or the `defineCommand({ ... })` object. **`.ts` is not loadable**, so a TypeScript
+   * repository compiles them first or writes them as `.mjs`.
+   */
+  /* **Where a command comes from, whoever ships it.** A repository writing one of its own, and a
    * package contributing three, reach yargs by this one key - so there is one source of
    * non-built-in commands and one precedence slot. `.rman/*.{js,mjs,cjs}` is simply this key's
    * default value rather than a second mechanism beside it, and a package needs no plugin to
    * contribute a command: a plugin is a *technology*, and a command is not one.
    *
-   * **A relative glob is anchored to the file that declared it**, not to the repository root (see
-   * `anchorContributions`), so a shared config can ship commands with `commands: './commands/*.js'`
-   * and have it mean its own directory.
+   * The anchoring is done by `anchorContributions`.
    *
    * **Always appends** (`ALWAYS_APPEND`), like the other two contribution keys and for the same
    * reason: naming a directory of your own never means "and stop loading the ones my shared config
-   * ships". It follows that a closer layer cannot *un*-say one.
+   * ships".
    *
-   * **Trap: a glob replaces the `.rman/` default and an instance does not.** The default applies
-   * only when *no* glob was declared anywhere - the key appends onto other layers, not onto a
-   * built-in fallback - so a shared config shipping its commands by glob silently takes the
-   * `.rman/` directory away from every repository inheriting it. Measured both ways on the same
-   * pair of repositories: with the shared config declaring instances, the consumer's own
-   * `.rman/hello.mjs` is in `rman --help`; with it declaring `'./commands/*.js'`, that command is
-   * simply gone. **A config meant to be inherited should therefore list its commands
-   * individually.**
+   * **Trap: a glob replaces the `.rman/` default and an instance does not.** The key appends onto
+   * other layers, not onto a built-in fallback, so the shared config's glob silently wins. Measured
+   * both ways on the same pair of repositories: with the shared config declaring instances, the
+   * consumer's own `.rman/hello.mjs` is in `rman --help`; with it declaring `'./commands/*.js'`,
+   * that command is simply gone.
    *
-   * Declared at any level, unlike `plugins` and `publishTargets`, because by the time this is read
-   * the packages exist - so a package's own `.rmanrc` may contribute one. The commands themselves
-   * are still repository-wide, because there is one command list; a package declaring one is
-   * contributing it to the repository.
+   * Declared at any level because by the time this is read the packages exist. The commands are
+   * repository-wide because there is one command list.
    *
-   * A module exports either form: the declarative `app => ({ ... })` factory, which is the one to
-   * write, or the `defineCommand({ ... })` object. **`.ts` is not loadable** - rman imports these in
-   * its own process, with no loader registered - so a TypeScript repository compiles them first or
-   * writes them as `.mjs`.
-   */
+   * **`.ts` is not loadable** because rman imports these in its own process, with no loader
+   * registered. */
   commands?: CommandEntry | CommandEntry[];
 
   /**
    * Publish targets this repository has - where a package's artifact ships. An instance, or a glob
    * naming `.js` modules that `export default` one.
    *
-   * The same two forms as `plugins` and `commands`, and for the same reason: a target is a
-   * contribution, so a config declares it rather than a plugin registering it by hand. rman's own
-   * `docker` target is built in; the `node` built-in contributes `npm`.
+   * The same two forms as `plugins` and `commands`. rman's own `docker` target is built in; the
+   * `node` built-in contributes `npm`.
    *
-   * Always appends. **Root level only, like `plugins` and for the same mechanical reason** - both
-   * are read by `loadPlugins` inside `Repository.create`, before there is a package whose config
-   * could be consulted. `commands` is the one of the three that is read at any level.
+   * Always appends. **Root level only, like `plugins`**; `commands` is the one of the three that is
+   * read at any level.
    */
+  /* The same two forms for the same reason: a target is a contribution, so a config declares it
+   * rather than a plugin registering it by hand.
+   *
+   * Root level only for the same mechanical reason as `plugins` - both are read by `loadPlugins`
+   * inside `Repository.create`, before there is a package whose config could be consulted. */
   publishTargets?: PublishTargetEntry | PublishTargetEntry[];
 
   /**
@@ -348,15 +390,19 @@ export interface RmanConfigKeys {
    * `test`, `exec`, `clean`, `publish`, `version`, `changelog`. Per-package cascaded, so a root
    * `"[selector]"` block can say it for several at once.
    *
-   * One standing statement rather than a `skip` invented per command, which is what it was: three
-   * separate keys carried it and none of them meant quite the same thing. The finer-grained ones
-   * remain for when only one command should stop - `run.<script>.skip` for a single script,
-   * `publish.skip` for "never distributed, by any target" (which `changelog` reuses on purpose).
+   * For when only one command should stop: `run.<script>.skip` for a single script, `publish.skip`
+   * for "never distributed, by any target" (which `changelog` also reads).
    *
-   * **The commands that *report* deliberately ignore it** - `list` still shows the package, because
-   * it is still in the repository and an inventory hiding part of one is answering a different
-   * question. `changed` follows `version`, since its whole job is to say what `version` would do.
+   * **The commands that *report* ignore it** - `list` still shows the package. `changed` follows
+   * `version`.
    */
+  /* One standing statement rather than a `skip` invented per command, which is what it was: three
+   * separate keys carried it and none of them meant quite the same thing. The finer-grained ones
+   * remain for when only one command should stop; `changelog` reuses `publish.skip` on purpose.
+   *
+   * The commands that report ignore it deliberately - `list` still shows the package because it is
+   * still in the repository, and an inventory hiding part of one is answering a different question.
+   * `changed` follows `version`, since its whole job is to say what `version` would do. */
   skip?: boolean;
   group?: boolean | string;
   /** Keyed by npm script name (e.g. `"build"`, `"lint"`, `"test"`). A bare string (or array of
@@ -369,24 +415,28 @@ export interface RmanConfigKeys {
    * cascade). Declared from the root via a selector (`"[pkg-a]": { dependencies: [...] }`) or in the
    * package's own `.rmanrc`.
    *
-   * Each entry is a package **name, or a repository-relative directory** - tried in that order. The
-   * path form is not a convenience: a name identifies a package only where the ecosystem guarantees
-   * uniqueness, which npm does and others do not, while a directory is unique by construction. It is
-   * the same reason `Workspace.Layout` carries paths and `Package.dependencies` holds references
-   * rather than names.
+   * Each entry is a package **name, or a repository-relative directory** - tried in that order. A
+   * directory is unique by construction where a name may not be.
+   *
+   * A list of edges only: no version ranges. Layered on top of the dependencies read from the
+   * manifest, and the only way a repository whose manifests rman cannot read has a graph.
+   */
+  /* The path form is not a convenience: a name identifies a package only where the ecosystem
+   * guarantees uniqueness, which npm does and others do not, while a directory is unique by
+   * construction. It is the same reason `Workspace.Layout` carries paths and
+   * `Package.dependencies` holds references rather than names.
    *
    * **A list, and only a list.** It used to accept a `Record<string, string>` too, documented as "an
    * explicit name → range map" - and the ranges went nowhere: the one reader took `Object.keys` and
    * dropped the values. Nor could they ever mean anything here, since the cascade works from groups
-   * and severities, and `Plugin.updateDependencyVersions` rewrites ranges in the
+   * and severities, and `ManifestProvider.updateDependencyVersions` rewrites ranges in the
    * *manifest* - a range declared only in `.rmanrc` has no file to be written to. What this key
    * states is an **edge**, and an edge needs two ends and nothing else.
    *
-   * **Core, and it has to be**: it is layered on top of whatever `Plugin.readDependencies`
+   * **Core, and it has to be**: it is layered on top of whatever the manifest provider (`ManifestProvider.dependencies`)
    * read, and it is the *only* way a repository with no provider at all has a graph - a repo whose
    * manifests rman cannot read can still state its edges by hand. Moving it to an ecosystem plugin
-   * would take that away from exactly the repositories that need it.
-   */
+   * would take that away from exactly the repositories that need it. */
   dependencies?: string[];
   /**
    * In-repo packages that go **inside this package's artifact** without being a run-time
@@ -459,12 +509,14 @@ export const commandRegistry: RmanConfig.CommandRegisterFunction[] = [];
  * per level, merged per key over the level above. See `ConfigInterpolator._withScopedVars` in
  * `core/config/config-interpolator.ts` for what it does at resolution time.
  *
- * **Every nested options interface has to carry this**, and a hand-written one had to remember to -
+ * A hand-written nested options interface extends this; a command's contributed block gets it
+ * from `RmanConfig.ConfigBlock`.
+ */
+/* **Every nested options interface has to carry this**, and a hand-written one had to remember to -
  * which is the cost of the runtime rule being general (any object node scopes) while a type can only
  * say it one interface at a time. TypeScript has no way to state "and every object below this may
  * also carry `vars`" without a recursive remap that would wreck the error messages. A command's
- * contributed block gets it from `RmanConfig.ConfigBlock` and cannot forget.
- */
+ * contributed block gets it from `RmanConfig.ConfigBlock` and cannot forget. */
 export interface ScopedVars {
   /** Values for `${{ vars.* }}` to read, for this node and everything under it. */
   vars?: Record<string, unknown>;
@@ -472,12 +524,10 @@ export interface ScopedVars {
 
 export namespace RmanConfig {
   /**
-   * **The slot every command merges its own keys into.** Empty here on purpose: the core declares
-   * no command's config, each command declares its own beside the command itself, and a plugin's
-   * commands do the same from their own package.
+   * **The slot every command merges its own keys into.** Empty here: each command declares its own
+   * beside the command itself, and a plugin's commands do the same from their own package.
    *
-   * A command augments it with its derived contribution rather than a hand-written interface, so
-   * the option list and the config type cannot drift apart:
+   * A command augments it with its derived contribution:
    *
    * ```ts
    * const versionCommand = registerCommand(...);
@@ -490,12 +540,16 @@ export namespace RmanConfig {
    * }
    * ```
    *
-   * **Two commands may not contribute under the same top-level key.** Interface merging is not a
-   * deep merge: `{run: {build: ...}}` and `{run: {test: ...}}` is
+   * **Two commands may not contribute under the same top-level key** - interface merging is not a
+   * deep merge, and the two fail to compile.
+   */
+  /* Empty on purpose: the core declares no command's config. A derived contribution rather than a
+   * hand-written interface, so the option list and the config type cannot drift apart.
+   *
+   * Interface merging is not a deep merge: `{run: {build: ...}}` and `{run: {test: ...}}` is
    * `Interface 'CommandConfigs' cannot simultaneously extend types ...` - measured. That is the
    * mechanical reason `build` and `test` own nothing and only *read* `run.build`/`run.test`; `run`
-   * is the single owner of that subtree.
-   */
+   * is the single owner of that subtree. */
   export interface CommandConfigs {}
 
   export interface CommandConfig {
@@ -531,17 +585,17 @@ export namespace RmanConfig {
 
   /**
    * One declared positional, as `CommandMetadata.positionals` holds them - yargs' own type, named
-   * here so a command's author can reach it.
-   *
-   * **An alias with no additions, and it earns its place anyway.** `positionals` was the one part
+   * here so a command's author can reach it without depending on yargs. Check a positionals map
+   * with `satisfies Record<string, PositionalOption>` to get errors on the line that caused them.
+   */
+  /* **An alias with no additions, and it earns its place anyway.** `positionals` was the one part
    * of a declaration that could only be typed by importing yargs, and a plugin does not depend on
    * yargs - rman does. Nothing enforced that, because a returned object literal is checked
    * structurally: measured on a JavaScript plugin, `positionals: { paths: { type: 'string' } }`
    * widens `'string'` to `string` and fails `PositionalOptionsType`, with the error arriving on
    * the whole `commands` key several levels of "is not assignable" away from the word that caused
    * it. A `satisfies Record<string, PositionalOption>` beside the options' own puts it back on the
-   * line. Same reasoning as the flat `CommandOption` in `index.ts`.
-   */
+   * line. Same reasoning as the flat `CommandOption` in `index.ts`. */
   export type PositionalOption = yargs.PositionalOptions;
 
   export type CommandMetadata = {
@@ -590,20 +644,22 @@ export namespace RmanConfig {
     /**
      * The options this command **owns** - the ones it contributes to `RmanConfig`, under
      * `configKey`. An option a command merely *reads* belongs to whoever declares it; name it in
-     * `configKeys` instead. One key, one owner: two commands declaring the same key differently
-     * would collide silently in the augmentation's intersection.
+     * `configKeys` instead. One key, one owner.
      */
+    /* Two commands declaring the same key differently would collide silently in the augmentation's
+     * intersection. */
     config?: Record<string, CommandOption>;
     /**
      * Where `config` lands in a `.rmanrc`. Defaults to the first word of `command`, and a dotted
      * path nests (`'run.build'` → `{ run: { build: ... } }`).
      *
-     * **Needed exactly once across the nine commands today**, which is why it is optional rather
-     * than required: `github-release` writes `githubRelease`, since a config key is camelCase and a
-     * command name is hyphenated. Deriving that with a kebab-to-camel rule was the alternative and
-     * was refused - it is one more rule to remember, and when it goes wrong the key lands somewhere
-     * plausible and nobody notices.
+     * Set it when the first word is not a valid config key: `github-release` writes
+     * `githubRelease`, since a config key is camelCase and a command name is hyphenated.
      */
+    /* **Needed exactly once across the built-in commands today**, which is why it is optional rather
+     * than required. Deriving `githubRelease` with a kebab-to-camel rule was the alternative and
+     * was refused - it is one more rule to remember, and when it goes wrong the key lands somewhere
+     * plausible and nobody notices. */
     configKey?: string;
     /**
      * Config subtrees this command reads but does not own - what `--config` should show beside its
@@ -618,23 +674,29 @@ export namespace RmanConfig {
      * The positionals `command` declares, described - `'version [bump]'` names `bump`, this says
      * what it is. Keyed by name, and **the names are checked against the command string**: a typo
      * or a positional the command never declared fails on its own key and names the string it was
-     * checked against, which the `.positional('bump', ...)` builder call could never do.
+     * checked against.
      *
      * Only the description belongs here. Whether one is required (`<x>`) or variadic (`[x..]`) is
-     * part of the command string, which is the only place it can be, since that is what yargs
-     * parses.
+     * part of the command string.
      */
+    /* The name check is what the `.positional('bump', ...)` builder call could never do.
+     *
+     * Required and variadic stay in the command string because that is the only place they can be,
+     * since that is what yargs parses. */
     positionals?: Record<string, PositionalOption>;
     /**
-     * **This command's stdout *is* its answer, so nothing may be printed around it.** `rman config`
-     * writes a loadable YAML document, `list` a table, `changelog` the notes themselves - a status
-     * line above or below any of them is content the reader did not ask for, and for `config` it
-     * makes the output unloadable.
+     * **This command's stdout *is* its answer, so nothing may be printed around it** - set it on a
+     * command like `rman config` (a loadable YAML document), `list` (a table) or `changelog` (the
+     * notes themselves).
      *
-     * Everything else gets a line naming the command when it starts and one giving the result and
-     * the elapsed time when it ends (`cli.ts`'s `interceptStatusLines`).
+     * Every command without it gets a line naming the command when it starts and one giving the
+     * result and the elapsed time when it ends.
      */
-    /* **Declared rather than listed centrally**, which is the rule `builtInNames` already follows:
+    /* A status line above or below such output is content the reader did not ask for, and for
+     * `config` it makes the output unloadable. The start and end lines come from `cli.ts`'s
+     * `interceptStatusLines`.
+     *
+     * **Declared rather than listed centrally**, which is the rule `builtInNames` already follows:
      * a hand-maintained list in `cli.ts` would be a second place to state a fact the command owns,
      * and it could not reach a *contributed* command at all - a repository's own `rman report` that
      * prints a document would have no way to say so.
@@ -645,16 +707,18 @@ export namespace RmanConfig {
      * does; a command that is silent does not know it is. */
     printsDocument?: boolean;
     /**
-     * **Whether a contributed command may take this name.** `build` and `test` are the only two,
-     * and they are the only two that carry no logic of their own - both are `run <script>` under a
-     * shorter name. A name whose holder has nothing to defend should belong to whoever has the
-     * better answer for it.
+     * **Whether a contributed command may take this name.** Among the built-ins, `build` and `test`
+     * set it. A contributed command of the same name replaces it, and the override is announced at
+     * `--log-level verbose`.
+     */
+    /* `build` and `test` are the only two that carry no logic of their own - both are
+     * `run <script>` under a shorter name. A name whose holder has nothing to defend should belong
+     * to whoever has the better answer for it.
      *
      * Read by `cli.ts`'s `builtInNames`, which is what `assertNoBuiltinShadowing` checks against.
-     * The existing "one registration per name, keeping the last" rule then does the rest, and
-     * announces the override at `--log-level verbose`.
-     */
-    /* **The case this opens, measured across seven repositories**: not one of them has a package
+     * The existing "one registration per name, keeping the last" rule then does the rest.
+     *
+     * **The case this opens, measured across seven repositories**: not one of them has a package
      * with its own `test` script, because their testing is a single run at the repository root -
      * exactly as their linting is a single eslint run there. So `rman test` fanned out over
      * packages that define nothing, answered `No package defines a "test" script.`, and everyone
@@ -709,11 +773,12 @@ export namespace RmanConfig {
    * The names a command string declares as positionals: `'run <script> [args..]'` is
    * `'script' | 'args'`.
    *
-   * Handles all four spellings in use - `<required>`, `[optional]`, `[variadic..]`, and the
-   * `[three...]` that `list` writes (yargs' own marker is two dots, so that one is a latent bug
-   * worth fixing separately; the parser tolerates it rather than silently producing a name with a
-   * dot in it).
+   * Handles all four spellings - `<required>`, `[optional]`, `[variadic..]` and `[three...]`; the
+   * dots are not part of the name.
    */
+  /* `[three...]` is what `list` writes. yargs' own marker is two dots, so that one is a latent bug
+   * worth fixing separately; the parser tolerates it rather than silently producing a name with a
+   * dot in it. */
   export type PositionalsOf<C extends string> = C extends `${string}<${infer N}>${infer Rest}`
     ? StripDots<N> | PositionalsOf<Rest>
     : C extends `${string}[${infer N}]${infer Rest}`
@@ -724,7 +789,20 @@ export namespace RmanConfig {
    * `argv` as a command's own declarations describe it - every option by its config key, every
    * positional the command string names, plus yargs' own two.
    *
-   * **It is written as an explicit annotation on the handler, not inferred**, and that is a
+   * Write it as an explicit annotation on the handler, with the declarations hoisted out of the
+   * metadata literal:
+   *
+   * ```ts
+   * const COMMAND = 'version [bump]' as const;
+   * const config = { ... } satisfies Record<string, RmanConfig.CommandOption>;
+   *
+   * handler: (args: RmanConfig.ArgsOf<typeof config, typeof COMMAND>) => { ... }
+   * ```
+   *
+   * A `<required>` positional is a required key; every other positional and every option is
+   * optional, including an option with a `default:`.
+   */
+  /* **It is written as an explicit annotation on the handler, not inferred**, and that is a
    * measured limitation rather than a preference. Inferring it from the sibling `config` works on
    * its own, but not beside the `M & ValidMeta<M>` check: `M` is inferred from the whole literal,
    * `handler` is part of that literal, so `ArgsOf<M>` is circular and resolves to
@@ -769,8 +847,7 @@ export namespace RmanConfig {
    * and `false` already behave alike. The day a contributed command wants it, both conditions are
    * written down here. `demandOption` would take the same pair of conditions and no declared
    * command uses it - the only mention in the tree is a `CustomCommand`'s hand-written `builder`,
-   * which does not go through `ArgsOf` at all.
-   */
+   * which does not go through `ArgsOf` at all. */
   export type ArgsOf<C, Cmd extends string> = { [K in keyof C]?: OptionValue<C[K]> } & {
     [K in RequiredPositionalsOf<Cmd>]: PositionalValue<Cmd, K>;
   } & {
@@ -780,12 +857,11 @@ export namespace RmanConfig {
   /**
    * What every command's argv carries whatever it declares - yargs' own two, and rman's global
    * options, which are registered on the program rather than per command.
-   *
-   * **Measured the moment `exec` was converted**: its handler read `args.logLevel`, which compiled
+   */
+  /* **Measured the moment `exec` was converted**: its handler read `args.logLevel`, which compiled
    * only because `yargs.Arguments` is an index signature. With a real type it is
    * `Property 'logLevel' does not exist` - correct, and exactly the kind of thing that was invisible
-   * before. Global options have to be stated once, here, or every handler that reads one is wrong.
-   */
+   * before. Global options have to be stated once, here, or every handler that reads one is wrong. */
   export type GlobalArgs = {
     _: (string | number)[];
     $0: string;
@@ -800,25 +876,29 @@ export namespace RmanConfig {
 
   /**
    * The config object a command's `config` declaration describes - `{ type: 'string' }` becomes
-   * `string`, `{ type: 'string', array: true }` becomes `string[]`.
+   * `string`, `{ type: 'string', array: true }` becomes `string[]`. Only options with
+   * `target: 'config'` or `'both'` are included.
    *
-   * **The literal survives inference, which is the whole reason this works.** `{ type: 'string' }`
+   * `choices` narrows further when written `as const`: `choices: ['a', 'b'] as const` yields
+   * `'a' | 'b'`. Without the assertion it falls back to the declared `type`.
+   *
+   * **Every one of them is a `ConfigValue`**, so a config author may write
+   * `changelog: { filePath: ({ vars }) => ... }` for any of them. `Resolved` takes it back off
+   * again for the reader.
+   */
+  /* **The literal survives inference, which is the whole reason this works.** `{ type: 'string' }`
    * would normally widen to `string`, but `yargs.Options['type']` is a union of string literals and
    * the generic's constraint types the object literal contextually - so `ReturnType<T>` still holds
    * `'string'` by the time this maps over it. Measured, with negative controls: reading a mapped
    * value as the wrong type errors, and so does naming an option that was not declared.
    *
-   * `choices` narrows further, and is the one place the caller has to help: an array literal widens
-   * to `string[]` on its own, so `choices: ['a', 'b'] as const` is what yields `'a' | 'b'`. Without
-   * the assertion it falls back to the declared `type`.
+   * `choices` is the one place the caller has to help: an array literal widens to `string[]` on
+   * its own.
    *
    * **Every one of them is a `ConfigValue`, and that needs no per-key judgement.** An option
    * declares a `type` yargs can parse, so what it contributes to `.rmanrc` is by construction a
    * *value* - never a step, which is why steps arrive through `Extra` instead and have to be decided
-   * one at a time. So the whole derived half widens here, in one place, and a config author may
-   * write `changelog: { filePath: ({ vars }) => ... }` for any of them. `Resolved` takes it back off
-   * again for the reader.
-   */
+   * one at a time. So the whole derived half widens here, in one place. */
   export type CommandConfigFromMetadata<T extends CommandMetadata> = T['config'] extends infer C
     ? C extends Record<string, CommandOption>
       ? { [K in keyof ConfigOnly<C>]?: ConfigValue<OptionValue<ConfigOnly<C>[K]>> }
@@ -830,46 +910,50 @@ export namespace RmanConfig {
    * `{ version: { changelog: boolean } }`, or `{ run: { build: { exec: string } } }` for a dotted
    * `configKey`.
    *
-   * **`Extra` is for what an option cannot describe**, and only that. A `CommandOption` says
-   * `type: 'string'` or `type: 'boolean'`; it has no way to say `{ file: string; constant?: string }`
-   * or "a shell command or a function". So `version.stamp` and `version.before`/`.exec`/`.after`
-   * arrive through `Extra`, hand-written beside the command, while `version.commitMessage` and
-   * `version.releaseTagPattern` are ordinary `target: 'config'` options and are derived like the
-   * rest. Reach for `Extra` when the shape genuinely resists, never to avoid declaring an option.
+   * **`Extra` is for what an option cannot describe**, and only that - a shape such as
+   * `{ file: string; constant?: string }` or "a shell command or a function". `version.stamp` and
+   * `version.before`/`.exec`/`.after` arrive through `Extra`, hand-written beside the command.
+   *
+   * A command contributes its key *whole*: the derived half intersected with `Extra`.
+   *
+   * **`run` is the one command this cannot describe** - `run.<script>.*` is keyed by script name.
+   * Its contribution stays hand-written in `RmanConfig`.
+   *
+   * A key that is not a literal (a missing `as const` on `command` or `configKey`) yields a
+   * `__configKeyMustBeALiteral` property that fails at the augmentation and says what to add.
+   */
+  /* A `CommandOption` says `type: 'string'` or `type: 'boolean'`; it has no way to say a structured
+   * shape. `version.commitMessage` and `version.releaseTagPattern` are ordinary `target: 'config'`
+   * options and are derived like the rest. Reach for `Extra` when the shape genuinely resists,
+   * never to avoid declaring an option.
    *
    * **One key, one declaration - which is what makes `Extra` necessary rather than convenient.**
    * Interface merging is not a deep merge, so a key that arrives from two places is
    * `Interface 'RmanConfig' cannot simultaneously extend types ... Named property 'publish' of types ... are not identical`
-   * (measured). A command therefore contributes its key *whole*: the
-   * derived half intersected with the hand-written one, never one half here and the other in some
-   * central interface.
+   * (measured). A command therefore contributes its key whole, never one half here and the other
+   * in some central interface.
    *
-   * **`run` is the one command this cannot describe**, and it is worth knowing before relying on
-   * this: `run.<script>.*` is keyed by script name, so there is no flat option map to derive from
-   * and `Extra` would be the entire block. Its contribution stays hand-written in `RmanConfig`.
+   * `run` is worth knowing before relying on this: there is no flat option map to derive from and
+   * `Extra` would be the entire block.
    *
    * **A widened key is refused rather than used**, because the damage otherwise is not local:
    * `Nest<string, V>` is an index signature, so a `configKey` that lost its literal (a missing
    * `as const`) turns `CommandConfigs` into "every string key has this command's shape" and every
    * other key in `RmanConfig` then fails to satisfy it. Measured, on `github-release`: four errors
    * pointing at `extends`, `logLevel`, `vars` and `changelog`, none of them anywhere near the
-   * mistake. The named property fails at the augmentation instead, and says what to add.
-   */
+   * mistake. The named property fails at the augmentation instead, and says what to add. */
   export type CommandContribution<T extends CommandMetadata, Extra = {}> =
     string extends ConfigKeyOf<T>
       ? { __configKeyMustBeALiteral: 'add `as const` to `command` (or to `configKey`)' }
       : Nest<ConfigKeyOf<T>, ConfigBlock<CommandConfigFromMetadata<T> & Extra>>;
 
   /**
-   * One config block as a `.rmanrc` may actually write it: the keys themselves, their `+key` append
-   * forms, and the `vars` that scopes the subtree.
-   *
-   * This is what a hand-written options interface said by extending
-   * `XOptionsKeys, ScopedVars` - clauses every new one had to remember. Derived, it cannot be
-   * forgotten. `ScopedVars` is folded in **before**
-   * `ScopedVars` is added, so no `+vars` is generated: appending to `vars` means nothing, since
-   * objects merge either way.
+   * One config block as a `.rmanrc` may write it: the keys themselves, plus the `vars` that scope
+   * the subtree.
    */
+  /* This is what a hand-written options interface said by extending
+   * `XOptionsKeys, ScopedVars` - clauses every new one had to remember. Derived, it cannot be
+   * forgotten. */
   export type ConfigBlock<K> = K & ScopedVars;
 
   /** The declared `configKey`, or the first word of `command`. */
@@ -889,15 +973,15 @@ export namespace RmanConfig {
       : OptionScalar<O>;
 
   /**
-   * The scalar behind a yargs `type`, in decreasing order of how much each says.
-   *
-   * `coerce` first: it is a function that *produces* the value, so its return type is the answer and
-   * whatever `type` claims is a description of the input. `run --parallel` is the case - it takes a
-   * flag, a number or `false` and coerces them into `boolean | number | undefined`, which no `type`
-   * can state. Then `choices`, which narrows a `type` to the values it allows; then the `type`
-   * itself. An option declaring none of the three is `unknown` rather than `any` - a value nothing
-   * described should not silently type-check against everything.
+   * The scalar behind a yargs `type`: the return type of `coerce` if declared, else the union of
+   * `choices`, else the scalar `type` denotes. An option declaring none of the three is `unknown`.
    */
+  /* In decreasing order of how much each says. `coerce` first: it is a function that *produces*
+   * the value, so its return type is the answer and whatever `type` claims is a description of the
+   * input. `run --parallel` is the case - it takes a flag, a number or `false` and coerces them into
+   * `boolean | number | undefined`, which no `type` can state. Then `choices`, which narrows a
+   * `type` to the values it allows; then the `type` itself. `unknown` rather than `any` - a value
+   * nothing described should not silently type-check against everything. */
   export type OptionScalar<O> = O extends { coerce: (...args: never[]) => infer R }
     ? R
     : O extends { choices: readonly (infer C)[] }
@@ -938,16 +1022,19 @@ export namespace RmanConfig {
   export interface RunScriptOptions extends RunScriptOptionsKeys, ScopedVars {}
 
   /**
-   * **Which level a key is read at is not uniform, and it follows what the key decides.**
-   * `RunService` reads `concurrency`, `progress`, `changed` and `changedSince` off the **root
-   * package only** - one scheduler, one answer for the whole batch - so those belong under
-   * `"[/]"`, and a `"[*]"` block declaring them is silently ignored (measured: `concurrency: 1`
-   * under `"[*]"` still ran two packages at once). `logLevel`, `skip`, `if`, `override` and the
-   * step slots are per package. `topo` and `bail` are read **both** ways and mean different things
-   * at each: the root's `topo` picks the sort (topological vs alphabetical), a package's own
-   * decides whether *it* waits for its dependencies; the root's `bail` is the default, a package's
-   * own outranks even an explicit CLI flag.
+   * The options of one `run.<script>` entry.
+   *
+   * **Which level a key is read at is not uniform.** `concurrency`, `progress`, `changed` and
+   * `changedSince` are read off the **root package only**, so they belong under `"[/]"`; a `"[*]"`
+   * block declaring them is silently ignored. `logLevel`, `skip`, `if`, `override` and the step
+   * slots are per package. `topo` and `bail` are read **both** ways and mean different things at
+   * each: the root's `topo` picks the sort (topological vs alphabetical), a package's own decides
+   * whether *it* waits for its dependencies; the root's `bail` is the default, a package's own
+   * outranks even an explicit CLI flag.
    */
+  /* The level follows what the key decides: `RunService` reads the root-only keys once - one
+   * scheduler, one answer for the whole batch. Measured: `concurrency: 1` under `"[*]"` still ran
+   * two packages at once. */
   export interface RunScriptOptionsKeys {
     concurrency?: number;
     topo?: boolean;
@@ -955,8 +1042,9 @@ export namespace RmanConfig {
     progress?: boolean;
     logLevel?: 'silent' | 'error' | 'info' | 'verbose';
     /** Only run in packages that have changed since their last release - the config twin of
-     *  `--changed`, read off the root. It was read at runtime long before it was declared here, so
-     *  a typed config could not say the thing that already worked. */
+     *  `--changed`, read off the root. */
+    /* It was read at runtime long before it was declared here, so a typed config could not say the
+     * thing that already worked. */
     changed?: boolean;
     changedSince?: string;
     skip?: boolean;
@@ -979,7 +1067,15 @@ export namespace RmanConfig {
 /**
  * Registers a command and hands the register function straight back.
  *
- * **It returns the function, not the command's config, and that is the point.** The function has
+ * The function runs during init, once there is a `Repository`. The metadata type rides on the
+ * return type: `ReturnType<typeof someCommand>` is the `CommandMetadata`, and
+ * `CommandConfigFromMetadata` maps it to the config object the command contributes.
+ *
+ * The metadata is checked for excess properties, so a misspelled key errors on its own line.
+ * **The `command` string needs `as const`** for the config key to be derivable from it
+ * (`'version [bump]' as const` → `'version'`).
+ */
+/* **It returns the function, not the command's config, and that is the point.** The function has
  * not run yet - it runs during init, once there is a `Repository` - so at registration time no
  * config object exists to return. Declaring one anyway is what made the old body
  * (`return def['config']`) uncompilable: `def` is a function, and `config` belongs to what it
@@ -1003,8 +1099,7 @@ export namespace RmanConfig {
  * (`'version [bump]' as const` → `'version'`). `type: 'string'` survives inference on its own,
  * since `yargs.Options['type']` is a union of literals and a union suppresses widening; `command`
  * is a plain `string`, so it widens without the assertion. Spelling it as the template literal type of `string` does not
- * help - measured; that trick only applies where the constraint sits on the generic parameter.
- */
+ * help - measured; that trick only applies where the constraint sits on the generic parameter. */
 export function registerCommand<M extends RmanConfig.CommandMetadata>(
   def: (app: RmanApplication) => M & ValidMeta<M>,
 ): (app: RmanApplication) => M {
@@ -1019,9 +1114,12 @@ export function registerCommand<M extends RmanConfig.CommandMetadata>(
 
 /**
  * The same declaration, **without** the registration - for a command that must exist only when
- * something asks for it.
+ * something asks for it. A package puts the returned function in its config's `commands`, and
+ * rman calls it once the repository exists.
  *
- * That is exactly a contributed command's situation: `commandRegistry` is a module-level array
+ * Type checking is the same as `registerCommand`'s, `as const` on `command` included.
+ */
+/* That is exactly a contributed command's situation: `commandRegistry` is a module-level array
  * walked by every `runCli`, so a package pushing onto it would give its commands to repositories
  * that never named it - the module is imported as soon as anything imports the package. A package
  * puts the function in its config's `commands` instead, and `cli.ts` calls it once the repository
@@ -1034,8 +1132,7 @@ export function registerCommand<M extends RmanConfig.CommandMetadata>(
  *
  * Everything `registerCommand` documents about inference - `M & ValidMeta<M>`, the `as const` on
  * `command`, the metadata riding on the return type - applies here unchanged; the two differ in one
- * line.
- */
+ * line. */
 export function declareCommand<M extends RmanConfig.CommandMetadata>(
   def: (app: RmanApplication) => M & ValidMeta<M>,
 ): (app: RmanApplication) => M {
@@ -1112,9 +1209,7 @@ type PositionalValue<Cmd extends string, N extends string> = Cmd extends `${stri
 
 /**
  * Identity helper for authoring a `.rmanrc.cjs`/`.mjs`/`.js` config with full type-checking and
- * autocomplete - the same `defineConfig` pattern Vite/Vitest use. Returns `config` completely
- * unchanged; this exists purely so TypeScript can infer/check against `RmanConfig`, not for any
- * runtime behavior:
+ * autocomplete. Returns `config` completely unchanged; it has no runtime behavior:
  *
  * ```js
  * // .rmanrc.mjs
@@ -1126,6 +1221,8 @@ type PositionalValue<Cmd extends string, N extends string> = Cmd extends `${stri
  * module.exports = defineConfig({ packageManager: { node: 'pnpm' } });
  * ```
  */
+/* The same `defineConfig` pattern Vite/Vitest use; it exists purely so TypeScript can
+ * infer/check against `RmanConfig`, not for any runtime behavior. */
 export function defineConfig(config: RmanConfig): RmanConfig {
   return config;
 }
@@ -1134,23 +1231,26 @@ export function defineConfig(config: RmanConfig): RmanConfig {
  * A config value that may be **written as a function instead**, computed per package at the moment
  * the config resolves.
  *
- * `T` is what the function has to return, so the same checking applies either way - measured, with
- * a control: a typo inside a wrapped object is still caught, and so is one inside an object a value
- * function *returns*.
+ * `T` is what the function has to return, so the same checking applies either way.
  *
  * **Not for a step key.** `run.<script>.before`/`.exec`/`.after`, `run.<script>.if` and
  * `version.<slot>` already take a function, and it means something else there - code for `run` to
- * call in its own time, with its own context. Wrapping one of those would produce a type that
- * accepts a value function where a step is what actually runs. The key path decides which a
- * function is (`STEP_PATHS`, `CODE_SUBTREES`), and the type can only follow that split by hand.
+ * call in its own time, with its own context.
  */
+/* The same checking was measured, with a control: a typo inside a wrapped object is still caught,
+ * and so is one inside an object a value function *returns*.
+ *
+ * Wrapping a step key would produce a type that accepts a value function where a step is what
+ * actually runs. The key path decides which a function is (`STEP_PATHS`, `CODE_SUBTREES`), and the
+ * type can only follow that split by hand. */
 export type ConfigValue<T> = T | ((ctx: ConfigValueContext) => T);
 
 /**
  * The same config **after** it resolves: every `ConfigValue<T>` is just `T`, because
- * `interpolateConfig` has already called it.
- *
- * **This is the half that lets `RmanConfig` be the author's type.** One type cannot answer both
+ * `interpolateConfig` has already called it. Step functions (`RunStepFn`, `RunConditionFn`) and
+ * the code subtrees (`plugins`, `platforms`, `commands`, `publishTargets`) are left as they are.
+ */
+/* **This is the half that lets `RmanConfig` be the author's type.** One type cannot answer both
  * "what may I write?" (a function is fine - rman calls it) and "what do I get?" (never a function -
  * it was already called), so it used to answer only the second, and writing a value function was a
  * compile error the docs themselves committed. Widening `RmanConfig` alone just moves the problem:
@@ -1174,8 +1274,7 @@ export type ConfigValue<T> = T | ((ctx: ConfigValueContext) => T);
  *
  * Both lists are the runtime's own (`STEP_PATHS`' function types, `CODE_SUBTREES` itself), so the
  * type follows the rule rather than restating it - the drift `ScopedVars` already demonstrated is
- * not available here.
- */
+ * not available here. */
 export type Resolved<T> = T extends RunStepFn | RunConditionFn
   ? T
   : T extends (ctx: ConfigValueContext) => infer R

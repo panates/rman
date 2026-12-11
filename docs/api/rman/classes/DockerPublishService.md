@@ -6,8 +6,8 @@
 
 # DockerPublishService
 
-A service class - see `ListService` for the shape and `Service` for the three measured
-consequences a namespace had. `repository` left the signature because the application carries it.
+Plans and runs `publish --target docker` for the application's repository: `getPlan` says what
+would be pushed, `applyPlan` builds and pushes it.
 
 ## Extends
 
@@ -109,15 +109,13 @@ getPlan(options?, deps?): Promise<Entry[]>;
 Computes what `publish --target docker` *would* do. Unlike the npm side (opt-out via
 `"private"`), the docker target is opt-in: only packages whose own (cascaded)
 `.rmanrc "publish.target"` includes `"docker"` are candidates at all - everything else is left
-out of the plan entirely, not shown as `'skip'`, since most packages in a repo aren't docker
-images.
+out of the plan entirely, not shown as `'skip'`.
 
-A candidate missing the required `publish.docker.image` config is `'error'` - a clear, blocking
-misconfiguration (opted into the target, forgot the config) rather than a silent no-op. A
-candidate with uncommitted local changes is `'error'` too, unless `options.ignoreDirty`
-downgrades it to `'skip'` - same rule the npm side uses. Otherwise, whether `<image>:<version>`
-already exists on the registry (via `docker manifest inspect`, queried concurrently) decides
-the rest: `'up-to-date'` if so, `'publish'` if not.
+A candidate missing the required `publish.docker.image` config is `'error'`. A candidate with
+uncommitted local changes is `'error'` too, unless `options.ignoreDirty` downgrades it to
+`'skip'` - same rule the npm side uses. Otherwise, whether `<image>:<version>` already exists on
+the registry (via `docker manifest inspect`, queried concurrently) decides the rest:
+`'up-to-date'` if so, `'publish'` if not.
 
 #### Parameters
 

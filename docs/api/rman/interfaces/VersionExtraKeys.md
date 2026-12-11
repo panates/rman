@@ -6,27 +6,8 @@
 
 # VersionExtraKeys
 
-The rest of `version.*` - the keys an option **cannot** describe, which is the whole test for
-belonging here.
-
-A `CommandOption` says `type: 'string'` or `type: 'boolean'`. It has no way to say "a path, or
-`{ file, constant }`" or "a shell command, or a function, or a list of either" - so these four
-are written out, intersected with the derived ones by `CommandContribution`, and the key still
-has exactly one owner. Everything above that *is* expressible is declared as an option instead:
-`Extra` is the escape hatch, not the default.
-
-**It is also the one interface in the tree holding both kinds of function**, so the value/step
-split is made here by hand, key by key. `stamp` is a **value**, so it is a `ConfigValue` and may
-be written as a function evaluated while the config resolves. The three slots are **steps**: they
-already take a function and it means something else - code `version` calls when the write
-happens, with a `RunStepContext`. Wrapping one would accept a value function where a step is what
-actually runs.
-
-A new key here goes on one side or the other, and the two mistakes are not symmetric: forgetting
-`ConfigValue` on a value key is benign (it simply cannot be written as a function yet, which is
-where every key started), while putting it on a step key is not. That asymmetry is why nothing
-wraps these automatically - see `CommandConfigFromMetadata` for the half that can be, because an
-option's value is a value by construction.
+The `version.*` keys beyond the declared options: `stamp`, and the `before`/`exec`/`after` steps
+run around the version write.
 
 ## Properties
 
@@ -116,10 +97,6 @@ Files whose hard-coded version is rewritten to the version being written, in the
  declaration covers a repo where only some packages carry one. A file that *exists* and holds
  nothing rewritable is an error instead - unless the entry is `{ file, optional: true }`, which
  is how a shared preset says "stamp it where there is one".
-
- Stamping the source, not the build output: a build-time rewrite leaves the checked-in file
- claiming a placeholder, so anything running from source reports that placeholder, git never
- records the released version, and the rewrite has to be redone on every build.
 
 </td>
 </tr>

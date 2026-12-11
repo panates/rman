@@ -17,4 +17,4 @@ One entry of `.rmanrc "commands"` - a command, or a **glob** naming `.js` module
 `export default` one.
 
 Both authoring forms count as "a command": the declarative `app => ({ ... })` factory, which is
-the one to write, and the older `defineCommand({ ... })` object a `.rman/*.mjs` uses.
+the one to write, and the `defineCommand({ ... })` object.

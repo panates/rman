@@ -10,8 +10,9 @@
 function normalizeScriptValue(value, at): RunStepValue[];
 ```
 
-`topo` is refused by default here, which is the one way this differs from `RunService`'s: a
- version hook has no package ordering to join.
+A `version.<slot>` value: one step, or several to run in sequence - the same shape, and the
+same function, as `run.<script>.before`/`.exec`/`.after`. `topo` is refused by default here,
+which is the one way this differs from `RunService`'s.
 
 ## Parameters
 

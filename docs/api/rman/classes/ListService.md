@@ -6,17 +6,8 @@
 
 # ListService
 
-**A class, and the shape every service follows now.**
-
-`repository` is gone from the signature - it comes from the application, which is what always
-made the parameter redundant: every caller had one and passed it, and no caller ever had two.
-What a namespace could not do is hold state without holding it *globally*, be subclassed, or be
-stubbed without mutating the module; `Service` records the three measured consequences.
-
-**Declared before the namespace below, which is not style.** A namespace merges *into* a class
-only when the class comes first - the other order is
-`Cannot use namespace 'ListService' as a type`. Merged, `ListService.Options` and
-`ListService.Item` still read exactly as they did, so nothing importing a type had to change.
+Lists the repository's packages, each with its version, location, release group, change status
+and publish targets.
 
 ## Extends
 

@@ -18,12 +18,8 @@ with the configured package manager (`npm`/`yarn`/`pnpm`/`bun`).
 Uses the same live progress panel as `run`/`build` (see `core/classes/progress-panel.ts`) while it
 runs, falling back to a plain rmdir/clean/run/install log line per step when the panel is off.
 
-Unlike `run`/`build`, it does *not* end with a per-package success tally: `ci`'s packages don't
-have independently meaningful outcomes the way a build or test run does - wiping a package is
-trivial and the one step that can genuinely fail, the install, is a single operation for the
-whole repository. Counting "N succeeded" across packages would just be noise, so only actual
-failures get called out (by name, with whatever output they produced), followed by one plain
-completed/failed line.
+Unlike `run`/`build`, it does not end with a per-package success tally: only failures are
+named, with whatever output they produced, followed by one completed/failed line.
 
 ## Parameters
 

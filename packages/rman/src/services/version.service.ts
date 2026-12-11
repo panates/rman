@@ -19,14 +19,13 @@ import { VersionPlanService } from './version-plan.service.js';
 /**
  * Applying a version plan: the writes. Every manifest edit, dependency-range refresh, stamp,
  * commit and tag lives here; **what** to write is `VersionPlanService`'s answer.
- *
- * Nothing here knows what a `package.json` is, names an npm script, or runs a command: the version
+ */
+/* Nothing here knows what a `package.json` is, names an npm script, or runs a command: the version
  * goes through `Manifest`/`Plugin`'s manifest members, refreshing a sibling's dependency range goes through
  * the same provider, and the lifecycle hooks around the write go through
  * `RunService.runLifecycleSlot` - this module only supplies the `.rmanrc version.<slot>` fallback,
  * which is its own config. What is left is git, that config, and the version stamps.
- */
-/**
+ *
  * A service class - see `ListService` for the shape and `Service` for the three measured
  * consequences a namespace had.
  *
@@ -36,17 +35,18 @@ import { VersionPlanService } from './version-plan.service.js';
  * entirely.
  *
  * **Declared before the namespace**, which TypeScript requires: the other order is
- * `A namespace declaration cannot be located prior to a class with which it is merged`.
- */
+ * `A namespace declaration cannot be located prior to a class with which it is merged`. */
 export class VersionService extends Service {
   /**
    * Writes every `'bump'` entry's new version into its own manifest (and refreshes any other bumped
    * package's dependency range on it), runs that package's own version-lifecycle hooks or its
-   * `.rmanrc version.before`/`.exec`/`.after` around the write - see the `hook` closure below -
-   * then commits and tags **once per group** - so independently-versioned groups each get their own clean commit/tag rather than one entangled
-   * commit spanning unrelated version lines. Pushes only when `options.push` is set - same as a
-   * plain `npm version`, this never reaches the network on its own otherwise.
+   * `.rmanrc version.before`/`.exec`/`.after` around the write, then commits and tags **once per
+   * group**. Pushes only when `options.push` is set - same as a plain `npm version`, this never
+   * reaches the network on its own otherwise.
    */
+  /* The hooks run through the `hook` closure below. Once per group, so independently-versioned
+   * groups each get their own clean commit/tag rather than one entangled commit spanning unrelated
+   * version lines. */
   async applyPlan(
     plan: VersionPlanService.Entry[],
     options: VersionService.ApplyOptions = {},
@@ -363,14 +363,15 @@ export namespace VersionService {
   }
 
   /**
-   * **What `applyPlan` actually did** - which is not derivable from the plan it was given.
-   *
-   * It used to return that plan, untouched, so the one caller could only re-print the table it had
+   * **What `applyPlan` actually did** - which is not derivable from the plan it was given: the
+   * commits (one per group, plus the root's informational one), the tags created or found already
+   * there (each group's, and the repository release tag), and whether it pushed.
+   */
+  /* It used to return that plan, untouched, so the one caller could only re-print the table it had
    * already shown while the commits, the tags and the push stayed silent - the three things a
    * reader does not already know. A `version` run can produce several commits (one per group, plus
    * the root's informational one), tag each group, add a repository release tag, and skip a tag that
-   * already existed; none of that is visible from the outside.
-   */
+   * already existed; none of that is visible from the outside. */
   export interface ApplyResult {
     /** The plan, as given - `'bump'` entries included, so a caller can still relate the rest to it. */
     entries: VersionPlanService.Entry[];
@@ -381,8 +382,9 @@ export namespace VersionService {
     /** Every tag this run considered, in creation order. `created: false` means it was already
      *  there and left alone - which is a different outcome from having made it. */
     tags: Tag[];
-    /** Whether `git push` ran. `false` is the default and the common case, and saying so is the
-     *  point: a release that is committed but not pushed looks identical otherwise. */
+    /** Whether `git push` ran. `false` is the default and the common case. */
+    /* Saying so is the point: a release that is committed but not pushed looks identical
+     * otherwise. */
     pushed: boolean;
   }
 
@@ -443,18 +445,18 @@ export namespace VersionService {
   }
 
   /**
-   * A `version.<slot>` value: one step, or several to run in sequence - the same shape, and now the
-   * same function, as `run.<script>.before`/`.exec`/`.after`.
+   * A `version.<slot>` value: one step, or several to run in sequence - the same shape, and the
+   * same function, as `run.<script>.before`/`.exec`/`.after`. `topo` is refused by default here,
+   * which is the one way this differs from `RunService`'s.
+   */
+  /* `topo` is refused because a version hook has no package ordering to join.
    *
    * It used to be a second implementation living here, and it differed in two ways that both had to
    * go. It **joined an array with `' && '`** into one shell line, which a function step cannot be
    * part of and which was not even right for shell steps - `cd x && y` in one process is not two
    * processes. And it **dropped anything it did not recognize**, so a function here was silently
    * never run. (The doc comment also still named `.script`/`.preScript`/`.postScript`, three keys
-   * that have been `before`/`exec`/`after` for a long time.)
-   */
-  /** `topo` is refused by default here, which is the one way this differs from `RunService`'s: a
-   *  version hook has no package ordering to join. */
+   * that have been `before`/`exec`/`after` for a long time.) */
   export function normalizeScriptValue(value: unknown, at: string): RunStepValue[] {
     return RunService.normalizeScriptValue(value, at, { topo: false });
   }
@@ -490,16 +492,17 @@ export namespace VersionService {
    * just written, returning the absolute path when it actually changed (so the caller can fold it
    * into the same commit) and `undefined` otherwise.
    *
-   * Here rather than in a build script: the label is a *statement of the package's version*, so it
+   * The same path `publish --target docker` builds from (`publish.docker.dockerfile`, default
+   * `Dockerfile`). Opt out with `.rmanrc "version": { "stampDockerfile": false }`; a package with
+   * no Dockerfile, or one that doesn't declare the label, is a no-op either way.
+   */
+  /* Here rather than in a build script: the label is a *statement of the package's version*, so it
    * belongs to whatever writes that version - which keeps it in the bump commit, leaves the tree
    * clean, and makes it right for anyone building the Dockerfile by hand. A build-time rewrite is
    * both later than it needs to be and invisible to git.
    *
-   * The same path `publish --target docker` builds from (`publish.docker.dockerfile`, default
-   * `Dockerfile`), so the two can never disagree about which file this is. Opt out with
-   * `.rmanrc "version": { "stampDockerfile": false }`; a package with no Dockerfile, or one that
-   * doesn't declare the label, is a no-op either way.
-   */
+   * Using the path `publish --target docker` builds from means the two can never disagree about
+   * which file this is. */
   export function stampDockerfile(pkg: Package, version: string): string | undefined {
     if (pkg.config?.version?.stampDockerfile === false) return undefined;
     const file = path.resolve(pkg.dirname, pkg.config?.publish?.docker?.dockerfile || 'Dockerfile');
@@ -514,21 +517,23 @@ export namespace VersionService {
    * Keeps every `.rmanrc "version.stamp"` file's hard-coded version in step with the one just
    * written, returning the absolute paths of the ones that actually changed.
    *
-   * Explicitly listed rather than discovered: unlike the OCI Dockerfile label there is no standard
-   * saying "this file holds the version". **A listed file a package does not have stays a silent
-   * no-op** - that is what lets one `"[*]"` declaration cover a repo where only some packages carry
-   * one.
+   * **A listed file a package does not have stays a silent no-op** - that is what lets one `"[*]"`
+   * declaration cover a repo where only some packages carry one.
    *
-   * **A listed file that exists and cannot be stamped throws.** It used to be the same silent
-   * no-op as a missing file, and the two are not the same thing at all: the second means "not this
-   * package", the first means the repository asked for something and did not get it. Measured, and
-   * it is the bad kind of quiet - a package listing a file holding `const VERSION` (capital, so the
-   * pattern missed it) released a tagged commit with a stale constant and said nothing. The error
-   * names the file and, when the package's ecosystem declared none, says so.
+   * **A listed file that exists and cannot be stamped throws**, unless its entry is `optional`. The
+   * error names the file and, when the package's ecosystem declared none, says so.
+   */
+  /* Explicitly listed rather than discovered: unlike the OCI Dockerfile label there is no standard
+   * saying "this file holds the version".
+   *
+   * A listed file that cannot be stamped used to be the same silent no-op as a missing file, and
+   * the two are not the same thing at all: the second means "not this package", the first means the
+   * repository asked for something and did not get it. Measured, and it is the bad kind of quiet - a
+   * package listing a file holding `const VERSION` (capital, so the pattern missed it) released a
+   * tagged commit with a stale constant and said nothing.
    *
    * *How* a version is declared is the provider's (`ManifestProvider.stampVersion`); *which* files
-   * hold one is the repository's, which is why the list is config and the rewrite is a seam.
-   */
+   * hold one is the repository's, which is why the list is config and the rewrite is a seam. */
   export function stampSourceFiles(pkg: Package, version: string): string[] {
     const stamped: string[] = [];
     for (const entry of readStampEntries(pkg)) {

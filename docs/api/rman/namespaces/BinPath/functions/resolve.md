@@ -11,8 +11,7 @@ function resolve(app, cwd): string[];
 ```
 
 Every provider's directories for `cwd`, concatenated in declaration order. Empty for a
- repository that names no plugin - the inherited PATH then stands on its own, which is the
- honest answer rather than a guess at some ecosystem's layout.
+ repository that names no plugin - the inherited PATH then stands on its own.
 
 ## Parameters
 

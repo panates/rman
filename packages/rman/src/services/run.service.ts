@@ -19,14 +19,16 @@ import { filterPackages, type PackageFilterOptions } from '../utils/package-filt
 import { runBin } from '../utils/run-bin.js';
 
 /**
- * A service class - see `ListService` for the shape and `Service` for the three measured
+ * Runs a script, or a function or a list of tasks, across the repository's packages under one
+ * scheduler: concurrency, bail, dependency order and the progress panel.
+ */
+/* A service class - see `ListService` for the shape and `Service` for the three measured
  * consequences a namespace had.
  *
  * **Only `runScript` became a method**, because only it takes a repository. `getConfig`,
  * `parseIfExpr`, `normalizeScriptValue` and the rest take a `Package` or a raw value and stay
  * functions on the namespace below - the same rule that leaves `ChangeHashService` a namespace
- * entirely. Declared before the namespace, which TypeScript requires for the merge.
- */
+ * entirely. Declared before the namespace, which TypeScript requires for the merge. */
 export class RunService extends Service {
   /** The environment variable a run hands its children: every script already running above them,
    *  one `runKey` per line, so a nested rman can tell it was asked to run one of them again. */
@@ -497,21 +499,26 @@ export class RunService extends Service {
    * Runs `fn` once per package, under the same scheduler `run` uses - concurrency, `--bail`,
    * dependency order, the progress panel, and `console` routed to the right row.
    *
-   * **This is what a command reaches for instead of a `for` loop.** `check` was that loop:
-   * `await runBin(...)` per package, which ignores `--parallel` outright, draws no panel, and had
-   * re-implemented `--bail`, the package filters, the two-endings rule and a summary line - about
-   * sixty lines of this service, already drifted (its own tally counted packages a bail had skipped
-   * as successes, a bug fixed here separately). Measured on `panates/opra`: nineteen packages at
-   * 0.4-0.9s each, so eleven seconds of wall clock where the work is entirely independent.
+   * **This is what a command reaches for instead of a `for` loop.**
    *
    * `fn` is handed exactly what a **function step** gets - `pkg`, `cwd`, a `runBin` already bound to
-   * that package's directory and this run's log level, and a `logger`. That is the answer to the
-   * complaint this exists for: an imported `runBin` knows neither, and a command reaching for one
-   * had to thread `cwd`, `app` and `logLevel` through by hand at every call.
+   * that package's directory and this run's log level, and a `logger`.
    *
-   * Ordering is **off** unless `topo` asks for it: a command sweeping packages with an independent
-   * tool is the common case, and a wait nobody asked for is the more expensive mistake here.
+   * Ordering is **off** unless `topo` asks for it. An empty `packages` list returns at once.
    */
+  /* `check` was that loop: `await runBin(...)` per package, which ignores `--parallel` outright,
+   * draws no panel, and had re-implemented `--bail`, the package filters, the two-endings rule and a
+   * summary line - about sixty lines of this service, already drifted (its own tally counted
+   * packages a bail had skipped as successes, a bug fixed here separately). Measured on
+   * `panates/opra`: nineteen packages at 0.4-0.9s each, so eleven seconds of wall clock where the
+   * work is entirely independent.
+   *
+   * Handing `fn` a bound `runBin` and `logger` is the answer to the complaint this exists for: an
+   * imported `runBin` knows neither, and a command reaching for one had to thread `cwd`, `app` and
+   * `logLevel` through by hand at every call.
+   *
+   * Ordering is off by default: a command sweeping packages with an independent tool is the common
+   * case, and a wait nobody asked for is the more expensive mistake here. */
   async forEachPackage(
     packages: readonly Package[],
     fn: RunStepFn,
@@ -566,14 +573,20 @@ export class RunService extends Service {
    * own concurrency rule.
    *
    * **The low-level half of `forEachPackage`, for work that is not per package** - sharding a file
-   * list across cores, say. It buys the concurrency limit and nothing else: a bare list of functions
-   * carries no name, so there is no panel row to label, nothing to name in a failure, and no
-   * dependency to order by. That is why it is the second thing to reach for, not the first.
+   * list across cores, say. It buys the concurrency limit and nothing else: there is no panel row,
+   * nothing named in a failure, and no dependency order. Prefer `forEachPackage` for per-package
+   * work.
    *
-   * **Settles the tasks already in flight before rejecting.** A plain `Promise.all` rejects on the
-   * first failure while its siblings keep running - with child processes behind them, that leaves
-   * output arriving after the command has reported and exited.
+   * **Settles the tasks already in flight before rejecting**, and starts no new task after the
+   * first failure.
    */
+  /* A bare list of functions carries no name, so there is no panel row to label, nothing to name in
+   * a failure, and no dependency to order by. That is why it is the second thing to reach for, not
+   * the first.
+   *
+   * Settling first because a plain `Promise.all` rejects on the first failure while its siblings
+   * keep running - with child processes behind them, that leaves output arriving after the command
+   * has reported and exited. */
   async parallel<T>(tasks: readonly (() => Promise<T>)[], options: { parallel?: boolean | number } = {}): Promise<T[]> {
     const limit = Math.max(1, resolveConcurrency(options.parallel, os.cpus().length));
     const results: T[] = new Array(tasks.length);
@@ -677,11 +690,9 @@ export namespace RunService {
     parallel?: boolean | number;
     /** Stop the batch at the first failure. Default `true`, as `run`'s is. */
     bail?: boolean;
-    /**
-     * Wait for a package's dependencies before running it. **Default `false`**, unlike `run`'s: a
-     * command sweeping packages with an independent tool is the common case here, and a wait nobody
-     * asked for costs the whole point of the call.
-     */
+    /** Wait for a package's dependencies before running it. **Default `false`**, unlike `run`'s. */
+    /* A command sweeping packages with an independent tool is the common case here, and a wait
+     * nobody asked for costs the whole point of the call. */
     topo?: boolean;
     /** Show the live progress panel. Default true; auto-disabled when stdout isn't a TTY. */
     progress?: boolean;
@@ -692,14 +703,14 @@ export namespace RunService {
   }
 
   /**
-   * One package's share of a scheduled run: what to do, where, and under which rules.
-   *
-   * **The unit the scheduler takes, and why it is a package rather than a bare function.** A row has
+   * One package's share of a scheduled run: what to do, where, and under which rules - the unit the
+   * scheduler takes.
+   */
+  /* **The unit the scheduler takes, and why it is a package rather than a bare function.** A row has
    * to be named for the panel to label it, for the summary to say which package failed, and for the
    * failed list to have something to list; a dependency edge has to name a package for ordering to
    * mean anything. A `(() => Promise<void>)[]` carries neither, which is what makes it the wrong
-   * shape for this even though it is the obvious one.
-   */
+   * shape for this even though it is the obvious one. */
   export interface PackagePlan {
     pkg: Package;
     /** The panel row's name and the task's - unique within the run, and a package's own name, which
@@ -720,7 +731,7 @@ export namespace RunService {
     logLevel: LogLevel;
   }
 
-  /**
+  /*
    * A package's `.rmanrc` (cascaded) can configure `run.<script>.*` - e.g.
    *   run:
    *     build:
@@ -751,12 +762,11 @@ export namespace RunService {
    */
   /**
    * One step of a script - a shell command, or a function ({@link RunStepFn}).
-   *
-   * A union rather than one shape with two optional fields, so every consumer is made to say which
+   */
+  /* A union rather than one shape with two optional fields, so every consumer is made to say which
    * it is handling: the executor that forgets is the one that silently runs nothing, which is
    * exactly the bug this type replaces (a function in `after` used to be dropped by
-   * `normalizeScriptValue` and reported as a step that succeeded).
-   */
+   * `normalizeScriptValue` and reported as a step that succeeded). */
   export type ScriptStep = CommandStep | FunctionStep;
 
   interface StepBase {
@@ -766,8 +776,8 @@ export namespace RunService {
      *  own name. */
     label: string;
     /** What a step written as an object said about waiting, `undefined` for one that said nothing -
-     *  and the three are three different answers, which is why this is not a plain boolean. See
-     *  `RunStepObject.topo`. */
+     *  and the three are three different answers. See `RunStepObject.topo`. */
+    /* The three answers are why this is not a plain boolean. */
     topo?: boolean;
     /** The step's own condition, from its object form - see `RunStepObject.if`. */
     if?: string | RunConditionFn;
@@ -794,27 +804,30 @@ export namespace RunService {
   /**
    * Where a package's steps can come from besides its `.rmanrc`.
    *
-   * The core knows one source: the config. **`package.json#scripts` is not a source the core has**,
-   * because "a script lives in package.json" is true of a Node repository and of nothing else -
-   * the `node` built-in contributes that one (with npm's `pre<script>`/`post<script>` convention and its
-   * `&&` splitting), and a plugin for another ecosystem would contribute its own.
+   * The core knows one source: the config. The `node` built-in contributes `package.json#scripts`
+   * (with npm's `pre<script>`/`post<script>` convention and its `&&` splitting), and a plugin for
+   * another ecosystem would contribute its own.
    *
    * Returns `undefined` for "this package declares nothing", not empty slots - the difference
    * decides whether the config's value applies.
    */
+  /* **`package.json#scripts` is not a source the core has**, because "a script lives in
+   * package.json" is true of a Node repository and of nothing else. */
   export type StepSource = (pkg: Package, script: string) => ScriptSlots | undefined;
 
   /**
    * What the *package itself* declares for the lifecycle `script`, from the contributed sources
    * alone - no `.rmanrc` involved. `undefined` when it declares nothing.
    *
-   * Exported because `run` is not the only lifecycle rman wraps: `version` runs hooks around the
+   * Works for any lifecycle name, not only a `run` script: `VersionService` asks here for
+   * `'version'`, which npm spells `preversion`/`version`/`postversion` in `package.json`.
+   */
+  /* Exported because `run` is not the only lifecycle rman wraps: `version` runs hooks around the
    * version write, and npm spells those `preversion`/`version`/`postversion` in `package.json` -
    * which is the same `pre<script>`/`<script>`/`post<script>` shape a step source already answers.
    * So `VersionService` asks here for `'version'` instead of reading `manifest.raw.scripts` itself,
    * and npm's version lifecycle keeps working with no second seam and no extra line in any plugin.
-   * A plugin for another ecosystem gets its own lifecycle hooks the moment it contributes steps.
-   */
+   * A plugin for another ecosystem gets its own lifecycle hooks the moment it contributes steps. */
   export function contributedSlots(pkg: Package, script: string): ScriptSlots | undefined {
     return contributedSlotsFor(pkg, script);
   }
@@ -823,28 +836,32 @@ export namespace RunService {
    * Runs one slot of a lifecycle belonging to some operation other than `run` itself - `version`'s
    * hooks around the version write are the only one so far.
    *
-   * **Here rather than in `VersionService`, because the rule it applies is this service's**: how a
+   * The package's own declaration for `script` and the caller's `fallback` combine slot by slot, by
+   * the same rule `run` applies: npm's `preversion` does **not** replace a repository's
+   * `.rmanrc version.before`; both run, the config's first. Only `version.exec` is a single answer,
+   * and there the package's own still wins.
+   *
+   * `fallback` is the caller's own configured step(s), **already evaluated** - this function does
+   * not interpolate them. Each value runs as its own step, in order.
+   *
+   * `options.stdio: 'stderr'` sends a shell step's output to stderr, for a caller whose stdout is a
+   * document (`version --yes --json`).
+   */
+  /* **Here rather than in `VersionService`, because the rule it applies is this service's**: how a
    * package's own declaration for `script` and the caller's `fallback` combine, slot by slot -
    * `slotValues`, the same function `getScriptSteps` decides it with. Kept in two places that rule
    * would drift, and one of the copies would sit in the file that writes versions, which now runs
    * no command of its own at all.
    *
-   * So npm's `preversion` does **not** replace a repository's `.rmanrc version.before` any more;
-   * both run, the config's first. Only `version.exec` is a single answer, and there the package's
-   * own still wins.
+   * npm's `preversion` used to replace a repository's `.rmanrc version.before`; it no longer does.
    *
-   * `fallback` is the caller's own configured step(s), **already evaluated**: `version`'s three
-   * paths are in `DEFERRED_PATHS` precisely because only the caller can bind
-   * `${{ pkg.targetVersion }}`, so interpolating here would either be too early or need a scope this
-   * service has no business holding.
-   *
-   * `options.stdio: 'stderr'` sends a shell step's output to stderr, for a caller whose stdout is a
-   * document (`version --yes --json`).
+   * `fallback` arrives already evaluated: `version`'s three paths are in `DEFERRED_PATHS` precisely
+   * because only the caller can bind `${{ pkg.targetVersion }}`, so interpolating here would either
+   * be too early or need a scope this service has no business holding.
    *
    * **A list, not one joined string.** `VersionService` used to `join(' && ')` an array into a
    * single shell line, which a function step cannot be part of - and which quietly changed the
-   * semantics of the shell case too, since `cd x && y` in one process is not the same as two.
-   */
+   * semantics of the shell case too, since `cd x && y` in one process is not the same as two. */
   export async function runLifecycleSlot(
     pkg: Package,
     script: string,
@@ -933,24 +950,18 @@ export namespace RunService {
   }
 
   /**
-   * The context a function step or `if` is handed - see {@link RunStepContext}.
-   *
-   * `runBin` and `logger` are bound to *this run* rather than left to be imported, which is the
-   * whole reason they are handed over: an imported `runBin` knows neither the cwd nor the resolved
-   * log level.
-   */
-  /**
    * A `run.<script>.before`/`.exec`/`.after` (or `version.<slot>`) value: one step, or several to
    * run in sequence. A shell command or a function, and a list may mix them.
    *
-   * **Anything else throws, naming the path.** It used to `return []`, which meant a value rman did
-   * not recognize was dropped with no trace: writing a function here - the obvious guess, and now
-   * the supported form - produced `1 succeeded, 0 failed` with the step never run (measured). A
-   * configuration mistake has to be loud; silence here reads as success.
+   * **Anything else throws, naming the path.**
+   */
+  /* It used to `return []`, which meant a value rman did not recognize was dropped with no trace:
+   * writing a function here - the obvious guess, and now the supported form - produced
+   * `1 succeeded, 0 failed` with the step never run (measured). A configuration mistake has to be
+   * loud; silence here reads as success.
    *
    * Exported, and the only implementation: `VersionService` used to carry a second one that behaved
-   * differently, which is how `version.<slot>` came to join its array with `' && '`.
-   */
+   * differently, which is how `version.<slot>` came to join its array with `' && '`. */
   export function normalizeScriptValue(value: unknown, at: string, options?: { topo?: boolean }): RunStepValue[] {
     const items = Array.isArray(value) ? value : [value];
     const steps: RunStepValue[] = [];
@@ -1042,12 +1053,19 @@ export namespace RunService {
   }
 
   /**
+   * The context a function step or `if` is handed - see {@link RunStepContext}. `runBin` and
+   * `logger` are bound to *this run*: `cwd` and the resolved log level.
+   *
    * `onCommand` is told what the step is spawning, for as long as it runs - the argv while a child
    * is up, `undefined` when it returns.
    */
-  /* **Without it a function step can only name itself.** The row showed `buildWithTsc()` for the
-   * whole of a build, because that is all the slot knows; what a reader wants is the `tsc -b
-   * <tsconfig>` it is sitting in. A function step is the shape every shared config uses, so this is
+  /* `runBin` and `logger` are bound to this run rather than left to be imported, which is the whole
+   * reason they are handed over: an imported `runBin` knows neither the cwd nor the resolved log
+   * level.
+   *
+   * **Without `onCommand` a function step can only name itself.** The row showed `buildWithTsc()`
+   * for the whole of a build, because that is all the slot knows; what a reader wants is the
+   * `tsc -b <tsconfig>` it is sitting in. A function step is the shape every shared config uses, so this is
    * the common case rather than an edge one. */
   export function createStepContext(
     pkg: Package,
@@ -1084,8 +1102,8 @@ export namespace RunService {
 
   /**
    * `.rmanrc` conditional execution, GitHub Actions-`if`-flavored but a small closed grammar
-   * instead of a full expression language (less to get wrong, still covers what's asked for) -
-   * atoms combined with `and`/`or` (`and` binds tighter, same as most languages) and `(...)`:
+   * instead of a full expression language - atoms combined with `and`/`or` (`and` binds tighter,
+   * same as most languages), `not` and `(...)`:
    *
    * ```yaml
    * run:
@@ -1099,6 +1117,8 @@ export namespace RunService {
    *     if: (changed or dirty) and not committed
    * ```
    */
+  /* A closed grammar rather than a full expression language: less to get wrong, and it still covers
+   * what's asked for. */
   export type IfNode =
     | { kind: 'atom'; name: string; value?: string }
     | { kind: 'not'; node: IfNode }

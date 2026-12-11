@@ -6,28 +6,15 @@
 
 # PublishTarget
 
-**Where a package's artifact ships, as a contribution.**
+**Where a package's artifact ships, as a contribution** - one answer to "is this version on the
+registry, and how do I push it", registered by a plugin and used by the `publish` command.
 
-`publish` used to be `rman-node`'s command, and that was backwards in a way worth stating: the
-command itself is about a *repository* - which packages are candidates, which versions are
-already out there, what order to push them in, what to print - and none of that is npm's. What is
-npm's is one answer to "is this version on the registry, and how do I push it", which is exactly
-the size of this interface. Docker publishing was in the core all along and could only be reached
-through a Node plugin's command; a Cargo repository could reach neither.
+A target owns three things:
 
-So: the core ships `publish` and the `docker` target, the `node` built-in contributes `npm`, and a
-repository in any other ecosystem contributes its own without either package knowing about it.
-
-A target owns three things and no more:
-
-- **Which packages are its own by default** (`claims`) - see below.
-- **Its own CLI options**, merged into `publish`'s by the command. Every flag that only meant
-  something to npm (`--access`, `--tag`, `--otp`, `--registry`, `--userconfig`, `--contents`,
-  `--package-manager`) is declared here now instead of on a command the core would otherwise have
-  to know them all in advance.
-- **`getPlan`/`applyPlan`** - the same two-step shape every other rman service uses, and the
-  reason `--dry-run` and the confirmation prompt are the command's business rather than each
-  target's.
+- **Which packages are its own by default** (`platforms`, `claims`).
+- **Its own CLI options**, merged into `publish`'s by the command.
+- **`getPlan`/`applyPlan`** - what it would publish, then publishing it. `--dry-run` and the
+  confirmation prompt are the command's business, not the target's.
 
 ## Properties
 
@@ -59,8 +46,7 @@ A target owns three things and no more:
 </td>
 <td>
 
-One line for `--target`'s help - a reader asking `rman publish --help` in a polyglot
- repository has no other way to find out which targets are even installed.
+One line for `--target`'s help in `rman publish --help`.
 
 </td>
 </tr>
@@ -106,9 +92,8 @@ The name `publish.target` and `--target` use, and the label printed beside a pac
 
 This target's own flags, merged into `publish`'s options.
 
-Flat, not namespaced: `--tag` reads better than `--npm-tag`, and two targets colliding on a
-name is refused loudly by the command rather than resolved by a rule nobody would remember.
-Name a flag for the target when it genuinely belongs to one (`--docker-namespace`).
+Flat, not namespaced; two targets declaring the same name are refused by the command. Name a
+flag for the target when it genuinely belongs to one (`--docker-namespace`).
 
 </td>
 </tr>
@@ -131,8 +116,7 @@ Name a flag for the target when it genuinely belongs to one (`--docker-namespace
 <td>
 
 The technologies this target is for, by `Platform.name` - `['node']` for `npm`. Absent means
-every platform, which is what a technology-agnostic target says: any package can carry a
-Dockerfile, so `docker` declares none.
+every platform, which is what a technology-agnostic target says (`docker` declares none).
 
 On its own it is the whole of `claims`: a package of one of these platforms that declares no
 `publish.target` ships here. With `claims` beside it, this narrows first and `claims` decides
@@ -270,8 +254,7 @@ let through.
 getPlan(ctx): Promise<Entry[]>;
 ```
 
-What this target *would* do - never publishes. Called even under `--dry-run`, which is the
- whole point of the split.
+What this target *would* do - never publishes. Called even under `--dry-run`.
 
 #### Parameters
 

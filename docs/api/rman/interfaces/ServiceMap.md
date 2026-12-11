@@ -9,9 +9,7 @@
 Every service the application can hand out, by name.
 
 Declaration-merged, like `RmanConfigKeys`: the core declares its own here, and a plugin adds its
-own from its own package with `declare module 'rman'`. That is what keeps `getService` typed -
-a bare `Map<string, Service>` would need a cast at every call and would turn a misspelled name
-into a runtime failure instead of a compile error.
+own from its own package with `declare module 'rman'`. That is what keeps `getService` typed.
 
 ## Properties
 

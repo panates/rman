@@ -10,23 +10,14 @@
 const packageFilterOptions: object;
 ```
 
-`--scope`/`--ignore`/`--deps`/`--dependents` as a **declaration** rather than a builder call -
-spread into a command's `config` block:
+`--scope`/`--ignore`/`--platform`/`--deps`/`--dependents` as a **declaration** rather than a
+builder call - spread into a command's `config` block:
 
 ```ts
 config: { ...packageFilterOptions, ...branchGuardOptions, changelog: { ... } }
 ```
 
-**`satisfies`, never a `: Record<...>` annotation.** An annotation widens `type: 'string'` back to
-`string`, and every type derived from the declaration - the config contribution, the option's own
-value type - collapses with it. `satisfies` checks the shape and keeps the literals, and it also
-catches a misspelled key *here*, at the group's own line, rather than in the ten commands that
-spread it. The `Argv` chaining this replaces could not: a typo there was simply a new option.
-
-**Every option is `target: 'cli'`, including the ones that have a config twin.** A shared group
-belongs to no command, so declaring one `'both'` would contribute `version.scope` - a key nothing
-reads. Where a `.rmanrc` equivalent exists it is a core key in its own right (`allowBranch`), and
-a command that reads it names it in `configKeys`.
+Every option is `target: 'cli'`; none contributes a config key.
 
 ## Type Declaration
 

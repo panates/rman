@@ -137,10 +137,8 @@ Human-readable explanation - e.g. why a package was skipped, or why it's being b
 <td>
 
 The version this package would receive. Set for `'bump'`, and for an `'error'` entry that
- earned one - a package with uncommitted changes aborts the run, and `--show` exists to say
- what it would get. **Never** set for `'skip'`: `--ignore-dirty` proceeds to write, and a
- version beside an excluded package would name one it is not getting. So `status`, not `to`,
- is what decides whether something is applied.
+ earned one (a package with uncommitted changes). **Never** set for `'skip'`. So `status`,
+ not `to`, is what decides whether something is applied.
 
 </td>
 </tr>

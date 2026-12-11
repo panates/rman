@@ -6,8 +6,7 @@
 
 # ExecService
 
-A service class - see `ListService` for the shape and `Service` for the three measured
-consequences a namespace had. `repository` left the signature because the application carries it.
+Runs an arbitrary shell command in every matching package's directory.
 
 ## Extends
 

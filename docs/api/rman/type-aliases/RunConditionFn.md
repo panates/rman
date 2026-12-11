@@ -12,9 +12,7 @@ type RunConditionFn = (context) => boolean | Promise<boolean>;
 
 A `run.<script>.if` written as JavaScript, deciding whether the script runs for this package.
 
-The string form is a small closed grammar (`changed and not private`) which cannot express an
-arbitrary condition, and a `${{ }}` one is frozen at config-load time. This is evaluated per
-package, when the run reaches it - the same context a step gets.
+Evaluated per package, when the run reaches it - the same context a step gets.
 
 ## Parameters
 

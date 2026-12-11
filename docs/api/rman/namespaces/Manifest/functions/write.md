@@ -14,8 +14,7 @@ function write(
 ): void;
 ```
 
-Writes through whichever provider recognizes `dir`. Throws when none does: a write that lands
- nowhere is worse than one that fails, since the caller has already decided the new version.
+Writes through whichever provider recognizes `dir`.
 
 ## Parameters
 
@@ -69,3 +68,7 @@ Writes through whichever provider recognizes `dir`. Throws when none does: a wri
 ## Returns
 
 `void`
+
+## Throws
+
+Error when no provider recognizes `dir`.

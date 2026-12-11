@@ -7,8 +7,7 @@
 # PackageManagers
 
 `.rmanrc "packageManager"`: one entry per technology, by `Platform.name`. Empty here - each
-platform that has a package manager to choose adds its own entry by declaration merging, the way
-`PublishTargetConfigs` collects the publish targets' blocks.
+platform that has a package manager to choose adds its own entry by declaration merging.
 
 ## Extends
 

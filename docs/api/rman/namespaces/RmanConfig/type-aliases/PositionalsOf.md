@@ -13,10 +13,8 @@ type PositionalsOf<C> = C extends `${string}<${infer N}>${infer Rest}` ? StripDo
 The names a command string declares as positionals: `'run <script> [args..]'` is
 `'script' | 'args'`.
 
-Handles all four spellings in use - `<required>`, `[optional]`, `[variadic..]`, and the
-`[three...]` that `list` writes (yargs' own marker is two dots, so that one is a latent bug
-worth fixing separately; the parser tolerates it rather than silently producing a name with a
-dot in it).
+Handles all four spellings - `<required>`, `[optional]`, `[variadic..]` and `[three...]`; the
+dots are not part of the name.
 
 ## Type Parameters
 

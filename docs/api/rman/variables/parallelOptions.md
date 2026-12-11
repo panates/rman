@@ -11,21 +11,13 @@ const parallelOptions: object;
 ```
 
 The three scheduling flags any command that sweeps packages can take - `--parallel`, `--bail`,
-`--progress`.
+`--progress`. Spread it into a command's options to get the flags spelled and behaving exactly as
+`run`'s; read them back with [readParallelOptions](../functions/readParallelOptions.md).
 
-**Exported as a group for the reason `packageFilterOptions` is**: a command spreading it gets the
-flags spelled and behaving exactly as `run`'s, where restating them means `--parallel` quietly
-accepting a number on one command and not on another. `--parallel`'s `coerce` is the part nobody
-would copy correctly - it takes a boolean *or* a number, and the type of the parsed value is read
-off that function.
+**`--topo` is not in it.** A command that wants it declares it, and `forEachPackage` takes `topo`
+as an option.
 
-**`--topo` is deliberately not in it.** `run`'s default is ordering on; a command reaching for
-this is sweeping packages with an independent tool, where a wait nobody asked for costs the whole
-point. A command that does want it declares it, and `forEachPackage` takes `topo` as an option.
-
-The `describe` texts here name no `.rmanrc run.<script>` key, because a command using them owns
-its own (`check.concurrency`) - which is also why `runOptions` keeps its own wording rather than
-spreading this.
+The `describe` texts here name no `.rmanrc run.<script>` key.
 
 ## Type Declaration
 
@@ -167,8 +159,8 @@ spreading this.
 </td>
 <td>
 
-No `type`: the flag takes a boolean *or* a number, and `coerce` is what says so - which is
- also where `OptionValue` reads this option's type from.
+Parses the flag as a boolean or a number: `'true'`/`'false'` as booleans, a number as that
+ number, anything else as `true`.
 
 </td>
 </tr>

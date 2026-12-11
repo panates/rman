@@ -8,9 +8,6 @@
 
 What [Plugin.afterInitApplication](Plugin.md#afterinitapplication) is handed.
 
-An object rather than a bare parameter so a member added later breaks nothing already written
-against it - the same reason `CommandContext` is one, which has already paid for itself twice.
-
 ## Properties
 
 <table>

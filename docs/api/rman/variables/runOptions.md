@@ -13,13 +13,8 @@ const runOptions: object;
 Everything `run`, `build` and `test` accept - the package filter, the branch guard, `--from-root`, and
 the scheduling flags on top.
 
-**In `utils/` rather than in `run.command.ts`, which is where the `Argv` version lived.** `build`
-and `test` had to import it from a sibling command, which reads as a dependency between commands
-and is not one: they share a declaration, the way they already share `packageFilterOptions`.
-
 Every option is `target: 'cli'`. The `.rmanrc` half of these lives at `run.<script>.concurrency`,
-`.bail`, `.topo`, `.progress` - keyed by script name, so it is the one config shape that cannot be
-derived from a flat option map and stays hand-written in `RmanConfig`.
+`.bail`, `.topo`, `.progress`.
 
 ## Type Declaration
 
@@ -403,8 +398,7 @@ derived from a flat option map and stays hand-written in `RmanConfig`.
 </td>
 <td>
 
-Declared on the option rather than as a separate `.conflicts()` call - one place says what
- this flag is and what it cannot be combined with.
+`--changed-since` cannot be combined with `--changed`.
 
 </td>
 </tr>
@@ -1020,8 +1014,8 @@ Declared on the option rather than as a separate `.conflicts()` call - one place
 </td>
 <td>
 
-No `type`: the flag takes a boolean *or* a number, and `coerce` is what says so - which is
- also where `OptionValue` reads this option's type from.
+Parses the flag as a boolean or a number: `'true'`/`'false'` as booleans, a number as that
+ number, anything else as `true`.
 
 </td>
 </tr>

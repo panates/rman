@@ -10,8 +10,8 @@
 function applyPackageFilterOptions<T>(cmd): Argv<T>;
 ```
 
-`--scope`/`--ignore`/`--deps`/`--dependents`, the same shape and describe text in every command
- that supports them - mirrors `run.command.ts`'s own `applyRunOptions`.
+Adds `--scope`/`--ignore`/`--platform`/`--deps`/`--dependents` to a yargs builder, the same
+ shape and describe text in every command that supports them.
 
 ## Type Parameters
 

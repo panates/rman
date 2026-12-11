@@ -19,9 +19,10 @@ export const CUSTOM_COMMAND_DIR = '.rman';
 const EXTENSIONS = ['.js', '.mjs', '.cjs'];
 
 /**
- * What a repository's own command is handed. An object rather than loose parameters so later
- * additions don't break every command already written against it.
+ * What a repository's own command is handed.
  */
+/* An object rather than loose parameters so later additions don't break every command already
+ * written against it. */
 export interface CommandContext {
   repository: Repository;
   /**
@@ -37,12 +38,13 @@ export interface CommandContext {
    * repository root, and `logLevel` to the level resolved from `--log-level` and
    * `.rmanrc logLevel`. Either can still be overridden per call.
    *
-   * Handed over here rather than left to be imported, because those settings are the whole point:
+   * Prefer it to importing `runBin` straight from `'rman'`, which knows neither setting.
+   */
+  /* Handed over here rather than left to be imported, because those settings are the whole point:
    * importing `runBin` straight from `'rman'` gets a helper that knows neither, so
    * `--log-level silent` would quietly not apply to the one part of the command that produces
    * output. Anything else a run turns out to carry is added here the same way, and no command
-   * written against this breaks.
-   */
+   * written against this breaks. */
   runBin: (bin: string, argv: string[], options?: RunBinOptions) => Promise<RunBinResult>;
   /** Logger at this run's resolved level, for a command's own narration. */
   logger: Logger;
@@ -51,15 +53,8 @@ export interface CommandContext {
    * order on request, the progress panel, and `console` routed to the right row. Throws when any
    * package failed, with the recap already printed.
    *
-   * **A `for` loop is what this replaces, and the loop is worse in more ways than it looks.** It
-   * ignores `--parallel` outright, draws no panel, and leaves the command to re-implement `--bail`
-   * and a summary line. `rman check` was that loop: measured on a nineteen-package repository at
-   * 0.4-0.9s per package, eleven seconds of wall clock for work that is entirely independent.
-   *
    * `fn` is handed exactly what a **function step** gets - `pkg`, `cwd`, a `runBin` already bound to
-   * that package's directory and this run's log level, and a `logger`. An imported `runBin` knows
-   * none of that, which is why a command using one had to thread `cwd`, `app` and `logLevel`
-   * through by hand at every call.
+   * that package's directory and this run's log level, and a `logger`.
    *
    * ```js
    * await context.forEachPackage(checkable, async ({ pkg, runBin }) => {
@@ -67,19 +62,25 @@ export interface CommandContext {
    * }, { label: 'check', parallel: args.parallel, bail: args.bail });
    * ```
    */
+  /* **A `for` loop is what this replaces, and the loop is worse in more ways than it looks.** It
+   * ignores `--parallel` outright, draws no panel, and leaves the command to re-implement `--bail`
+   * and a summary line. `rman check` was that loop: measured on a nineteen-package repository at
+   * 0.4-0.9s per package, eleven seconds of wall clock for work that is entirely independent.
+   *
+   * An imported `runBin` knows none of what `fn` is handed, which is why a command using one had
+   * to thread `cwd`, `app` and `logLevel` through by hand at every call. */
   forEachPackage: (packages: readonly Package[], fn: RunStepFn, options?: RunService.ForEachOptions) => Promise<void>;
   /**
    * Runs `tasks` with at most `parallel` of them in flight - `Promise.all` under the repository's
-   * own concurrency rule.
-   *
-   * **The lower-level half, and the second thing to reach for.** It is the answer for work that is
-   * not per package (sharding a file list), and it buys nothing else: a bare list of functions
-   * carries no name, so there is no panel row to label, no package to name in a failure, and no
-   * dependency to order by. Anything per package wants `forEachPackage`.
+   * own concurrency rule. For work that is not per package (sharding a file list); anything per
+   * package wants `forEachPackage`.
    *
    * Rejects with the first failure once the tasks already started have settled, so nothing is left
    * running behind the throw.
    */
+  /* **The lower-level half, and the second thing to reach for.** It is the answer for work that is
+   * not per package, and it buys nothing else: a bare list of functions carries no name, so there
+   * is no panel row to label, no package to name in a failure, and no dependency to order by. */
   parallel: <T>(tasks: readonly (() => Promise<T>)[], options?: { parallel?: boolean | number }) => Promise<T[]>;
 }
 
@@ -97,9 +98,11 @@ export type ConfigKeys = string[] | ((args: ArgumentsCamelCase) => string[]);
 
 export interface CustomCommand {
   /** yargs command string, for a command taking positionals (`'deploy <stage>'`). Defaults to the
-   *  module's own file name, which is the whole point of the directory. */
+   *  module's own file name. */
+  /* Defaulting to the file name is the whole point of the directory. */
   command?: string;
-  /** Required: without it `rman --help` has nothing to list the command by. */
+  /** One line for `rman --help`. Required: a module without it fails to load. */
+  /* Without it `rman --help` has nothing to list the command by. */
   describe: string;
   builder?: (argv: Argv) => Argv;
   handler: (context: CommandContext, args: ArgumentsCamelCase) => void | Promise<void>;
@@ -135,18 +138,17 @@ declare module 'yargs' {
 
 /**
  * Identity helper for authoring a `.rman/<name>.mjs` command with full type-checking and
- * autocomplete - the same `defineConfig` pattern, for the same reason. Returns `command`
- * unchanged.
+ * autocomplete - the same `defineConfig` pattern. Returns `command` unchanged.
  *
  * ```js
  * // .rman/deploy.mjs
- * import { defineCommand, VersionService } from 'rman';
+ * import { defineCommand, VersionPlanService } from 'rman';
  *
  * export default defineCommand({
  *   describe: 'Ships what was just published to the staging cluster',
  *   builder: y => y.option('stage', { choices: ['dev', 'prod'], demandOption: true }),
  *   async handler({ repository, runBin, logger }, args) {
- *     const plan = await VersionService.getPlan(repository);
+ *     const plan = await VersionPlanService.getPlanner(repository.app).getPlan(repository);
  *     for (const entry of plan.filter(e => e.status === 'bump')) {
  *       logger.info(`${entry.package.name} -> ${args.stage}`);
  *     }
@@ -161,8 +163,9 @@ declare module 'yargs' {
  * This is for **one repository-level operation with logic of its own** - branching, its own CLI
  * options, rman's services. Running a shell step across every package is what
  * `.rmanrc "run.<script>"` already does, with the scheduling, topological order, `bail` and
- * progress panel that come with it; reimplementing that loop here would only lose them.
+ * progress panel that come with it.
  */
+/* Reimplementing that loop in a command would only lose them. */
 export function defineCommand(command: CustomCommand): CustomCommand {
   return command;
 }

@@ -16,11 +16,10 @@ function mergeConfig(
 
 Merges `source` onto `target` in place, the way every layer of rman config is combined - a
 directory's own file forms, the directory chain, `"[selector]"` blocks, and an `extends` base.
-One implementation for all of them, so they cannot disagree about what an append means.
 
-Plain keys replace and nested objects merge recursively, as a deep merge always has. The two
-things it adds are the contribution keys, which append instead (`ALWAYS_APPEND`), and the record
-of what each key held underneath, so a closer layer can derive from it as `value`.
+Plain keys replace and nested objects merge recursively. The contribution keys append instead
+(`ALWAYS_APPEND`), and what each key held underneath is recorded, so a closer layer can derive
+from it as `value`.
 
 ```yaml
 # the root says   before: "rm ./build"
@@ -28,12 +27,7 @@ of what each key held underneath, so a closer layer can derive from it as `value
 # it resolves to   before: ["rm ./build", "rm ./cache"]
 ```
 
-That is the half a shared config cannot live without: a base declaring `before: ["rm ./build"]`
-otherwise forces every repository wanting one more step to restate the whole list - which is a
-copy of the base, silently frozen at the version it was copied from.
-
-**A `+key` prefix used to mean this and is refused now**, naming the key and what to write
-instead - see the check at the top of the loop.
+A key with a `+` prefix (`+before`) throws, naming the key and what to write instead.
 
 ## Parameters
 

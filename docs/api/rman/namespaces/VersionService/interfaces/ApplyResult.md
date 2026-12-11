@@ -6,13 +6,9 @@
 
 # ApplyResult
 
-**What `applyPlan` actually did** - which is not derivable from the plan it was given.
-
-It used to return that plan, untouched, so the one caller could only re-print the table it had
-already shown while the commits, the tags and the push stayed silent - the three things a
-reader does not already know. A `version` run can produce several commits (one per group, plus
-the root's informational one), tag each group, add a repository release tag, and skip a tag that
-already existed; none of that is visible from the outside.
+**What `applyPlan` actually did** - which is not derivable from the plan it was given: the
+commits (one per group, plus the root's informational one), the tags created or found already
+there (each group's, and the repository release tag), and whether it pushed.
 
 ## Properties
 
@@ -72,8 +68,7 @@ The plan, as given - `'bump'` entries included, so a caller can still relate the
 </td>
 <td>
 
-Whether `git push` ran. `false` is the default and the common case, and saying so is the
- point: a release that is committed but not pushed looks identical otherwise.
+Whether `git push` ran. `false` is the default and the common case.
 
 </td>
 </tr>

@@ -14,6 +14,23 @@ function getPlan(
 ): Promise<Entry[]>;
 ```
 
+Computes what `publish` would do for every non-private package, in topological order. It
+queries the registry but publishes nothing, so it is safe to call at any time.
+
+- **Private** is decided from the manifest that would be published: from a build directory,
+  the one `publish` derives (`private` only when the source has it and no `publishConfig`); in
+  place, the source's own. A build directory that is missing or holds only a `package.json` is
+  `'error'`.
+- The **dist-tag** is settled next (`distTagFor`); `'error'` when none can be derived.
+- **Uncommitted changes** are `'error'`, which aborts the plan, unless `options.ignoreDirty`
+  makes them `'skip'`.
+- Then the **registry** decides: the local version among the published `versions` is
+  `'up-to-date'`, anything else (never published included) is `'publish'`, and a lookup that
+  got no answer is `'error'`.
+
+A monorepo's root package is never a candidate; in a single-package repository the root is the
+package.
+
 ## Parameters
 
 <table>

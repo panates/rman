@@ -6,8 +6,7 @@
 
 # CommandContext
 
-What a repository's own command is handed. An object rather than loose parameters so later
-additions don't break every command already written against it.
+What a repository's own command is handed.
 
 ## Properties
 
@@ -37,15 +36,8 @@ Runs `fn` once per package under the scheduler `run` uses - `--parallel`, `--bai
 order on request, the progress panel, and `console` routed to the right row. Throws when any
 package failed, with the recap already printed.
 
-**A `for` loop is what this replaces, and the loop is worse in more ways than it looks.** It
-ignores `--parallel` outright, draws no panel, and leaves the command to re-implement `--bail`
-and a summary line. `rman check` was that loop: measured on a nineteen-package repository at
-0.4-0.9s per package, eleven seconds of wall clock for work that is entirely independent.
-
 `fn` is handed exactly what a **function step** gets - `pkg`, `cwd`, a `runBin` already bound to
-that package's directory and this run's log level, and a `logger`. An imported `runBin` knows
-none of that, which is why a command using one had to thread `cwd`, `app` and `logLevel`
-through by hand at every call.
+that package's directory and this run's log level, and a `logger`.
 
 ```js
 await context.forEachPackage(checkable, async ({ pkg, runBin }) => {
@@ -106,12 +98,8 @@ makes sense inside a package should say so itself rather than assume.
 <td>
 
 Runs `tasks` with at most `parallel` of them in flight - `Promise.all` under the repository's
-own concurrency rule.
-
-**The lower-level half, and the second thing to reach for.** It is the answer for work that is
-not per package (sharding a file list), and it buys nothing else: a bare list of functions
-carries no name, so there is no panel row to label, no package to name in a failure, and no
-dependency to order by. Anything per package wants `forEachPackage`.
+own concurrency rule. For work that is not per package (sharding a file list); anything per
+package wants `forEachPackage`.
 
 Rejects with the first failure once the tasks already started have settled, so nothing is left
 running behind the throw.
@@ -153,11 +141,7 @@ Runs one of the repository's locally installed binaries - `runBin` (see
 repository root, and `logLevel` to the level resolved from `--log-level` and
 `.rmanrc logLevel`. Either can still be overridden per call.
 
-Handed over here rather than left to be imported, because those settings are the whole point:
-importing `runBin` straight from `'rman'` gets a helper that knows neither, so
-`--log-level silent` would quietly not apply to the one part of the command that produces
-output. Anything else a run turns out to carry is added here the same way, and no command
-written against this breaks.
+Prefer it to importing `runBin` straight from `'rman'`, which knows neither setting.
 
 </td>
 </tr>

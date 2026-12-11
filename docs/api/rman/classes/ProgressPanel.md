@@ -8,9 +8,8 @@
 
 Shared live progress panel for any command that fans work out across packages: a spinner
 header (progress bar, running/failed counts, elapsed time) plus one or two lines per
-currently-running item, redrawn in place instead of scrolling - the same panel `run`/`build`
-use, pulled out so other package-fanning commands (e.g. `ci`) can reuse it instead of
-reimplementing it.
+currently-running item, redrawn in place instead of scrolling - the panel `run`/`build` and
+other package-fanning commands (e.g. `ci`) use.
 
 Renders nothing when `enabled` is false (a non-TTY, or a command's own `--no-progress`) -
 callers are expected to fall back to their own plain logging in that case, the way `run`
@@ -32,10 +31,10 @@ new ProgressPanel(
 ): ProgressPanel;
 ```
 
-`stream` is where the panel is drawn - **stdout by default**, which is what `run` and `exec`
-have always used. A command whose *answer* goes to stdout passes `process.stderr`, or
-redirecting that answer into a file captures the panel's cursor-movement codes along with it:
-`rman changelog > NOTES.md` is the case, and it is the same reason the status region moved.
+`title` heads the panel; `enabled` false makes it render nothing. `stream` is where the panel
+is drawn - **stdout by default**. A command whose *answer* goes to stdout passes
+`process.stderr`, or redirecting that answer into a file captures the panel's cursor-movement
+codes along with it.
 
 #### Parameters
 
@@ -120,9 +119,8 @@ redirecting that answer into a file captures the panel's cursor-movement codes a
 </td>
 <td>
 
-What the run is about - the repository name, shown beside the title. Assigned rather than
-constructed with, the way a `ProgressItem`'s fields are: it keeps `stream` from needing an
-`undefined` placeholder at four of the five call sites.
+What the run is about - the repository name, shown beside the title. Assign it after
+construction.
 
 </td>
 </tr>
@@ -226,8 +224,8 @@ passThrough(text): void;
 ```
 
 Writes `text` above the panel without corrupting it - erase, write, redraw underneath. The
- `TerminalRegion` half of the takeover, so a `runBin` child's output goes somewhere sane while
- a panel is up.
+ `TerminalRegion` half of the takeover: a `runBin` child's output goes here while a panel is
+ up.
 
 #### Parameters
 
@@ -290,9 +288,8 @@ start(statusRegion?): void;
 Starts the redraw loop. No-op (and no timer) when disabled.
 
 **Pass `statusRegion` wherever one exists** - `app.statusRegion`, which every command has while
-it runs. The panel takes the terminal over for as long as it draws and hands it back in `stop`;
-without that, two regions redraw on top of each other and the bottom lines visibly swap places
-several times a second. See `StatusRegion.suspend`.
+it runs. The panel takes the terminal over for as long as it draws and hands it back in `stop`.
+See `StatusRegion.suspend`.
 
 #### Parameters
 

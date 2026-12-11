@@ -14,32 +14,32 @@ import { semverScheme, type VersionScheme } from './version-scheme.js';
 export class Package {
   /**
    * This package's identity, read by the manifest provider of the platform that claimed its directory.
-   *
-   * There is no `json` here any more, and that is the point: `package.json` is npm's answer to
+   * `manifest.raw` is the whole document, for a command that knows its own ecosystem.
+   */
+  /* There is no `json` here any more, and that is the point: `package.json` is npm's answer to
    * "where is a package's name and version written", not rman's. `manifest.raw` is still the whole
    * document for a command that knows its own ecosystem - the `node` built-in reads `scripts` and
-   * `publishConfig` off it - but the core only ever touches `name`, `version` and `private`.
-   */
+   * `publishConfig` off it - but the core only ever touches `name`, `version` and `private`. */
   manifest!: Manifest;
   /**
    * In-repo packages this one depends on - **the full transitive closure**, not just its direct
-   * dependencies (see `Repository._updateDependencies`).
-   *
-   * References, not names: a name is only an identifier if the ecosystem guarantees uniqueness,
+   * dependencies (see `Repository._updateDependencies`). References, not names: compare by
+   * identity.
+   */
+  /* References, not names: a name is only an identifier if the ecosystem guarantees uniqueness,
    * which npm does and others do not - Go identifies a module by import path, and nothing stops a
    * repository from holding two packages whose short names collide. A `Package` is unambiguous
-   * whatever the ecosystem, and comparing by identity removes a lookup from every consumer.
-   */
+   * whatever the ecosystem, and comparing by identity removes a lookup from every consumer. */
   dependencies: Package[] = [];
   /**
    * Effective rman config for this package, cascaded from the repository root, with every
-   * `${{ ... }}` expression already evaluated.
-   *
-   * **`ResolvedConfig`, not `RmanConfig`, and that is the whole two-view split in one line.**
+   * `${{ ... }}` expression already evaluated - a `ResolvedConfig`, where every value function has
+   * already been called. See `rawConfig` for the unevaluated config.
+   */
+  /* **`ResolvedConfig`, not `RmanConfig`, and that is the whole two-view split in one line.**
    * `RmanConfig` is what an *author* writes, where a value may be a function; this is what a
    * *reader* gets, where it has already been called. Derived from the one the author writes, so
-   * there is no second type to keep in step - see `Resolved`.
-   */
+   * there is no second type to keep in step - see `Resolved`. */
   config: ResolvedConfig = {};
   /**
    * The same config **before** interpolation - every `${{ ... }}` and every value function still as
@@ -61,9 +61,12 @@ export class Package {
    * The repository this package belongs to - so anything holding a package can reach the whole
    * picture (its siblings, the root's config, git) without being handed it separately.
    *
-   * Assigned by `Repository.create` rather than taken as a constructor argument, and it has to be:
+   * Assigned by `Repository.create`, not by the constructor; a repository's own is itself.
+   * Non-enumerable, so it does not appear in `Object.keys`, spreads or `JSON.stringify`.
+   */
+  /* Assigned by `Repository.create` rather than taken as a constructor argument, and it has to be:
    * `Repository extends Package`, so a repository constructing itself runs this constructor before
-   * it exists to be passed in. A repository's own is itself.
+   * it exists to be passed in.
    *
    * **Non-enumerable, and `declare` for the same reason `parent` is** - this is the *other* half of
    * why a package could not be serialized, and the older half. A `Repository` holds every package,
@@ -73,15 +76,17 @@ export class Package {
    * delivered a tree that still cannot be dumped, which is the whole reason the asymmetry exists.
    *
    * It is the same rule `Repository.app`, `_repoScope` and `_git` already follow: a back-reference
-   * to something that holds everything has no business in a walk of one package.
-   */
+   * to something that holds everything has no business in a walk of one package. */
   declare repository: Repository;
   /**
    * The package whose directory contains this one - the repository root for an ordinary member, and
    * a genuine enclosing package for one nested inside another (which `Repository.currentPackage`
    * already has to reason about). `undefined` for the root itself, which nothing contains.
    *
-   * **Non-enumerable, and `children` is not** - the two halves of one edge, and only one of them
+   * Non-enumerable, unlike `children`, so a walk or a serialization follows the tree downwards
+   * only.
+   */
+  /* **Non-enumerable, and `children` is not** - the two halves of one edge, and only one of them
    * can be the one a walk follows. A tree is walked downwards, so `children` has to be visible and
    * `parent` must not be, or a `toEqual` diff climbs back to the root and down again. Assigned
    * through `defineProperty` by `Repository._linkPackages`, the same way `Repository.app` and
@@ -94,34 +99,34 @@ export class Package {
    * is the exact opposite of what either name suggests. `declare` emits nothing, so the property
    * exists only where it is defined.
    *
-   * The other back-reference, `repository`, is non-enumerable for the same reason.
-   */
+   * The other back-reference, `repository`, is non-enumerable for the same reason. */
   declare readonly parent?: Package;
   /**
    * The packages whose directories sit directly inside this one - **the tree edge**, in the order
    * the platform that claimed this directory gave them.
    *
-   * This is the shape discovery actually has, and it used to be flattened away: a provider was
+   * Empty for a leaf, and for every package in an ordinary flat monorepo - where the root's
+   * `children` is the whole member list. `Repository.packages` is this tree flattened.
+   */
+  /* This is the shape discovery actually has, and it used to be flattened away: a provider was
    * asked once at the repository root and returned one list, so a package nested inside another was
    * only reconstructible by comparing path prefixes (which `_linkPackages` and `currentPackage`
    * both did, separately). `Workspace.walk` descends, so the containment is known as it is found -
-   * and `Repository.packages` is now this tree flattened rather than the other way round.
-   *
-   * Empty for a leaf, and for every package in an ordinary flat monorepo - where the root's
-   * `children` is the whole member list.
-   */
+   * and `Repository.packages` is now this tree flattened rather than the other way round. */
   readonly children: Package[] = [];
   /**
    * How this package's versions are numbered - `pkg.versionScheme.next(pkg.version, 'minor')`.
    *
-   * Comes from the same provider that read the manifest, because the ecosystem that decides where
+   * Comes from the same provider that read the manifest; defaults to semver. A group must not mix
+   * schemes - `assertOneScheme` refuses it.
+   */
+  /* Comes from the same provider that read the manifest, because the ecosystem that decides where
    * a version is written is the one that decides how it is numbered - a `pyproject.toml` read with
    * semver's arithmetic would be a pair that never occurs in reality.
    *
    * Defaults to semver, so this seam existing changes nothing. **A group must not mix schemes** -
    * a group is one version line, and comparing across schemes is meaningless; `assertOneScheme`
-   * refuses it rather than acting on whatever falls out.
-   */
+   * refuses it rather than acting on whatever falls out. */
   versionScheme: VersionScheme = semverScheme;
 
   /** The file the manifest was read from, absolute - for a command that has to say which file it
@@ -138,7 +143,13 @@ export class Package {
    * 2. its platform's `manifestProvider.selector`;
    * 3. the manifest's own `name`, which is the default that answer falls back to.
    *
-   * **Not `name`, and the split is the point.** `name` is what the package calls itself, read from
+   * Not the same as `name`, which is what the package calls itself in its manifest. A glob never
+   * matches the root in a monorepo; the root is addressed as `/`.
+   *
+   * Assigned by `Repository.create`, which is what has the config; a bare `new Package(dir, app)`
+   * gets {@link platformSelector}, which is sources 2 and 3 with no config to consult.
+   */
+  /* **Not `name`, and the split is the point.** `name` is what the package calls itself, read from
    * its manifest, and it is an *ecosystem's* promise that such a thing exists and identifies the
    * package - npm's promise, not rman's. Selectors matched `pkg.name` until this existed, so a
    * repository whose technology has no name concept had packages it could not address at all, and
@@ -147,23 +158,22 @@ export class Package {
    *
    * **The root's is nearly unused, deliberately.** A glob never matches the root and `"[/]"` needs
    * no name - the root is addressed structurally, which is the whole reason it is `/`. It still has
-   * one so that nothing has to special-case it.
-   *
-   * Assigned by `Repository.create`, which is what has the config; a bare `new Package(dir, app)`
-   * gets the manifest's name, which is sources 2 and 3 with no config to consult.
-   */
+   * one so that nothing has to special-case it. */
   selector: string;
 
   /**
    * **The technology this package belongs to** - the platform whose manifest provider claimed the
    * directory, or `basePlatform` when none did.
    *
-   * Per *package*, not per repository: the question is asked per directory, so a polyglot monorepo
+   * Per package, not per repository: a polyglot monorepo can hold a `node` package beside a `cargo`
+   * one. It also carries the rest of the technology's answers - where its binaries live, where its
+   * scripts come from, how its releases are planned.
+   */
+  /* Per *package*, not per repository: the question is asked per directory, so a polyglot monorepo
    * can hold a `node` package beside a `cargo` one and a command sweeping `getPackages()` can tell
    * them apart. It is also what carries the rest of the technology's answers - where its binaries
    * live, where its scripts come from, how its releases are planned - so anything that used to walk
-   * four separate registries asking "is this yours?" now asks the package it already has.
-   */
+   * four separate registries asking "is this yours?" now asks the package it already has. */
   platform: Platform;
 
   /**
@@ -181,26 +191,29 @@ export class Package {
   }
 
   /**
-   * **Takes the application but does not keep it.** A package needs it once, to find out which
+   * Reads the manifest of `dirname` through the platform that claims it. Takes the application but
+   * does not keep it.
+   */
+  /* **Takes the application but does not keep it.** A package needs it once, to find out which
    * technology claims its directory; afterwards it holds only data, so nothing that has a package
    * can reach a service through it. Data down, behaviour up - the work belongs to services, and a
    * piece of code holding only a package is not doing any.
    *
    * It also keeps the package out of every spread and serialization the application would
    * otherwise be dragged into: `{...pkg}` and `pkg.manifest.raw` are both real, and an `app` field
-   * here would carry the whole world into them.
-   */
+   * here would carry the whole world into them. */
   constructor(
     readonly dirname: string,
     app: RmanApplication,
     /**
-     * The technology that claimed this directory, when the caller already knows - which
-     * `Repository.create` does, because the walk that found the directory is what established it.
+     * The technology that claimed this directory, when the caller already knows. Omitted, the
+     * constructor asks `app.platformFor(dirname)`.
+     */
+    /* `Repository.create` knows, because the walk that found the directory is what established it.
      *
      * Optional so a bare `new Package(dir, app)` still works: that is what the fixtures build, and
      * it is also the honest fallback for anyone constructing a package outside a walk. It costs one
-     * search of the registry (`app.platformFor`), which is what *every* construction used to do.
-     */
+     * search of the registry (`app.platformFor`), which is what *every* construction used to do. */
     platform?: Platform,
   ) {
     this.platform = platform ?? app.platformFor(dirname);
@@ -253,11 +266,11 @@ export class Package {
 
   /**
    * Re-reads from disk - for a command that has just written the manifest itself and wants the
-   * package to agree with the file again.
-   *
-   * Through **its own** technology's provider, like the constructor: the package already knows
-   * which platform claimed it, and a second opinion on a re-read was never wanted.
+   * package to agree with the file again. Reads through this package's own platform's provider,
+   * like the constructor, and returns the new manifest.
    */
+  /* Through **its own** technology's provider: the package already knows which platform claimed it,
+   * and a second opinion on a re-read was never wanted. */
   reloadManifest(): Manifest {
     this._readManifest();
     return this.manifest;

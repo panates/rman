@@ -8,10 +8,8 @@
 
 How a repository is laid out, and who decides.
 
-A namespace for the same reason `Manifest` is one: it is what a plugin can *augment*
-(`declare module 'rman' { namespace Workspace { ... } }`), so whatever this seam grows later
-arrives as a member here rather than as another top-level export. It merges with the class above,
-so `Workspace.walk` and `Workspace.create` are reached the same way.
+A plugin can *augment* it (`declare module 'rman' { namespace Workspace { ... } }`). It merges with
+the class above, so `Workspace.walk` and `Workspace.create` are reached the same way.
 
 ## Interfaces
 

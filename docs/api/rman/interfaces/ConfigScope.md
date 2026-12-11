@@ -7,17 +7,13 @@
 # ConfigScope
 
 What a `${{ ... }}` expression can see - the bindings of the fresh global it is evaluated in.
-Namespaced rather than a flat bag of loose names: one obvious place per fact, and room to add
-helpers to `pkg`/`repository` later without crowding the global.
 
 Alongside these, **the config's own top-level keys are bound bare** (`${{ changelog.filePath }}`,
-`${{ clean.include }}`) - see `interpolateConfig`. They are not listed here because they come
-from the config being interpolated, not from this object; a name here wins over a config key of
-the same name.
+`${{ clean.include }}`) - see `interpolateConfig`. A name here wins over a config key of the same
+name.
 
-**Trap: bare `${{ version }}` is the `version` *options block*, not the package's version
-string** - that is `${{ pkg.version }}`. Same word, two different things, and the plain one
-belongs to the config because every other config key is reachable that way.
+**Bare `${{ version }}` is the `version` *options block*, not the package's version string** -
+that is `${{ pkg.version }}`.
 
 ## Extended by
 
@@ -83,18 +79,7 @@ Paths, resolved against the package the config was resolved for.
 
 The checkout: branch, sha, whether the tree is dirty.
 
-**Top level, not `repository.git`** - which is where it used to be, and the move is the point.
-`repository` shares its shape with `pkg` because the repository root *is* a package, and its
-only other members (`monorepo`, `packages`, `package()`) say something about the repository as
-a container of packages. A branch name says nothing about any package; it describes the
-working tree every one of them happens to be sitting in - the same kind of ambient fact as
-`env`, and it belongs beside it.
-
-**Read from git only if an expression actually asks**, then remembered for the whole run: every
-command resolves config, and a repository that never mentions git must not pay for one. See
-`Repository.configScope` for the getter, and `interpolateConfig` for why the context is built
-from property descriptors rather than a spread - a spread would fire this getter on every
-command, which is exactly what moving it up here risked.
+Read from git only if an expression actually asks, then remembered for the whole run.
 
 </td>
 </tr>
@@ -111,12 +96,10 @@ command, which is exactly what moving it up here risked.
 </td>
 <td>
 
-Node's own `node:path` - `${{ path.join(pkg.dirname, 'LICENSE') }}`, rather than gluing
-strings with `+ "/" +` and getting a double separator or none.
+Node's own `node:path` - `${{ path.join(pkg.dirname, 'LICENSE') }}`.
 
-The platform's flavour, not `path.posix`, so a joined path is the one the shell on *this*
-machine understands; `path.posix` and `path.win32` are reachable through it when a config
-genuinely needs one of them (a Docker image path, say, which is always posix).
+The platform's flavour, not `path.posix`; `path.posix` and `path.win32` are reachable through
+it when a config needs one of them (a Docker image path, say, which is always posix).
 
 </td>
 </tr>
@@ -133,8 +116,7 @@ genuinely needs one of them (a Docker image path, say, which is always posix).
 </td>
 <td>
 
-The package the config was resolved for - which is what lets one declaration at the root
- still say something package-specific.
+The package the config was resolved for.
 
 </td>
 </tr>
@@ -161,9 +143,7 @@ where `file` answers only where one is. Resolved against `pkg.dirname` like `fil
 for a file that does not say (`read('.npmrc', 'ini')`). **Throws** when the file is absent, as `file.resolve` does - compose
 with `file.exists` when its absence is a case to handle.
 
-**A manifest is `pkg.manifest`, not this.** `read('package.json')` works and is the wrong
-answer: which file a package's identity lives in belongs to the ecosystem, so that expression
-is already wrong in a Cargo package sitting beside a Node one.
+A package's manifest is `pkg.manifest`, not `read('package.json')`.
 
 The result is **deeply frozen and shared** - see `readStructuredFile`. Spread it to change it.
 
@@ -199,8 +179,7 @@ The result is **deeply frozen and shared** - see `readStructuredFile`. Spread it
 </td>
 <td>
 
-rman's own `semver`, for the arithmetic every release config eventually wants
- (`semver.major(pkg.version)`).
+rman's own `semver`, for version arithmetic (`semver.major(pkg.version)`).
 
 </td>
 </tr>

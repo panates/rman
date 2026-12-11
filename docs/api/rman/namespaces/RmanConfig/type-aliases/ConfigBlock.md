@@ -10,14 +10,8 @@
 type ConfigBlock<K> = K & ScopedVars;
 ```
 
-One config block as a `.rmanrc` may actually write it: the keys themselves, their `+key` append
-forms, and the `vars` that scopes the subtree.
-
-This is what a hand-written options interface said by extending
-`XOptionsKeys, ScopedVars` - clauses every new one had to remember. Derived, it cannot be
-forgotten. `ScopedVars` is folded in **before**
-`ScopedVars` is added, so no `+vars` is generated: appending to `vars` means nothing, since
-objects merge either way.
+One config block as a `.rmanrc` may write it: the keys themselves, plus the `vars` that scope
+the subtree.
 
 ## Type Parameters
 

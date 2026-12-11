@@ -33,9 +33,10 @@ const config = {
       'falling back to the "origin" remote.',
     type: 'string',
   },
-  /** Config-only: details of the release, with no reason to be a flag. `target: 'config'` is what
-   *  says so, and it is the whole point of the field - a key can exist in `.rmanrc` without
-   *  existing on the command line. */
+  /** Config-only: create the release as a draft. Set in `.rmanrc`; there is no command-line flag. */
+  /* Config-only: details of the release, with no reason to be a flag. `target: 'config'` is what
+   * says so, and it is the whole point of the field - a key can exist in `.rmanrc` without
+   * existing on the command line. */
   draft: { target: 'config', describe: 'Create the release as a draft', type: 'boolean' },
   prerelease: { target: 'config', describe: 'Mark the release as a prerelease', type: 'boolean' },
   perGroup: {

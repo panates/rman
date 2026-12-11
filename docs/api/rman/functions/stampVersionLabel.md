@@ -15,8 +15,7 @@ Rewrites every `org.opencontainers.image.version` value in a Dockerfile's `LABEL
 label, or it already holds this version), so a caller can skip writing the file at all.
 
 Only ever *rewrites*: a Dockerfile that doesn't declare the label is left exactly as it is rather
-than having one inserted. Which labels an image carries is the author's decision; keeping one
-they already declared truthful is not.
+than having one inserted.
 
 The existing quoting style is preserved, so the diff is the version and nothing else.
 

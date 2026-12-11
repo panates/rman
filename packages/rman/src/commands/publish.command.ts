@@ -64,11 +64,13 @@ const config = {
     type: 'boolean',
   },
   /**
-   * `target: 'both'` because it is genuinely both: `--target docker` for one run, `publish.target`
+   * The publish targets to use: `--target docker` for one run, `publish.target` in a `.rmanrc` for a
+   * package's standing answer. The choices are the targets the repository's plugins contribute.
+   */
+  /* `target: 'both'` because it is genuinely both: `--target docker` for one run, `publish.target`
    * in a `.rmanrc` for a package's standing answer. Its `choices` cannot be written here - which
    * targets exist is whatever the repository's plugins contribute - so they are filled in from the
-   * registry where the command is built.
-   */
+   * registry where the command is built. */
   target: {
     target: 'both',
     describe:
@@ -90,15 +92,17 @@ const config = {
 /**
  * The rest of `publish.*`: **one block per target, contributed by the target**.
  *
- * `PublishTargetConfigs` is an empty interface on purpose - an extension point rather than a list.
- * `docker` below is the core's own target declaring its block; the `node` built-in adds `npm` the same way. Neither could be written here: which targets exist is whatever the
- * repository's plugins contribute.
+ * `PublishTargetConfigs` is an extension point rather than a list: `docker` below is the core's own
+ * target declaring its block; the `node` built-in adds `npm` the same way. Which targets exist is
+ * whatever the repository's plugins contribute.
+ */
+/* `PublishTargetConfigs` is an empty interface on purpose. Neither `docker` nor `npm` could be
+ * written here: which targets exist is whatever the repository's plugins contribute.
  *
  * **It had to be a slot, not two declarations of `publish`.** A key that arrives from two places is
  * `Interface 'RmanConfig' cannot simultaneously extend types ... Named property 'publish' of types ... are not identical`
  * (measured) - so `publish` is contributed once, here, and everything under
- * it merges into this one interface first.
- */
+ * it merges into this one interface first. */
 export interface PublishExtraKeys extends PublishTargetConfigs, PublishHookKeys {}
 
 /** Where a target declares its own `publish.<target>` config block. Augmented, never edited. */

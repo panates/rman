@@ -9,8 +9,7 @@
 Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `list`, `ci`,
  `clean`, `version`, `publish`, `changelog`) - narrows *which* packages a command applies to,
  independent of what the command actually does to them. The repository's own standing filter,
- `.rmanrc "skip"`, is applied by `filterPackages` itself rather than being an option here: it is
- the repository's statement, not the caller's.
+ `.rmanrc "skip"`, is not an option here: `filterPackages` applies it itself.
 
 ## Extends
 
@@ -41,9 +40,11 @@ Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `li
 <td>
 
 The technologies the **command itself** is for - `clean` and `ci` are npm's alone. Absent means
-every platform, which is what a command that speaks for no one in particular says.
+every platform.
 
-Declared as `CommandMetadata.platforms` and carried here; a repository never writes it.
+Declared as `CommandMetadata.platforms` and carried here; a repository never writes it. Applied
+before `platform`, which narrows further inside it; a repository holding none of these
+technologies yields no packages rather than an error.
 
 </td>
 </tr>
@@ -121,7 +122,7 @@ Where a package's changelog file lives, relative to *that package's own* directo
  `write`: when auto-detecting, if this file already exists its own last-modifying commit
  also lower-bounds the boundary, so a stale file (last updated for an older version than
  what's actually published) doesn't get changes silently skipped over - see
- `detectChangeHash`'s `catchUpFile`.
+ `ChangeHashService.detect`'s `catchUpFile`.
 
 </td>
 </tr>
@@ -140,7 +141,7 @@ Where a package's changelog file lives, relative to *that package's own* directo
 
 Generate the changelog since this commit/hash - applied the same way to every package.
  Default (also `"auto"` explicitly): auto-detect it per package instead, from that package's
- own most recent release tag first - the same lookup `VersionService`/`changed` use, so this
+ own most recent release tag first - the same lookup `version` (`VersionPlanService.detectBoundary`) and `changed` use, so this
  never disagrees with them - falling back to whatever its own ecosystem's registry reports
  only when it has no tag yet (`ManifestProvider.publishedVersion`, and only ever to guess a
  tag name - see `ChangeHashService.detect`); a package this can't be resolved for either way (never
@@ -236,19 +237,10 @@ A package with `.rmanrc "publish.skip"` is excluded by default - little point ch
 <td>
 
 Only include packages belonging to one of these **platforms** (`Package.provider`) - `['node']`,
-or `'node,cargo'` as one comma-separated value.
+or `'node,cargo'` as one comma-separated value. Names, not globs, compared case-insensitively.
 
-**Which technology a package belongs to only became a per-package question when the walk
-started finding nested packages of another platform**, and this is the filter that question
-needs: in a polyglot repository `rman run build --platform node` is the whole npm half of it,
-and there was no way to say that. Where every package is one technology it selects everything
-or nothing, which is the honest answer rather than a flag that does nothing.
-
-**Names, not globs.** A platform's name is a short identifier a plugin chose (`'node'`), so the
-set of valid values is known and finite - which is also why a name that no package in the
-repository belongs to is an **error** listing the ones that are there, the same call
-`publish --target` makes. A glob would put this back to guessing, and a typo back to a silent
-empty result.
+A name that no package in the repository belongs to is an **error** listing the ones that are
+there.
 
 </td>
 </tr>
@@ -360,7 +352,7 @@ Whether the not-yet-released commits get an entry - `.rmanrc changelog.unrelease
 <td>
 
 The version these entries are being generated *for* - what `{{version}}` renders as.
- Without it the version is read back from git tags (see `resolveVersion`), which is only
+ Without it the version is read back from git tags, which is only
  correct once the release being described has actually been tagged. A caller generating
  notes for a release that doesn't exist yet - `version --changelog` writing the entry before
  it commits and tags, or a CI step producing release notes ahead of the bump - already knows

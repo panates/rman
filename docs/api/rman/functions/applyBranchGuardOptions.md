@@ -10,8 +10,8 @@
 function applyBranchGuardOptions<T>(cmd): Argv<T>;
 ```
 
-`--allow-branch`/`--ignore-branch`, the same shape and describe text in every command that
- supports them - mirrors `package-filter.ts`'s own `applyPackageFilterOptions`.
+Adds `--allow-branch`/`--ignore-branch` to a yargs command, with the same shape and describe
+ text in every command that supports them.
 
 ## Type Parameters
 

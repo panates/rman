@@ -10,8 +10,7 @@
 function targetsOf(app, pkg): PublishTarget[];
 ```
 
-Every registered target `pkg` ships to, in registration order. The single answer to "where does
- this package go", so `publish` and `list --json` cannot disagree about it.
+Every registered target `pkg` ships to, in registration order.
 
 ## Parameters
 

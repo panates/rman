@@ -80,9 +80,10 @@ declare module '../../../../services/system-info.js' {
       /**
        * Report this package manager's version under `Binaries`, plus the `npmPackages` sections.
        *
-       * Defaults to `.rmanrc "packageManager.node"` (read off `Options.repository`), then to `npm` -
-       * this package being installed is itself the statement that the repository is a Node one.
+       * Defaults to `.rmanrc "packageManager.node"` (read off `Options.repository`), then to `npm`.
        */
+      /* Falls back to `npm` because this package being installed is itself the statement that the
+       * repository is a Node one. */
       packageManager?: PackageManager;
     }
   }

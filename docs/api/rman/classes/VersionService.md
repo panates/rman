@@ -6,16 +6,8 @@
 
 # VersionService
 
-A service class - see `ListService` for the shape and `Service` for the three measured
-consequences a namespace had.
-
-**Only `applyPlan` became a method**, because only it takes a repository. `buildCommitMessage`,
-`stampDockerfile`, `stampSourceFiles` and `normalizeScriptValue` take a `Package` or nothing and
-stay functions on the namespace below - the same rule that leaves `ChangeHashService` a namespace
-entirely.
-
-**Declared before the namespace**, which TypeScript requires: the other order is
-`A namespace declaration cannot be located prior to a class with which it is merged`.
+Applying a version plan: the writes. Every manifest edit, dependency-range refresh, stamp,
+commit and tag lives here; **what** to write is `VersionPlanService`'s answer.
 
 ## Extends
 
@@ -72,10 +64,9 @@ applyPlan(plan, options?): Promise<ApplyResult>;
 
 Writes every `'bump'` entry's new version into its own manifest (and refreshes any other bumped
 package's dependency range on it), runs that package's own version-lifecycle hooks or its
-`.rmanrc version.before`/`.exec`/`.after` around the write - see the `hook` closure below -
-then commits and tags **once per group** - so independently-versioned groups each get their own clean commit/tag rather than one entangled
-commit spanning unrelated version lines. Pushes only when `options.push` is set - same as a
-plain `npm version`, this never reaches the network on its own otherwise.
+`.rmanrc version.before`/`.exec`/`.after` around the write, then commits and tags **once per
+group**. Pushes only when `options.push` is set - same as a plain `npm version`, this never
+reaches the network on its own otherwise.
 
 #### Parameters
 

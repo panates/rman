@@ -9,8 +9,7 @@
 Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `list`, `ci`,
  `clean`, `version`, `publish`, `changelog`) - narrows *which* packages a command applies to,
  independent of what the command actually does to them. The repository's own standing filter,
- `.rmanrc "skip"`, is applied by `filterPackages` itself rather than being an option here: it is
- the repository's statement, not the caller's.
+ `.rmanrc "skip"`, is not an option here: `filterPackages` applies it itself.
 
 ## Extends
 
@@ -45,9 +44,11 @@ Shared by every command that iterates packages (`run`/`build`/`test`/`exec`, `li
 <td>
 
 The technologies the **command itself** is for - `clean` and `ci` are npm's alone. Absent means
-every platform, which is what a command that speaks for no one in particular says.
+every platform.
 
-Declared as `CommandMetadata.platforms` and carried here; a repository never writes it.
+Declared as `CommandMetadata.platforms` and carried here; a repository never writes it. Applied
+before `platform`, which narrows further inside it; a repository holding none of these
+technologies yields no packages rather than an error.
 
 </td>
 </tr>
@@ -66,8 +67,7 @@ Declared as `CommandMetadata.platforms` and carried here; a repository never wri
 
 Subdirectory to publish from, relative to the package's own directory - only consulted when
  the package doesn't already declare its own `package.json` `publishConfig.directory` (npm's
- native mechanism for this, which always wins when present). A plan option, because the
- manifest in that directory is what the plan decides from.
+ native mechanism for this, which always wins when present).
 
 </td>
 </tr>
@@ -157,19 +157,10 @@ A package with uncommitted local changes is excluded (status `'skip'`) instead o
 <td>
 
 Only include packages belonging to one of these **platforms** (`Package.provider`) - `['node']`,
-or `'node,cargo'` as one comma-separated value.
+or `'node,cargo'` as one comma-separated value. Names, not globs, compared case-insensitively.
 
-**Which technology a package belongs to only became a per-package question when the walk
-started finding nested packages of another platform**, and this is the filter that question
-needs: in a polyglot repository `rman run build --platform node` is the whole npm half of it,
-and there was no way to say that. Where every package is one technology it selects everything
-or nothing, which is the honest answer rather than a flag that does nothing.
-
-**Names, not globs.** A platform's name is a short identifier a plugin chose (`'node'`), so the
-set of valid values is known and finite - which is also why a name that no package in the
-repository belongs to is an **error** listing the ones that are there, the same call
-`publish --target` makes. A glob would put this back to guessing, and a typo back to a silent
-empty result.
+A name that no package in the repository belongs to is an **error** listing the ones that are
+there.
 
 </td>
 </tr>
@@ -243,11 +234,8 @@ Which packages are the npm target's (`shipsTo`) - every one the filters keep whe
 `npm stage publish` instead of `npm publish` - the version goes into npm's staging queue and
 is not on the registry until a maintainer runs `npm stage approve`, which is where the 2FA
 challenge moves to. `false` forces a direct publish even where the config asks for staging;
-`undefined` leaves the decision to each package's `.rmanrc "publish.npm.staged"`.
-
-**A plan option, for the same reason `tag` is one**: what a run is about to do is the thing a
-reader confirms and a pipeline gates on, and "this release will not be live when the workflow
-goes green" is the most important sentence in the plan when it applies.
+`undefined` leaves the decision to each package's `.rmanrc "publish.npm.staged"`. Decided in
+the plan and recorded as `Entry.staged`.
 
 </td>
 </tr>
@@ -272,9 +260,7 @@ itself implies.
 send a release somewhere other than `latest`, or a prerelease to a tag that is not its
 identifier (`next` for every preview, say). See `distTagFor`.
 
-**A plan option rather than an apply-only one**, because the tag is decided in the plan: it
-is printed beside each package and recorded as `Entry.distTag`, so `--dry-run` and the JSON
-a release pipeline gates on both show where a version is going.
+Decided in the plan: printed beside each package and recorded as `Entry.distTag`.
 
 </td>
 </tr>

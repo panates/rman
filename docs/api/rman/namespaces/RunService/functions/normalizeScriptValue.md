@@ -17,13 +17,7 @@ function normalizeScriptValue(
 A `run.<script>.before`/`.exec`/`.after` (or `version.<slot>`) value: one step, or several to
 run in sequence. A shell command or a function, and a list may mix them.
 
-**Anything else throws, naming the path.** It used to `return []`, which meant a value rman did
-not recognize was dropped with no trace: writing a function here - the obvious guess, and now
-the supported form - produced `1 succeeded, 0 failed` with the step never run (measured). A
-configuration mistake has to be loud; silence here reads as success.
-
-Exported, and the only implementation: `VersionService` used to carry a second one that behaved
-differently, which is how `version.<slot>` came to join its array with `' && '`.
+**Anything else throws, naming the path.**
 
 ## Parameters
 

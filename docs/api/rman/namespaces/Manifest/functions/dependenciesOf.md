@@ -13,8 +13,7 @@ function dependenciesOf(pkg, candidates): Package[];
 The packages `pkg` declares a dependency on, via whichever provider recognizes it.
 
 No provider, or one with no opinion, means no declared dependencies - `.rmanrc "dependencies"`
-is then the only source, which is exactly right: a repository rman cannot read the manifests
-of can still describe its own graph by hand.
+is then the only source.
 
 ## Parameters
 

@@ -11,9 +11,7 @@ function defineConfig(config): RmanConfig;
 ```
 
 Identity helper for authoring a `.rmanrc.cjs`/`.mjs`/`.js` config with full type-checking and
-autocomplete - the same `defineConfig` pattern Vite/Vitest use. Returns `config` completely
-unchanged; this exists purely so TypeScript can infer/check against `RmanConfig`, not for any
-runtime behavior:
+autocomplete. Returns `config` completely unchanged; it has no runtime behavior:
 
 ```js
 // .rmanrc.mjs

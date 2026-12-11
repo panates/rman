@@ -15,7 +15,7 @@ What `pkg`'s own ecosystem's registry says its current version is - see
 never be used for.
 
 `undefined` when the provider has no opinion, which includes every repository that names no
-plugin: git tags then answer the boundary question alone.
+plugin.
 
 ## Parameters
 

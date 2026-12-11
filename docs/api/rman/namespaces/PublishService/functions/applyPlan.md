@@ -16,17 +16,12 @@ function applyPlan(
 ```
 
 Publishes every `'publish'` entry in `plan`, topological order (already `plan`'s own order -
-see `getPlan`), via the configured `packageManager`'s own `publish` command. Sequential, not
-concurrent: unlike `run`/`build`, a package genuinely needs its own dependencies to have
-landed on the registry first, and publishing is rare enough (once per release) that the
-simplicity is worth more than the parallelism `run` gets from `power-tasks`.
+see `getPlan`), via the configured `packageManager`'s own `publish` command, one at a time.
 
 If a package fails, every other still-pending entry that **a consumer's install needs it for**
-(transitively) is marked `'error'` too and never attempted - publishing a package whose own new
-dependency range points at a version that never actually reached the registry would hand
-consumers a broken install. A package's own failure doesn't stop unrelated packages elsewhere in
-the plan, though, nor one that lists it only where an install does not need it (see
-`consumerNeeds`).
+(transitively) is marked `'error'` too and never attempted. A package's own failure doesn't stop
+unrelated packages elsewhere in the plan, though, nor one that lists it only where an install
+does not need it (see `consumerNeeds`).
 
 A publish that fails for a reason that is not the package's - a Sigstore transparency-log
 conflict, a registry 5xx or 429, a dropped connection - is tried again, up to

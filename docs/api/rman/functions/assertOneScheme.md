@@ -10,15 +10,7 @@
 function assertOneScheme(schemes, group): void;
 ```
 
-Refuses a group whose packages do not agree on a scheme.
-
-A group is one version line: its members are compared against each other and bumped together, so
-two schemes in one group makes both of those undefined. Better to say so than to compare a PEP
-440 version against a semver one and act on whatever falls out.
-
-A free function rather than a member, unlike the three above: this is a question about a *set of
-packages*, and asking one of the disagreeing schemes to arbitrate would be asking a party to the
-dispute.
+Refuses a group whose packages do not agree on a scheme. `group` names the group in the error.
 
 ## Parameters
 
@@ -60,3 +52,7 @@ dispute.
 ## Returns
 
 `void`
+
+## Throws
+
+Error when two entries of `schemes` use schemes with different names.

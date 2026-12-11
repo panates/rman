@@ -10,8 +10,7 @@
 function readFromRootOption(args): boolean | undefined;
 ```
 
-The `--from-root` flag as the services read it - beside `readPackageFilterOptions`, so a command
- reads both the same way.
+The `--from-root` flag as the services read it, from parsed arguments.
 
 ## Parameters
 

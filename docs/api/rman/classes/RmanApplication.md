@@ -18,8 +18,9 @@ process each get their own and share nothing.
 new RmanApplication(options?): RmanApplication;
 ```
 
-`info` until `--log-level` or `.rmanrc "logLevel"` is resolved - which cannot happen here,
- since reading the config is itself work the application does.
+Creates an application with the core services and publish targets registered. The logger
+ starts at `options.logLevel`, default `info`, until `--log-level` or `.rmanrc "logLevel"` is
+ resolved.
 
 #### Parameters
 
@@ -184,12 +185,10 @@ The **plugins** the configs declared in `plugins`, in declaration order. Their
 </td>
 <td>
 
-Where a package's artifact can ship, in registration order.
-
-A registry rather than a field because the answer is a *sum*: a package may ship to npm and
-Docker Hub at once, and `publish` runs every target a package declares. The core contributes
-`docker` (nobody's ecosystem), the `node` built-in contributes `npm`, and a plugin for any other
-technology adds its own without either of them changing - see `PublishTarget`.
+Where a package's artifact can ship, in registration order. A package may ship to several at
+once, and `publish` runs every target a package declares. The core contributes `docker`,
+`cloudflare` and `spm`, the `node` built-in contributes `npm`, and a plugin for any other technology adds its own - see
+`PublishTarget`.
 
 </td>
 </tr>
@@ -213,10 +212,8 @@ technology adds its own without either of them changing - see `PublishTarget`.
 
 The live status line, while a command is running under one - `cli.ts` sets it and clears it.
 
-Read by whatever spawns a child process: a region draws a block at the bottom of the terminal
-and redraws it in place, so a child writing straight to the terminal scrolls the screen and the
-next redraw erases the wrong rows. `runBin` therefore pipes the child while this is set and
-routes its output through `passThrough`.
+Read by whatever spawns a child process: while this is set, `runBin` pipes the child and routes
+its output through `passThrough`.
 
 </td>
 </tr>
@@ -240,13 +237,11 @@ routes its output through `passThrough`.
 
 **The planner that orchestrates a run**, not the one that answers for each package.
 
-One answer, not a sum - so a field rather than a registry, and last registration wins. What it
-decides is the shape of the whole plan: groups, the commit→size reading, the cross-group ripple
-and the root's release identity, none of which belongs to any one technology.
+A single field; the last registration wins. It decides the shape of the whole plan: groups, the
+commit→size reading, the cross-group ripple and the root's release identity.
 
-The two decisions that *are* a technology's - `detectBoundary` and `cascade` - are asked of
-each package's own `Platform.versionPlanner` instead (`VersionPlanService.plannerFor`), so a
-polyglot repository no longer resolves both through whichever plugin registered last.
+`detectBoundary` and `cascade` are asked of each package's own `Platform.versionPlanner`
+instead.
 
 </td>
 </tr>
@@ -284,11 +279,6 @@ attachRepository(repository): void;
 
 Called by `Repository.create`, after the plugins that find the packages have run.
 
-**One application, one repository**, and a second is refused. It was briefly "last one wins",
-because a single shared application made two repositories in one test collide; each
-`Repository.create` makes its own now, so the rule holds again and nothing in a process is
-shared by accident.
-
 #### Parameters
 
 <table>
@@ -318,6 +308,10 @@ shared by accident.
 
 `void`
 
+#### Throws
+
+Error when this application already has a repository.
+
 ***
 
 ### getService()
@@ -327,13 +321,6 @@ getService<K>(name): ServiceMap[K];
 ```
 
 The single instance of a service, built on first use.
-
-**Lazy, and for two reasons.** `rman info` has no business constructing the changelog, version
-and release services, which is the same laziness the config scope's `git` getter was measured
-to need (0 git reads with property descriptors, 1 with a spread). And services call each other -
-`VersionService` reaches for `RunService` and `ChangelogService`, which reaches for
-`ChangeHashService` - so resolving at call time is what keeps that from being a construction
-cycle.
 
 #### Type Parameters
 
@@ -383,6 +370,10 @@ cycle.
 
 [`ServiceMap`](../interfaces/ServiceMap.md)\[`K`\]
 
+#### Throws
+
+Error when no service is registered under `name`.
+
 ***
 
 ### platformFor()
@@ -391,9 +382,8 @@ cycle.
 platformFor(dir): Platform;
 ```
 
-Which platform claims a directory - the first whose manifest provider recognizes it, because
- before a package is read there is nothing else to go on. `basePlatform` when none does, so the
- caller needs no guard.
+Which platform claims a directory - the first whose manifest provider recognizes it.
+ `basePlatform` when none does.
 
 #### Parameters
 
@@ -432,12 +422,7 @@ Which platform claims a directory - the first whose manifest provider recognizes
 setService<K>(name, factory): void;
 ```
 
-Registers how a service is built. A plugin replacing one of the core's - a version planner that
-knows its own ecosystem's dependency ranges - does it here, which is why that no longer needs a
-seam of its own on the plugin interface.
-
-Refused once the service has been built: something is already holding the old instance, and
-swapping the factory then would leave two answers to one question in play.
+Registers how a service is built. A plugin replacing one of the core's does it here.
 
 #### Type Parameters
 
@@ -498,3 +483,7 @@ swapping the factory then would leave two answers to one question in play.
 #### Returns
 
 `void`
+
+#### Throws
+
+Error once the service has been built.

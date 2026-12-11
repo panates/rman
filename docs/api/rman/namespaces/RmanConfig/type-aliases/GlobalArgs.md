@@ -13,11 +13,6 @@ type GlobalArgs = object;
 What every command's argv carries whatever it declares - yargs' own two, and rman's global
 options, which are registered on the program rather than per command.
 
-**Measured the moment `exec` was converted**: its handler read `args.logLevel`, which compiled
-only because `yargs.Arguments` is an index signature. With a real type it is
-`Property 'logLevel' does not exist` - correct, and exactly the kind of thing that was invisible
-before. Global options have to be stated once, here, or every handler that reads one is wrong.
-
 ## Properties
 
 ### \_

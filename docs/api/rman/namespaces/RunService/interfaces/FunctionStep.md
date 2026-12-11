@@ -121,8 +121,7 @@ The slot it came from - `before`/`exec`/`after`, which is what the log line show
 <td>
 
 What a step written as an object said about waiting, `undefined` for one that said nothing -
- and the three are three different answers, which is why this is not a plain boolean. See
- `RunStepObject.topo`.
+ and the three are three different answers. See `RunStepObject.topo`.
 
 </td>
 </tr>

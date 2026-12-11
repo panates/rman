@@ -3,13 +3,14 @@
  * the `Release-As:` escape hatch, and the counter-question of whether a commit is a *release
  * marker* rather than a change at all.
  *
- * A namespace for the reason `ChangeHashService` is one - one subject, several operations, named for
+ * Nothing here knows about versions: a commit says what happened; `VersionScheme.bumpFor` turns
+ * that into how a number moves.
+ */
+/* A namespace for the reason `ChangeHashService` is one - one subject, several operations, named for
  * what they do rather than repeating the subject (`parseSubject`, not `parseConventionalCommit`).
  *
- * **Nothing here knows about versions.** A commit says what happened; `VersionScheme.bumpFor` turns
- * that into how a number moves. `parseReleaseAs` is the one place the two meet, and it deliberately
- * returns the word as written rather than judging it - see its own doc.
- */
+ * **Nothing here knows about versions.** `parseReleaseAs` is the one place the two meet, and it
+ * deliberately returns the word as written rather than judging it - see its own doc. */
 export namespace ConventionalCommitsService {
   /**
    * `type(scope): description`, optionally with a `!` breaking-change marker - Conventional
@@ -33,10 +34,11 @@ export namespace ConventionalCommitsService {
    * `version` itself writes: its commit message (`commitMessageTemplate`, or the built-in
    * `"chore(release): v{version}"` when a repo doesn't override it), the multi-version form that
    * template falls back to when one commit spans several versions (
-   * `chore(release): a@1.2.0, b@1.3.0`), and the monorepo root's own version-sync commit. Without
-   * this, rman's own release commits show up in the changelogs it generates - visible whenever the
-   * boundary reaches back past a previous release (see `ChangeHashService.detect`'s `catchUpFile`).
+   * `chore(release): a@1.2.0, b@1.3.0`), and the monorepo root's own version-sync commit.
    */
+  /* Without this, rman's own release commits show up in the changelogs it generates - visible
+   * whenever the boundary reaches back past a previous release (see `ChangeHashService.detect`'s
+   * `catchUpFile`). */
   export function isReleaseCommit(subject: string, commitMessageTemplate?: string): boolean {
     if (VERSION_BUMP_PATTERN.test(subject)) return true;
     if (ROOT_SYNC_PATTERN.test(subject)) return true;
@@ -77,20 +79,23 @@ export namespace ConventionalCommitsService {
   /**
    * A `Release-As: <bump>` footer in a commit `body` - lets that one commit's own contribution to the
    * detected bump be overridden by hand, regardless of what its subject line (or a `BREAKING CHANGE:`
-   * footer) would otherwise imply. The motivating case: a `feat:` commit that needs to ship right now
-   * as a patch, without waiting for the rest of a minor's worth of work to land - `Release-As: patch`
-   * on just that commit ships it alone, at patch size, while a later genuine `feat:` (with no
-   * override) still correctly triggers a minor of its own. Case-insensitive; the last match wins if a
-   * body somehow has more than one, matching how multiple git trailers of the same key are
-   * conventionally read (later overrides earlier).
+   * footer) would otherwise imply. Case-insensitive; the last match wins if a body has more than one.
    *
-   * **Returns the word as written, and does not judge it** - which bumps exist is the package's
-   * `VersionScheme.bumpNames`, and this module is about commit messages. The caller checks it against
-   * those and treats anything else as *no override at all*, falling back to what the commit's own
-   * subject said (see `VersionPlanService.detectBump`). That keeps two cases harmless: a typo, and release-please's own
-   * `Release-As: 1.2.3`, which uses the same trailer for a literal version and appears in real
-   * repositories rman gets adopted onto.
+   * **Returns the word lower-cased, and does not judge it** - which bumps exist is the package's
+   * `VersionScheme.bumpNames`. The caller checks it against those and treats anything else as *no
+   * override at all*, falling back to what the commit's own subject said (see
+   * `VersionPlanService.detectBump`).
    */
+  /* The motivating case: a `feat:` commit that needs to ship right now as a patch, without waiting
+   * for the rest of a minor's worth of work to land - `Release-As: patch` on just that commit ships
+   * it alone, at patch size, while a later genuine `feat:` (with no override) still correctly
+   * triggers a minor of its own. The last match wins, matching how multiple git trailers of the same
+   * key are conventionally read (later overrides earlier).
+   *
+   * The word is not judged because this module is about commit messages. Treating an unknown word
+   * as no override keeps two cases harmless: a typo, and release-please's own `Release-As: 1.2.3`,
+   * which uses the same trailer for a literal version and appears in real repositories rman gets
+   * adopted onto. */
   export function parseReleaseAs(body: string): string | undefined {
     const matches = [...body.matchAll(/^release-as:\s*([\w.+-]+)\s*$/gim)];
     const last = matches.at(-1);

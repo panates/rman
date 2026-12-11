@@ -6,11 +6,8 @@
 
 # Entry
 
-One package's outcome in a docker-publish plan - see `getPlan`.
-
-A `PublishTarget.Entry` with one field of its own, which is the shape that interface expects: a
-target knows things about its own registry that no other target has a word for, and `detail` is
-where it puts whatever the command should print beside the package.
+One package's outcome in a docker-publish plan - see `getPlan`. A `PublishTarget.Entry` with
+one field of its own.
 
 ## Extends
 

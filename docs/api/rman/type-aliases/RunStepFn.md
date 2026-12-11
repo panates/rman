@@ -11,8 +11,7 @@ type RunStepFn = (context) => void | Promise<void>;
 ```
 
 A step written as JavaScript. **Failure is a throw** - the return value means nothing, exactly as
-a non-zero exit is what fails a shell step and what `runBin` rejects on. A step that can report
-trouble only by returning something nobody reads is a step that passes while doing nothing.
+a non-zero exit is what fails a shell step and what `runBin` rejects on.
 
 ## Parameters
 
