@@ -10,7 +10,7 @@ function:
 
 | | |
 | --- | --- |
-| `run.<script>`, `run.<script>.before`/`.exec`/`.after`, `run.<script>.if`, `version.before`/`.exec`/`.after` | **code** (`STEP_PATHS`) - left alone, called later by `run`/`version` |
+| `run.<script>`, `run.<script>.before`/`.exec`/`.after`, `run.<script>.if`, `version.before`/`.exec`/`.after`, `publish.before`/`.after`, `publish.<target>.before`/`.after` | **code** (`STEP_PATHS`) - left alone, called later by `run`/`version`/`publish` |
 | `plugins`, `commands`, `publishTargets`, and everything below them | **code** (`CODE_SUBTREES`) - a `Plugin`, a command and a target are functions all the way down |
 | everything else | **a value** - called by `interpolateConfig`, exactly where a `${{ }}` would be |
 
@@ -286,3 +286,9 @@ line again on stderr. The `fail` handler marks the handler's error too now; pinn
   `Config function in "run.build.after.command" ... failed` - the hook called with the config scope
   while the config was merely being resolved. The measurement is also recorded beside the entries
   in `config-paths.ts`.
+  - **`publish`'s hooks were missed when the list was written** (fixed 2026-12-11): they accept
+    step objects through the same `normalizeScriptValue`, but only `publish.before` / `.after` and
+    `publish.*.before` / `.after` were listed. A function under `command` there ran during
+    `rman list`, once per package, and a function `if` collapsed to the boolean it returned, which
+    reads as "no condition". A new hook slot that takes steps needs its `.command` and `.if`
+    entries too.
