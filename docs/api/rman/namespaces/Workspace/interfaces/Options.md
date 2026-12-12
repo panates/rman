@@ -66,8 +66,8 @@ How far the walk descends before giving up. Defaults to 10.
 </td>
 <td>
 
-Technologies to start with - typically a preset's. They come first, so a repository's own
- additions are appended after them.
+Technologies to start with. They come first, so each level's own are appended after them.
+ `Repository.create` passes the ones already on the application.
 
 </td>
 </tr>
@@ -84,8 +84,8 @@ Technologies to start with - typically a preset's. They come first, so a reposit
 </td>
 <td>
 
-Plugins to start with - typically the built-ins. They come first; a repository's own
- additions are appended after them.
+Plugins to start with. They come first; each level's own are appended after them.
+ `Repository.create` passes none.
 
 </td>
 </tr>

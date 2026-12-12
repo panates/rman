@@ -97,13 +97,14 @@ export namespace ChangeHashService {
     return derived && expanded !== SHARED_TAG_PATTERN ? [expanded, SHARED_TAG_PATTERN] : [expanded];
   }
 
-  /** This package's most recent release tag - the `{name}`-bearing pattern looks up that package's
-   *  *own* tags directly (newest by version sort); a repo-wide pattern instead finds the nearest tag
-   *  HEAD actually descends from, since no single package "owns" that tag. `undefined` if never
-   *  tagged at all (a fresh package, or one that's never been released). Where the pattern was
-   *  derived and the package has no tag of its own yet, the repository's shared `v*` tag answers. Shared by `changelog`
-   *  (reading the last-documented version) and `version` (finding the boundary a bump measures
-   *  "since"). */
+  /** This package's most recent release tag, without touching the network. A `{name}`-bearing
+   *  pattern lists that package's *own* tags (`git tag --list`) and takes the newest by semver, so
+   *  `pkg@2.0.0` wins over `pkg@2.0.0-beta.32`; a repo-wide pattern instead finds the nearest tag
+   *  HEAD actually descends from (`git describe`), since no single package "owns" that tag.
+   *  `undefined` if never tagged at all (a fresh package, or one that's never been released). Where
+   *  the pattern was derived and the package has no tag of its own yet, the repository's shared `v*`
+   *  tag answers. Shared by `changelog` (reading the last-documented version) and `version` (finding
+   *  the boundary a bump measures "since"). */
   export async function findLatestTag(git: GitHelper, pkg: Package): Promise<string | undefined> {
     const { pattern, derived } = resolvePattern(pkg);
     const expanded = pattern.replace('{name}', pkg.name);
@@ -166,10 +167,14 @@ export namespace ChangeHashService {
    * package". An explicit `options.from` (anything but `AUTO`) is returned as-is, applying the same
    * way to every package. Otherwise, it's auto-detected in order: (1) this package's own most recent
    * release tag - the same network-free `findLatestTag` lookup `version` itself uses; (2) failing
-   * that (no tag at all yet - e.g. onboarding `rman` onto a repo with real release history but no
-   * `rman`-created tags), whatever this package's **own ecosystem**
-   * reports as its published version (`ManifestProvider.publishedVersion`), mapped to a git tag via
-   * `.rmanrc changelog.tagPattern` and used only if that tag actually exists. Either way, if
+   * that, whatever this package's **own ecosystem** reports as its published version
+   * (`ManifestProvider.publishedVersion`), mapped to a git tag via `.rmanrc changelog.tagPattern`
+   * and used only if that tag actually exists. Step (2) is not a "has this been published" check: it
+   * borrows a version string to guess a tag name. It can only find something under a repo-wide
+   * pattern (no `{name}`), where step (1) follows HEAD's ancestry - a release tag that exists but
+   * that HEAD does not descend from; a `{name}` pattern's step (1) already lists every matching tag.
+   * A package whose platform reports no published version (no registry, or no platform at all)
+   * skips step (2). Either way, if
    * `catchUpFile` is given and exists, a tag found that way is widened to also cover anything that
    * file hasn't caught up on yet (see its doc comment). Returns `undefined` when nothing can be
    * resolved (never tagged *and* never published - a genuinely first-ever release, whatever files

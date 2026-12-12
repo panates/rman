@@ -14,7 +14,8 @@ function stampVersionConstant(
 ): string | undefined;
 ```
 
-Rewrites the **quoted string assigned to `name`** (default `version`) to `version`, returning the
+Rewrites the **quoted string assigned to `name`** (default `version`, matched as a whole
+identifier) to `version`, keeping its quotes, and returning the
 new content - or `undefined` when nothing matched. A file that already holds `version` returns
 its content unchanged, so a caller that wants to skip the write compares the two. Both an assignment and an object property are matched:
 

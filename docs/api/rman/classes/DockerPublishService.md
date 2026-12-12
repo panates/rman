@@ -91,8 +91,8 @@ Each image is pushed as `<image>:<version>`, then `latest` for a release or the 
 identifier for a prerelease (none when the prerelease has no word, as in `2.0.0-1`), then every
 `publish.docker.tags` entry. A calendar version counts as a release.
 
-Updating the description needs the same DockerHub credentials. If it fails, the entry becomes
-`'error'` even though the image was pushed.
+Updating the description needs the same DockerHub credentials. If it fails, the entry stays
+published and a warning goes to stderr.
 
 #### Parameters
 
@@ -148,7 +148,8 @@ getPlan(options?, deps?): Promise<Entry[]>;
 Computes what `publish --target docker` *would* do. Unlike the npm side (opt-out via
 `"private"`), the docker target is opt-in: only packages whose own (cascaded)
 `.rmanrc "publish.target"` includes `"docker"` are candidates at all - everything else is left
-out of the plan entirely, not shown as `'skip'`.
+out of the plan entirely, not shown as `'skip'`. A package with `.rmanrc "publish.skip"` is
+left out the same way.
 
 A candidate missing the required `publish.docker.image` config is `'error'`. A candidate with
 uncommitted local changes is `'error'` too, unless `options.ignoreDirty` downgrades it to

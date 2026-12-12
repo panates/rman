@@ -19,10 +19,14 @@ Resolves the commit/hash a package's changes should be measured "since" - the bo
 package". An explicit `options.from` (anything but `AUTO`) is returned as-is, applying the same
 way to every package. Otherwise, it's auto-detected in order: (1) this package's own most recent
 release tag - the same network-free `findLatestTag` lookup `version` itself uses; (2) failing
-that (no tag at all yet - e.g. onboarding `rman` onto a repo with real release history but no
-`rman`-created tags), whatever this package's **own ecosystem**
-reports as its published version (`ManifestProvider.publishedVersion`), mapped to a git tag via
-`.rmanrc changelog.tagPattern` and used only if that tag actually exists. Either way, if
+that, whatever this package's **own ecosystem** reports as its published version
+(`ManifestProvider.publishedVersion`), mapped to a git tag via `.rmanrc changelog.tagPattern`
+and used only if that tag actually exists. Step (2) is not a "has this been published" check: it
+borrows a version string to guess a tag name. It can only find something under a repo-wide
+pattern (no `{name}`), where step (1) follows HEAD's ancestry - a release tag that exists but
+that HEAD does not descend from; a `{name}` pattern's step (1) already lists every matching tag.
+A package whose platform reports no published version (no registry, or no platform at all)
+skips step (2). Either way, if
 `catchUpFile` is given and exists, a tag found that way is widened to also cover anything that
 file hasn't caught up on yet (see its doc comment). Returns `undefined` when nothing can be
 resolved (never tagged *and* never published - a genuinely first-ever release, whatever files

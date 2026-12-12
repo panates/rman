@@ -1,6 +1,6 @@
 # Functions in config and function steps
 
-Design decisions moved out of `CLAUDE.md`. Covers Value functions and `value`, step functions, `STEP_PATHS` / `CODE_SUBTREES`, the console capture in `RunService`.
+Design decisions moved out of `CLAUDE.md`. Covers Value functions and `value`, step functions, step objects, `STEP_PATHS` / `CODE_SUBTREES`, the console capture in `RunService`.
 
 ## Functions in config: two kinds, and the key decides which
 
@@ -10,7 +10,7 @@ function:
 
 | | |
 | --- | --- |
-| `run.<script>`, `run.<script>.before`/`.exec`/`.after`, `run.<script>.if`, `version.before`/`.exec`/`.after` | **code** (`STEP_PATHS`) - left alone, called later by `run`/`version` |
+| `run.<script>`, `run.<script>.before`/`.exec`/`.after`, `run.<script>.if`, `version.before`/`.exec`/`.after`, `publish.before`/`.after`, `publish.<target>.before`/`.after` | **code** (`STEP_PATHS`) - left alone, called later by `run`/`version`/`publish` |
 | `plugins`, `commands`, `publishTargets`, and everything below them | **code** (`CODE_SUBTREES`) - a `Plugin`, a command and a target are functions all the way down |
 | everything else | **a value** - called by `interpolateConfig`, exactly where a `${{ }}` would be |
 
@@ -116,6 +116,15 @@ underneath, which is the general form of `+key` and the one thing an expression 
   `{ base: '${{ ["a","b"] }}', '+base': ['c'] }` gave `[['a','b'],'c']` while a literal `['a','b']`
   gave `['a','b','c']` - because the merge promoted the expression *string* to a list and
   interpolation only later turned that element into the array. Removed rather than fixed.
+- **`value` is the list form of what is underneath, and normalizing a scalar to a list decides
+  nothing new.** Every key `[...value, 'x']` is reached for is declared `X | X[]`, where the list is
+  the type and the scalar is shorthand. A boolean is the exception and is handed over as itself:
+  it is never a list nor a list's shorthand, and an object stand-in cannot be fixed up for it,
+  because `!` and `? :` have no hook to intercept.
+- **A value function is not just a nicer `${{ }}`.** An expression is a string, so it cannot carry
+  a real array or object back except as a sole expression, it is written in a language with no
+  editor support inside a quoted value, and nothing type-checks it. A function is checked by
+  TypeScript, refactorable, and can import whatever it needs.
 
 **A value function computes and returns; it must never act - and `FileScope` must never gain a way
 to.** Both halves are the same rule, and the rule is about *when*: this runs while the config
@@ -218,10 +227,14 @@ so none of them has anything a function could replace.
   anyway, and adds a second mechanism. A YAML `.rmanrc.yml` that `extends` a JS config **does** get
   that config's functions (measured), so a shared config package can use them on behalf of
   repositories that stay in YAML.
-- `.rmanrc.cjs` is checked before `.mjs`/`.js` and beats `.rmanrc.yml`. **`require('rman')` in a
-  `.cjs` is not safe on every supported Node**: rman is ESM-only and `require(esm)` arrived unflagged
-  in 22.12, while the engine floor is `>=22`. The `/** @type {import('rman').RmanConfig} */` form
-  imports nothing and always works - which is why `@panates/rman-node` uses it.
+- **A directory holds one config file, and two are an error** (`ConfigReader._findConfigSource`):
+  a `.rmanrc.cjs` beside a `.rmanrc.yml`, or any `.rmanrc*` beside a `package.json` with an `rman`
+  key, is refused naming both, because merging them would produce a config that is in neither file
+  under a precedence nothing states. (`.rmanrc.cjs` used to be checked before `.mjs`/`.js` and to
+  beat `.rmanrc.yml`.) **`require('rman')` in a `.cjs` is not safe on every supported Node**: rman
+  is ESM-only and `require(esm)` arrived unflagged in 22.12, while the engine floor is `>=22`. The
+  `/** @type {import('rman').RmanConfig} */` form imports nothing and always works - which is why
+  `@panates/rman-node` uses it.
 
 **Two things this fixed on the way, both of which were bugs on their own:**
 
@@ -246,3 +259,36 @@ version banana`). yargs rejects `parseAsync` with the handler's own error, not w
 `fail` handler throws - so marking only the latter `logged` left `runCli`'s catch printing the same
 line again on stderr. The `fail` handler marks the handler's error too now; pinned in `cli.spec.ts`
 ("a failing command"), whose control turns red without it.
+
+## Step objects: a step that says something about itself
+
+[`src/core/interfaces/run-step.ts`](../../packages/rman/src/core/interfaces/run-step.ts)
+(`RunStepObject`), `RunService`'s `assertStepObject` and `withTopoOf`. A step may be written as
+`{ command, topo?, if? }` beside the string and function forms, to carry a marker with it.
+
+- **One key, `command`, for both forms.** `run.<script>.exec` is already one key taking a shell
+  command or a function; a second name for the function case would be two spellings of one thing
+  plus a rule about which to use. The first draft did have one (`run`), and the config that drove
+  the feature - `@panates/rman-preset`'s build hook - reached for `command` without being asked.
+- **An unknown key is refused, which is most of what the check is for.** The plausible mistake is
+  `{ topo: true, script: 'tsc -b' }`: it reads perfectly well, and `script` is the name rman uses
+  for the *lifecycle* (`run.<script>`), not the step. Ignored, that step would silently run nothing
+  while the run reported success - the failure `normalizeScriptValue` was already rewritten once
+  to stop (above).
+- **A step's `topo` waits for each dependency's whole script, not for the same step in it.** That is
+  wider than strictly needed. The alternative - wait for the matching step in each dependency -
+  needs two packages' step lists to line up, and has no answer when they do not.
+- **`scopedTo`, not `repository.currentPackage`**, in the documented `if` example: only `scopedTo`
+  knows about `--from-root`.
+- **A function under `command` or `if`, at any depth inside a step slot, is still a step**
+  (`STEP_PATHS`' `*.command` / `*.if` entries). Measured on `@panates/rman-preset`, whose build hook
+  is exactly that: without the rule, every command in a repository extending it died with
+  `Config function in "run.build.after.command" ... failed` - the hook called with the config scope
+  while the config was merely being resolved. The measurement is also recorded beside the entries
+  in `config-paths.ts`.
+  - **`publish`'s hooks were missed when the list was written** (fixed 2026-12-11): they accept
+    step objects through the same `normalizeScriptValue`, but only `publish.before` / `.after` and
+    `publish.*.before` / `.after` were listed. A function under `command` there ran during
+    `rman list`, once per package, and a function `if` collapsed to the boolean it returned, which
+    reads as "no condition". A new hook slot that takes steps needs its `.command` and `.if`
+    entries too.

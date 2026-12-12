@@ -39,9 +39,11 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
   - **`--target`'s `choices` come from the registry**, and a name in `publish.target` that nothing
     implements is an error naming what *is* installed. That check used to be the type's job and can
     no longer be - see `PublishTarget` above.
-- **`claims` is where the `['npm']` default went, and it must stay per-ecosystem.** `npm`'s answer
-  is `pkg.provider === 'node'`; `docker` has none, so it is opt-in. The core cannot write either
-  down, which is exactly why the old hardcoded default was wrong for a Cargo package.
+- **`claims` is where the `['npm']` default went, and it must stay per-ecosystem.** `npm` answers
+  with `platforms: ['node']` and needs no `claims` of its own; `docker` has neither, so it is
+  opt-in - most packages in a repository are not images, and one outside it is left out of the
+  plan, not shown as `'skip'`. The core cannot write either down, which is exactly why the old
+  hardcoded default was wrong for a Cargo package.
 - **Which packages a target is asked about is `shipsTo`/`targetsOf`, never a second read of
   `publish.target`.** `DockerPublishService` and `ListService` both go through it, so `publish` and
   `rman list --json` cannot disagree about where a package ships.
@@ -228,6 +230,19 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
   was pushed as `<version>` and `latest`, a beta included - npm's `distTagFor` rule, missing on the
   other registry. The floating tag is now `latest` or the prerelease's identifier, and the plan's
   `detail` lists every tag so `--dry-run` shows it.
+- **An opted-in package without `publish.docker.image` is `'error'`, not a no-op.** Opting into the
+  target and forgetting its config is a clear, blocking misconfiguration; skipping it quietly would
+  let a release go out without the image and say nothing.
+- **docker's registry check reads any failure as "not published"** (`defaultImageExists`):
+  `docker manifest inspect` fails for a missing tag, no network and no login alike, and "is this
+  version out there" must not fail the run for a reason that is not an answer. The code comment
+  calls that every target's shape, and it no longer is: cloudflare's check shares it, npm's moved
+  off it with the E401 fix below and spm's was written without it (a failed lookup there is an
+  `'error'` entry), and `github-release` deliberately differs - only a 404 from GitHub means "not
+  released" (`GithubReleaseService`'s release lookup).
+- **A failed DockerHub description update after a push only warns** (9e18186). The image is on the
+  registry once the push succeeds; turning the entry into `'error'` then reported an image as
+  unpublished when it was out.
 - **`publish.cloudflare.variables`, not `vars`**: `vars` is reserved at every config level (the
   `${{ vars.x }}` scope), so a key by that name never reaches a target - and the type refused it
   first, since `CloudflarePublishOptions` cannot extend both that and `ScopedVars`. Any future

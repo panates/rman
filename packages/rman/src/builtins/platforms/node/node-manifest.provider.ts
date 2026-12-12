@@ -92,6 +92,9 @@ export class NodeManifestProvider implements ManifestProvider {
    * case: it resolves to the dependency's *current* version at publish time (see
    * `resolveWorkspaceRange`), so rewriting it would replace a live reference with a frozen one.
    * Only an explicit version after `workspace:` needs bumping, like a plain range.
+   *
+   * A plain range becomes `^<version>`, and an explicit `workspace:<range>` becomes
+   * `workspace:^<version>` - whatever operator it had (`~` included).
    */
   updateDependencyVersions(manifest: Manifest, bumped: ReadonlyMap<Package, string>): void {
     const versionByName = new Map([...bumped].map(([pkg, version]) => [pkg.name, version]));

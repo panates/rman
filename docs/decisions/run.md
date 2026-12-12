@@ -1,6 +1,6 @@
 # `run`, `list` and `clean`
 
-Design decisions moved out of `CLAUDE.md`. Covers `RunService` rows and steps, hooks composing, `run.<script>` key levels, question C, `CleanService`.
+Design decisions moved out of `CLAUDE.md`. Covers `RunService` rows and steps, a run's exit code, `forEachPackage` / `parallel`, hooks composing, `run.<script>` key levels, question C, `CleanService`.
 
 ## `clean` - in `rman-node`, not the core
 
@@ -198,6 +198,26 @@ four behaviours still fire.
   was asked, and exits zero. The monorepo root's own `<script>` never counts toward "defined": the
   root contributes only `pre`/`post` bookends, which is exactly why a `qc` defined solely there ran
   nothing while reporting success.
+- **A run fails on its tallies, never on the task tree's own promise** (`schedule` in
+  `run.service.ts`). A package's own `bail` aborts the tree, and with a sibling still in flight at
+  that moment the tree's promise *resolves*: `runScript` exited 0 on a run it had just reported as
+  failed, and not every time, since it came down to which packages were still running (measured:
+  exit codes `1 0 1 1 0` across five identical runs). The error is now thrown when the summary's
+  failed count is above zero, so one failed package fails the command every time.
+- **`forEachPackage` exists because `check` was a `for` loop.** `check` ran `await runBin(...)` per
+  package, which ignores `--parallel`, draws no panel, and had re-implemented `--bail`, the package
+  filters, the two-endings rule and a summary line - about sixty lines that had already drifted (its
+  tally counted packages a bail had skipped as successes). Measured on `panates/opra`: nineteen
+  packages at 0.4-0.9s each, eleven seconds of wall clock for work that is entirely independent.
+  - `fn` gets a bound `runBin` and `logger` because an imported `runBin` knows neither, and every
+    command reaching for one had to thread `cwd`, `app` and `logLevel` through by hand.
+  - **`topo` is off by default here, unlike `run`'s**: a sweep with an independent tool is the
+    common case, and a wait nobody asked for is the more expensive mistake.
+- **`parallel(tasks)` settles the tasks in flight before it rejects.** A plain `Promise.all`
+  rejects on the first failure while its siblings keep running, and with child processes behind
+  them output kept arriving after the command had reported and exited. It is the second thing to
+  reach for, not the first: a bare list of functions has no name for a panel row or a failure and
+  no dependency to order by.
 
 - **Question C** (`Repository.listStatus`): `dirty` (uncommitted) / `committed` (`git cherry` -
   committed but not pushed) / `clean`.

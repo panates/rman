@@ -6,14 +6,15 @@
 
 # RmanNodeConfig
 
-`.rmanrc` for a repository using this plugin: rman's own keys plus the ones above.
+`.rmanrc` for a Node repository: rman's own keys plus the ones above. The authoring alias for a
+config package that wants its type to say which keys it uses. It is `RmanConfig` with the same
+augmentation applied, so either annotation types `clean` and `publish.npm`.
 
 ```js
-// .rmanrc.mjs
+// .rmanrc.mjs - the `node` preset is laid under every root, so nothing names it
 import { defineConfig } from 'rman';
 
 export default defineConfig({
-  plugins: ['node'],
   '[*]': { clean: { include: 'build' }, publish: { npm: { directory: 'build' } } },
 });
 ```
@@ -40,6 +41,10 @@ every package under it, so a selector is how a statement stops being everyone's.
 In a monorepo a glob never matches the root, which is nobody's child - `"[/]"` addresses it.
 In a single-package repository the root is the one package, so `"[*]"` reaches it too.
 
+`"[platform:node]"` (or `"[platform:node,cargo]"`) speaks for every package of those
+technologies, by `Platform.name`, the root included. A package no technology claimed matches
+no platform block. `"[ws:*]"` and `"[workspace:*]"` are accepted and mean exactly `"[*]"`.
+
 ```yaml
 # the repository root's own .rmanrc.yml
 "[/]":
@@ -56,10 +61,19 @@ In YAML the quotes are **required**: a bare `[*]` parses as a flow sequence, and
 alias indicator. Precedence: the unmarked keys first, then these blocks **in the order they
 were written** - later wins. A directory level closer to the package wins over all of them.
 
-Recursive, mirroring the schema's own `"$ref": "#"`: whatever a `.rmanrc` may say about its own
-package it may say here about the ones it names - nested selectors included. Typed as
-`RmanConfig` rather than `unknown` so the contents are actually checked; `unknown` let any
-shape through, which is the opposite of the point.
+Recursive: whatever a `.rmanrc` may say about its own package it may say here about the ones
+it names - nested selectors included. **Nesting is an AND**: a nested block applies where its
+own audience and every audience it sits in all match. It narrows the audience without raising
+precedence - blocks are merged depth-first in declaration order, so a later sibling still wins.
+
+Refused when the config loads, naming the file:
+- a selector block under a setting (`"[*]" > run > build > "[pkg-*]"`);
+- `"[/]"` nested with a glob, either way round, and two platform blocks naming no technology in
+  common - pairs that could never match together;
+- `platform` inside a nested `"[/]"`, and `platform` or `name` inside a glob block.
+
+Inside `vars`, `plugins`, `platforms`, `commands` and `publishTargets` a bracketed key is data,
+not a selector.
 
 ## Properties
 
@@ -114,7 +128,8 @@ commits, its changelog lists them, and a publish target refuses to ship it while
 uncommitted changes.
 
 Each entry is a package **name, or a repository-relative directory**, as in `dependencies`. An
-entry naming no package is an error.
+entry naming no package is an error. A listed package is carried even when it takes a version
+of its own.
 
 **Example**
 
@@ -279,6 +294,11 @@ fails with no terminal to ask on (CI) unless `--yes` was given.
 
 Top level only: a `"[selector]"` block naming one is an error rather than a no-op.
 
+An inherited unmarked key behaves exactly as one written in this file: it reaches this
+directory and every package below it. So the same base inherited by the root is the
+repository's baseline, and inherited by a package's own `.rmanrc` is that package's. A base
+that must always mean the root writes `"[/]"`.
+
 </td>
 </tr>
 <tr>
@@ -421,6 +441,9 @@ managers' lockfiles in that nearest directory are an error. `ci`, `install` and 
 root's entry, `publish` each package's own. `deps` is the exception: it uses the root's
 lockfile first and this entry only when there is no lockfile, or two. The old bare string
 (`packageManager: pnpm`) is an error naming the spelling to use.
+
+An entry for a technology the repository does not load is ignored, so one shared preset can
+name several.
 
 </td>
 </tr>
@@ -567,6 +590,8 @@ saying so. A package's way in is `extends`.
 
 A plugin that cannot be loaded is an error, not a skip.
 
+**Always appends** across layers: a closer config adds plugins, never removes one.
+
 **Root level only**: an entry in a package's own `.rmanrc` is never seen.
 
 </td>
@@ -654,6 +679,9 @@ for "never distributed, by any target" (which `changelog` also reads).
 **The commands that *report* ignore it** - `list` still shows the package. `changed` follows
 `version`.
 
+Applied before `--deps`/`--dependents` expand the selection, so a dependency edge never brings
+a skipped package back in.
+
 </td>
 </tr>
 <tr>
@@ -686,6 +714,10 @@ reading them, so one `vars.image` gives each package its own.
 
 Like any unmarked key it reaches this directory and every package below it. A package (or a
 `"[selector]"` block) overrides it **per key**, so redefining one var keeps the rest.
+
+`vars` may also be declared inside any nested block (`run.vars`, `run.build.vars`) to scope
+that subtree - see `ScopedVars`. It is reserved at every level, so no script can be called
+`vars`.
 
 </td>
 </tr>

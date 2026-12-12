@@ -40,7 +40,8 @@ it; the caller sets its fields and the panel shows them on the next redraw.
 <td>
 
 **What the current step actually runs** - the shell command, or a function step's name - shown
-beside the label so a silent step says what it is.
+beside the label so a silent step says what it is. Set it as well as `status`. Changing it clears
+`lastLine`.
 
 </td>
 </tr>
@@ -64,6 +65,7 @@ beside the label so a silent step says what it is.
 
 Label of the step currently running, for work with more than one step (e.g. `run`'s
  npm-script steps) - omit `stepsTotal` entirely for single-step work like a plain command.
+ Changing it clears `lastLine`, so the previous step's output never sits under the new one.
 
 </td>
 </tr>

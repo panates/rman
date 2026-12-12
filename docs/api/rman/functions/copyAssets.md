@@ -24,7 +24,7 @@ is. `node_modules`, the output directory itself, `tsconfig*.json`, `package.json
 
 `rootDir` and `outDir` are read from `tsc --showConfig`, so values inherited through `extends`
 count. With no `rootDir`, the common directory of the compiled files is used, as `tsc` does.
-Existing files in `outDir` are overwritten.
+Existing files in `outDir` are overwritten. Dotfiles are not matched.
 
 ## Parameters
 
@@ -68,7 +68,9 @@ Error when `tsc --showConfig` fails or does not print a configuration.
 run: {
   build: {
     exec: 'tsc -b tsconfig-build.json',
-    after: ({ pkg, runBin }) => copyAssets({ tsconfig: path.join(pkg.dirname, 'tsconfig-build.json'), runBin }),
+    after: async ({ pkg, runBin }) => {
+      await copyAssets({ tsconfig: path.join(pkg.dirname, 'tsconfig-build.json'), runBin });
+    },
   },
 }
 ```

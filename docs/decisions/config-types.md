@@ -1,6 +1,6 @@
 # Config types: whoever reads a key declares it
 
-Design decisions moved out of `CLAUDE.md`. Covers `rman-config.interface.ts`, `RmanConfig` / `Resolved`, contributed keys, `packageManager`, `dependencies`, `PublishTarget`.
+Design decisions moved out of `CLAUDE.md`. Covers `rman-config.interface.ts`, `RmanConfig` / `Resolved`, `Package.rawConfig`, contributed keys, `packageManager`, `SystemInfo.Options`, `dependencies`, `PublishTarget`.
 
 ## Config types: whoever reads a key declares it
 
@@ -42,6 +42,13 @@ there is no second type to keep in step by hand.
 - Pinned in `config.spec.ts` ("the author view and the resolved view"), by `tsc` rather than mocha,
   with a control per claim: reverting the step guard, the every-level guard, the reader's type or
   the author's widening each turns a different assertion red.
+- **`Package.config` and `Package.rawConfig` are two fields rather than two stages of one**, because
+  they have different *types*: `config` is a `ResolvedConfig` by contract and is read everywhere, so
+  holding an uninterpolated config there for the window between the cascade and the bake would make
+  the type say something untrue at every reader. `Workspace` produces `rawConfig` when it cascades
+  the directory chain; `Repository` evaluates it into `config`. There was a `rawConfig` once before,
+  removed as a duplicate (`version` kept one to re-read its own hooks, which `DEFERRED_PATHS` made
+  unnecessary); this one is the handoff between two steps that produce different things.
 
 **A command-owned key is declared by the command**, not centrally: `version.*` lives in
 `version.command.ts`, `publish.*` in `publish.command.ts`, and `CommandContribution` assembles the
@@ -77,8 +84,14 @@ is what no command owns: `plugins`, `vars`, `logLevel`, `allowBranch`, `ignoreBr
   `RmanNodeConfig` could never do - the reader holds a `Package`, and `Package.config` is the core's
   type. The augmentation is evaluated where it is used, so `clean` is typed at the place it is
   read.
-- **`RmanNodeConfig` (exported from `rman`, with its own `defineConfig`) is the authoring name** - so the import that carries the augmentation is explicit instead of a side effect someone
-  has to remember. Named, not a second `RmanConfig`: one name per meaning.
+- **`RmanNodeConfig` (exported from `rman`, with its own `defineConfig`) is an authoring name, and
+  no longer a necessary one.** It was introduced so the import that carried the augmentation would
+  be explicit instead of a side effect someone had to remember. Since `node` moved into rman the
+  augmentation is part of rman's own program and no import has to carry it: `RmanNodeConfig` is
+  `RmanConfig` with the same augmentation applied (`interface RmanNodeConfig extends RmanConfig
+  {}`), so either annotation types `clean` and `publish.npm`. The alias stays only for a config
+  package that wants the name to say which keys it uses. Named, not a second `RmanConfig`: one name
+  per meaning.
 - **One `declare module` block per *package name*, or the others stop applying** - measured while
   the plugin shipped separately: a second `declare module 'rman'` silently disabled the first, and
   `SystemInfo.PackageManager` went unresolved at four call sites with nothing pointing at the cause.
@@ -171,6 +184,15 @@ is what no command owns: `plugins`, `vars`, `logLevel`, `allowBranch`, `ignoreBr
       - An explicit `deps.minAge` or `--min-age` replaces it, exclusions included - someone decided.
       - The check is now fractional (`minutes < rule`), which is the same answer as the old
         `floor(days) < minAge` for every whole-day `minAge`.
+- **`SystemInfo.Options` holds nothing language-specific, and that is the point** - the
+  `rman info` half of the rule `packageManager` follows. There is no `packageManager` option in the
+  core: the core has no opinion about npm, so a Cargo repository cannot end up reporting
+  `npm: Not Found` - a wrong answer, not a missing feature. The node built-in adds `packageManager`
+  by augmenting `Options` and wrapping `getSystemInfo` (`augmentSystemInfo()`); `Options.repository`
+  exists only to give an augmentation somewhere to read a setting from, and `Options.envinfo`
+  merges *over* the defaults so an augmentation can replace `Binaries` instead of only appending.
+  `envinfo` runs with `showNotFound`, because without it a configured but uninstalled binary is
+  omitted - indistinguishable from never having asked.
 - **`dependencies` is core, and must stay.** It layers on top of whatever
   the plugin's manifest provider read, and it is the only way a repository with *no* provider has a
   graph at all - a repo whose manifests rman cannot read can still state its edges by hand.

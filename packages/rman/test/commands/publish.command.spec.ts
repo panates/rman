@@ -636,6 +636,30 @@ describe('commands/publish: order, recap and the job summary', () => {
     expect(calls.filter(c => c.method === 'applyPlan').map(c => c.target)).toEqual(['reg', 'image']);
   });
 
+  /**
+   * **A function inside a step object is a step here too**, as it is under `run` and `version`:
+   * `{ command: fn }` at `publish.before` or `publish.<target>.after` is called by `publish` with a
+   * step context, never while the config loads. Without `STEP_PATHS` entries for these paths it
+   * was taken for a value function and called with the config scope on every command - and a
+   * function `if` collapsed to the boolean it returned, which reads as "no condition".
+   */
+  it('runs a function under a step object\'s "command" at publish time, not while the config loads', async () => {
+    const probe = hookRepo({});
+    const dir = probe.dir;
+    fs.rmSync(path.join(dir, '.rmanrc'));
+    const log = JSON.stringify(path.join(dir, 'hooks.log'));
+    const step = (word: string) =>
+      `{ command: ctx => require('fs').appendFileSync(${log}, '${word} ' + (ctx.pkg ? ctx.pkg.name : 'NO-PKG') + '\\n') }`;
+    fs.writeFileSync(
+      path.join(dir, '.rmanrc.cjs'),
+      `module.exports = { '[*]': { publish: { target: ['reg'], before: [${step('before')}], reg: { after: [${step('reg-after')}, { if: () => false, ...${step('SKIPPED')} }] } } } };\n`,
+    );
+    await captureLogs(() => runCli({ cwd: dir, argv: ['list'] }));
+    expect(probe.log()).toEqual([]);
+    await captureLogs(() => runCli({ cwd: dir, argv: ['publish', '--yes'] }));
+    expect(probe.log()).toEqual(['before pkg-a', 'reg-after pkg-a']);
+  });
+
   /** A failing `before` fails the package and publishes nothing of it - the reason is the step's. */
   it("fails the package when publish.before fails, and runs neither the targets' hooks nor publish.after", async () => {
     const probe = hookRepo({});

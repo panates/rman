@@ -29,12 +29,14 @@ const config = {
    *  the command is built - see `targetOption`. */
   target: {
     target: 'both',
-    describe: 'The largest move a dependency may make',
+    describe: 'The largest move a dependency may make - --target also overrides every .rmanrc "deps.targets" glob',
     type: 'string',
   },
   reject: {
     target: 'both',
-    describe: 'Leave the dependencies matching these globs alone (repeatable)',
+    describe:
+      'Leave the dependencies matching these globs alone (repeatable) - --reject adds to .rmanrc ' +
+      '"deps.reject" rather than replacing it',
     type: 'string',
     array: true,
   },
@@ -47,7 +49,9 @@ const config = {
   },
   types: {
     target: 'config',
-    describe: "The dependency kinds to look at, in the ecosystem's own words - default: every kind",
+    describe:
+      "The dependency kinds to look at, in the ecosystem's own words (npm: prod, dev, optional, peer, " +
+      'or the field names) - default: every kind',
     type: 'string',
     array: true,
   },

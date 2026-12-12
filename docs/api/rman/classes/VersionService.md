@@ -72,10 +72,6 @@ reaches the network on its own otherwise.
 Only `'bump'` entries are written. A monorepo root's entry is not a release: its version is
 written and committed alone, with no package in the commit.
 
-**`'error'` entries are not checked.** A plan with one is still applied for every `'bump'`
-entry, which releases part of the repository. Refuse such a plan before calling this, as
-`rman version` does.
-
 For each bumped package, in this order: the `before` hook; the new version and the sibling
 ranges in the manifest; the `exec` hook; the manifest saved; the Dockerfile
 `org.opencontainers.image.version` label and the `.rmanrc "version.stamp"` files rewritten; the
@@ -137,6 +133,11 @@ What was written, committed, tagged and pushed.
 
 #### Throws
 
+Error before anything is written when an entry's status is `'error'`, naming each such
+package and its reason.
+
+#### Throws
+
 Error before anything is written when a `version.stamp` file exists but holds no
 version its ecosystem can rewrite, unless the entry is `optional`.
 
@@ -158,7 +159,6 @@ and tags and the command to push them.
 
 ```ts
 const plan = await VersionPlanService.getPlanner(app).getPlan(repository);
-if (plan.some(e => e.status === 'error')) throw new Error('The version plan has errors');
 const result = await app.getService('version').applyPlan(plan, { changelog: true });
 console.log(result.tags.map(t => t.name));
 ```

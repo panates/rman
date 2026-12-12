@@ -19,7 +19,7 @@
  * **Registry, not service.** The distinction is multiplicity: a registry is for a question whose
  * answer is the *sum* of what was contributed (every provider's bin directories, the first provider
  * that recognizes a directory). A question with exactly one answer is a service, replaceable
- * through `RmanApplication.getService`. */
+ * through `RmanApplication.setService`. */
 export class Registry<T> implements Iterable<T> {
   private readonly items: T[] = [];
 

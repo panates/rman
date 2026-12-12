@@ -185,7 +185,8 @@ export function fromRootOption(verb: string) {
 
 /** Adds `--scope`/`--ignore`/`--platform`/`--deps`/`--dependents` to a yargs builder, the same
  *  shape and describe text in every command that supports them. */
-/* Mirrors `run.command.ts`'s own `applyRunOptions`. */
+/* One place for these five options, so every command that filters packages declares and describes
+ * them the same way. */
 export function applyPackageFilterOptions<T>(cmd: Argv<T>): Argv<T> {
   return cmd
     .option('scope', {
@@ -385,7 +386,7 @@ function platformNames(value: string | string[], packages: Package[]): Set<strin
       `--platform "${name}" matches no package in this repository. ` +
         (present.size
           ? `It holds: ${[...present].sort().join(', ')}.`
-          : 'No package here belongs to a platform - its ".rmanrc" names no "plugins".'),
+          : 'No package here belongs to a platform - no technology claims it (".rmanrc" "platforms" or "extends").'),
     );
   }
   return new Set(wanted);

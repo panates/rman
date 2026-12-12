@@ -6,6 +6,7 @@ import { Service } from '../core/classes/service.js';
 import { ConfigInterpolator } from '../core/config/config-interpolator.js';
 import { Manifest } from '../core/interfaces/manifest.js';
 import type { RunStepValue } from '../core/interfaces/run-step.js';
+import type { ConfigScope } from '../interfaces/config-scope.interface.js';
 import { GitHelper } from '../utils/git.js';
 import { ROOT_SELECTOR } from '../utils/package-filter.js';
 import { isCalendarVersion, releasesPerGroup, repositoryReleaseTag } from '../utils/release-version.js';
@@ -48,10 +49,6 @@ export class VersionService extends Service {
    * Only `'bump'` entries are written. A monorepo root's entry is not a release: its version is
    * written and committed alone, with no package in the commit.
    *
-   * **`'error'` entries are not checked.** A plan with one is still applied for every `'bump'`
-   * entry, which releases part of the repository. Refuse such a plan before calling this, as
-   * `rman version` does.
-   *
    * For each bumped package, in this order: the `before` hook; the new version and the sibling
    * ranges in the manifest; the `exec` hook; the manifest saved; the Dockerfile
    * `org.opencontainers.image.version` label and the `.rmanrc "version.stamp"` files rewritten; the
@@ -69,6 +66,8 @@ export class VersionService extends Service {
    *    none under `githubRelease.perGroup`.
    *
    * @returns What was written, committed, tagged and pushed.
+   * @throws Error before anything is written when an entry's status is `'error'`, naming each such
+   * package and its reason.
    * @throws Error before anything is written when a `version.stamp` file exists but holds no
    * version its ecosystem can rewrite, unless the entry is `optional`.
    * @throws Error when the calendar release tag already exists (a second release in the same
@@ -80,7 +79,6 @@ export class VersionService extends Service {
    * @example
    * ```ts
    * const plan = await VersionPlanService.getPlanner(app).getPlan(repository);
-   * if (plan.some(e => e.status === 'error')) throw new Error('The version plan has errors');
    * const result = await app.getService('version').applyPlan(plan, { changelog: true });
    * console.log(result.tags.map(t => t.name));
    * ```
@@ -93,6 +91,13 @@ export class VersionService extends Service {
     options: VersionService.ApplyOptions = {},
   ): Promise<VersionService.ApplyResult> {
     const repository = this.repository;
+    const errors = plan.filter(e => e.status === 'error');
+    if (errors.length) {
+      throw new Error(
+        `The version plan has ${errors.length} entr${errors.length === 1 ? 'y' : 'ies'} that cannot be versioned: ` +
+          errors.map(e => `${e.package.name} (${e.reason ?? 'error'})`).join(', '),
+      );
+    }
     const git = new GitHelper({ cwd: repository.dirname });
     // The root's own entry is only ever a real package to write/commit like any other when this
     // *isn't* a monorepo (see `getPlan`) - in a monorepo it's the separate, purely informational
@@ -139,9 +144,7 @@ export class VersionService extends Service {
           VERSION_LIFECYCLE,
           slot,
           RunService.normalizeScriptValue(
-            /** `at`: the path is what tells a step function from a value one, and this is a fragment -
-             *  without it a function here was called while the hook was being prepared. */
-            interpolator.interpolate({ config: pkg.config?.version?.[slot], scope, at: ['version', slot] }),
+            this.resolveHook(interpolator, pkg.config?.version?.[slot], slot, scope),
             `version.${slot}`,
             /** A version hook runs for one package around its own version write - there is no
              *  package graph here to wait on, so `topo` is refused rather than silently ignored. */
@@ -384,6 +387,28 @@ export class VersionService extends Service {
     }
     return { entries: plan, updated: bumped, commits, tags: tagged, pushed };
   }
+
+  /**
+   * Evaluates one `version.<slot>` hook against `scope`, which binds `pkg.targetVersion`: the first
+   * pass resolves the hook, and a second resolves what `defer(...)` in it left for later.
+   */
+  /* **Wrapped in `{ [slot]: value }` before either pass.** The marks pass one leaves for pass two
+   * live on the object or list holding a deferred value, so a hook that is a bare string has
+   * nowhere to carry one - and `resolveDeferred` handed a bare string interpolates it outright,
+   * which would evaluate a second time the literal `${{` a `${{ "${{" }}` escape produced.
+   *
+   * `at` is what tells a step function from a value one: without it a function here was called
+   * while the hook was being prepared. */
+  protected resolveHook(
+    interpolator: ConfigInterpolator,
+    value: unknown,
+    slot: 'before' | 'exec' | 'after',
+    scope: ConfigScope,
+  ): unknown {
+    const pass1 = interpolator.interpolate({ config: { [slot]: value }, scope, at: ['version'] });
+    if (!interpolator.hasDeferred(pass1)) return pass1[slot];
+    return interpolator.resolveDeferred({ config: pass1, scope, at: ['version'] })[slot];
+  }
 }
 
 /** Types used by {@link VersionService}. */
@@ -395,11 +420,18 @@ export namespace VersionService {
      *  the release go up in one atomic push. Nothing is pushed when no package was bumped. */
     push?: boolean;
     /** Overrides `.rmanrc version.commitMessage` (and the built-in default) for every group's
-     *  commit this run produces - `{version}` is still substituted the same way. */
+     *  commit this run produces - `{version}` and `{name}` (the packages' names, comma-separated)
+     *  are still substituted the same way. A commit whose packages get different versions takes the
+     *  message as given, with nothing substituted. */
     message?: string;
     /** Also writes each bumped package's `CHANGELOG.md` (via `ChangelogService.generateToFile`,
      *  scoped to just the packages this run actually bumped) and folds those file changes into the
-     *  same per-group commit, instead of requiring a separate `rman changelog --write` run. */
+     *  same per-group commit, instead of requiring a separate `rman changelog --write` run.
+     *
+     *  A monorepo root whose version moves gets its own changelog too, carried by its sync commit
+     *  unless a group commit already carries that file. Under `changelog.groupBy: 'group'` a group's
+     *  members share one file, written once. Each entry covers the commits since the package's
+     *  pre-bump tag, or `changelog`'s own default boundary when that tag does not exist. */
     changelog?: boolean;
     /** Where the shell steps of `version.before`/`.exec`/`.after` write: `'stderr'` for a caller
      *  whose stdout is a document - `version --yes --json`. Default: the inherited stdout. */
@@ -624,7 +656,7 @@ export namespace VersionService {
 }
 
 /**
- * The lifecycle name `runVersionScript` asks the contributed step sources about. `'version'` because
+ * The lifecycle name `applyPlan`'s version hooks ask the contributed step sources about. `'version'` because
  * that is what the operation is called - which npm then spells `preversion`/`version`/`postversion`
  * on its own, since `pre`/`post` is its convention and its source knows it. Another ecosystem's
  * source is free to answer this name however it spells the same idea.

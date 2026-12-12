@@ -74,6 +74,9 @@ When the current directory is inside a package, only that package runs unless `f
 set. A package its own `.rmanrc "skip"` excludes never runs. When no package matches, it logs
 "No package matched." and returns without an error.
 
+No `.rmanrc "run.<script>"` block is read: each option is one setting for the whole run, with
+no per-package override.
+
 #### Parameters
 
 <table>

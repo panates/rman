@@ -68,7 +68,7 @@ Runs `tsc` - a function step's own `ctx.runBin`, which already resolves the repo
 <td>
 
 The tsconfig the build compiles with - its `rootDir` and `outDir` say where the files are and
- where they go. Pass an absolute path: a relative one is resolved from the process directory.
+ where they go. A relative path is resolved from the process directory.
 
 </td>
 </tr>

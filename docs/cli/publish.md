@@ -359,7 +359,8 @@ Each `'publish'` entry builds and pushes `<image>:<version>` and a floating tag 
 plus any `publish.docker.tags`; the plan shows every tag beside the package; whether the tag already exists (`docker manifest inspect`) decides
 `'publish'` vs `'up-to-date'`, the same idea `npm view` serves on the npm side. A
 `publish.docker.readme` file (default `DOCKER_README.md`, relative to the package's own directory),
-if present, updates the DockerHub repository's description afterward.
+if present, updates the DockerHub repository's description afterward. If that update fails, the
+image still counts as published and a warning goes to stderr.
 
 More of `docker buildx build`, each optional:
 

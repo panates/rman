@@ -9,6 +9,10 @@ import type { RunStepValue } from './run-step.js';
  * **Where a package's artifact ships, as a contribution** - one answer to "is this version on the
  * registry, and how do I push it", registered by a plugin and used by the `publish` command.
  *
+ * A config contributes targets through its `publishTargets` key, in declaration order. The core
+ * registers `docker`, `cloudflare` and `spm`; the `node` built-in contributes `npm`
+ * ({@link NpmPublishTarget}).
+ *
  * A target owns three things:
  *
  * - **Which packages are its own by default** (`platforms`, `claims`).
@@ -42,8 +46,8 @@ export interface PublishTarget {
   /**
    * This target's own flags, merged into `publish`'s options.
    *
-   * Flat, not namespaced; two targets declaring the same name are refused by the command. Name a
-   * flag for the target when it genuinely belongs to one (`--docker-namespace`).
+   * Flat, not namespaced; two targets declaring the same name make `publish` throw, naming both.
+   * Name a flag for the target when it genuinely belongs to one (`--docker-namespace`).
    */
   /* Flat, not namespaced: `--tag` reads better than `--npm-tag`, and two targets colliding on a
    * name is refused loudly by the command rather than resolved by a rule nobody would remember. */
@@ -97,6 +101,9 @@ export interface PublishTarget {
    *
    * `publish.skip` is the core's and is asked before this (see `skipReasonFor`); a target answers
    * only what is its own, such as npm's `private`.
+   *
+   * A target implementing it should call the same function from its own `getPlan`, or `rman list`
+   * and the plan can disagree about which packages ship.
    */
   /* **What `rman list` greys out**, and why it is a member rather than a call to `getPlan`: a plan
    * asks the registry, one round trip per package, and an inventory must not. So the rule has to be
@@ -152,6 +159,8 @@ export namespace PublishTarget {
     readonly args: Record<string, any>;
   }
 
+  /** The options every target shares - the package filters plus `ignoreDirty` - read off argv
+   *  once by `publish`. */
   export interface Options extends PackageFilterOptions {
     /** A package with uncommitted local changes is excluded (`'skip'`) instead of aborting the
      *  whole plan (`'error'`). */
@@ -269,7 +278,8 @@ export function shipsTo(pkg: Package, target: PublishTarget): boolean {
   return !!target.platforms?.length;
 }
 
-/** Every registered target `pkg` ships to, in registration order. */
+/** Every registered target `pkg` ships to, in registration order. Ask this (or `shipsTo`) rather
+ *  than reading `publish.target`, so a caller agrees with `publish` and `rman list`. */
 /* The single answer to "where does this package go", so `publish` and `list --json` cannot
  * disagree about it. */
 export function targetsOf(app: RmanApplication, pkg: Package): PublishTarget[] {

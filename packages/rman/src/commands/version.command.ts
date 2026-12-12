@@ -87,7 +87,8 @@ const config = {
     describe:
       "Also write each bumped package's CHANGELOG.md (same as running changelog --write " +
       'separately) and fold it into the same commit as its version bump. Default: .rmanrc ' +
-      '"version.changelog", or false - --no-changelog forces it off even when that\'s true.',
+      '"version.changelog" (root-level only), or false - --no-changelog forces it off even when ' +
+      "that's true.",
     type: 'boolean',
   },
   /** Makes the bump a prerelease with this identifier - as a flag for one prerelease, or as
@@ -115,7 +116,8 @@ const config = {
     target: 'config',
     describe:
       'Whether this package takes a version at all. Unset, a package kept out of publishing ' +
-      '(publish.skip, or private) is left out; true leaves out one that publishes, false versions ' +
+      '(publish.skip, or every target leaving it out, like a private npm package) is left out; true ' +
+      'leaves out one that publishes, false versions ' +
       'one that does not.',
     type: 'boolean',
   },
@@ -125,7 +127,7 @@ const config = {
       'The commit message for each group this run commits - "{version}" and "{name}" (the ' +
       "packages' names, comma-separated) are substituted when a commit's own group shares one " +
       'version. Default "chore(release): v{version}" with one version line, and ' +
-      '"chore(release): <name>@<version>, ..." with several.',
+      '"chore(release): <name>@<version>, ..." with several. Root-level only.',
     type: 'string',
   },
   cascade: {
@@ -168,7 +170,8 @@ const config = {
       "Keep this package's Dockerfile org.opencontainers.image.version label in step with the " +
       'version being written. Per-package cascaded. Default true - the label is by specification ' +
       'the version of the packaged software, so there is only one correct value and "version" is ' +
-      'what knows it. Only ever rewrites a label the Dockerfile already declares.',
+      'what knows it. Only ever rewrites a label the Dockerfile already declares, in the file ' +
+      'publish.docker.dockerfile names.',
     type: 'boolean',
   },
 } satisfies Record<string, RmanConfig.CommandOption>;

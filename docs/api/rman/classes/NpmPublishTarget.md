@@ -103,8 +103,8 @@ The name `publish.target` and `--target` use, and the label printed beside a pac
 
 This target's own flags, merged into `publish`'s options.
 
-Flat, not namespaced; two targets declaring the same name are refused by the command. Name a
-flag for the target when it genuinely belongs to one (`--docker-namespace`).
+Flat, not namespaced; two targets declaring the same name make `publish` throw, naming both.
+Name a flag for the target when it genuinely belongs to one (`--docker-namespace`).
 
 </td>
 </tr>

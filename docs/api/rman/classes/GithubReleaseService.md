@@ -154,9 +154,13 @@ such release", is `'error'` too.
   the tags.
 - Only a 404 from GitHub means "not released". The lookup needs `GITHUB_TOKEN` or `GH_TOKEN` in
   the environment; without one the entry is `'error'`. `deps.releaseExists` replaces the lookup.
+- The dirty check comes before the tag check, so with `ignoreDirty` a dirty tree is `'skip'`
+  even when the tag is missing.
 - Under `githubRelease.perGroup` there is one entry per version group, the followed group
-  first. A group whose tag is missing is `'skip'`; when every group's tag is missing, the plan is
-  one `'error'` entry.
+  (`githubRelease.latest`) first; with several groups and no `latest` naming one of them, the
+  plan is one `'error'` entry. Each entry's version is the highest of its members'. A group
+  whose members would be tagged under several names is `'error'`. A group whose tag is missing
+  is `'skip'`; when every group's tag is missing, the plan is one `'error'` entry.
 
 Problems are reported as `'error'` entries, not thrown.
 

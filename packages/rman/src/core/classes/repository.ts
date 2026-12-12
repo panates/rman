@@ -264,16 +264,6 @@ export class Repository extends Package {
   }
 
   /**
-   * Resolves the effective rman config for the repository root and every package, cascading
-   * root → intermediate directories → package directory, so a `.rmanrc` placed anywhere along
-   * that path overrides the levels above it.
-   *
-   * Each package is resolved *by name* as well as by directory, since that is what a `"[selector]"`
-   * block matches against - see `resolveConfig`. The root package is resolved by name too: in a
-   * single-package repository it *is* the one package, so `"[*]"` has to reach it; in a monorepo
-   * nothing under `getPackages()` is the root, so only its own unmarked config applies.
-   */
-  /**
    * Gives every package its `repository`, and hangs the `parent`/`children` tree off the walk that
    * found them - before any config is resolved, since a config expression or a provider may already
    * want to navigate from a package outwards.
@@ -332,12 +322,23 @@ export class Repository extends Package {
    * reads its own hooks straight off it and interpolates them once `pkg.targetVersion` exists. */
   protected async _resolveConfigs(): Promise<void> {
     const interpolator = new ConfigInterpolator();
-    const bake = (pkg: Package): ResolvedConfig =>
-      interpolator.interpolate({
+    const bake = (pkg: Package): ResolvedConfig => {
+      const config = interpolator.interpolate({
         config: pkg.rawConfig,
         scope: this.configScope(pkg),
         skip: DEFERRED_PATHS,
       }) as ResolvedConfig;
+      /** Loudly: nothing runs a second pass over the loaded config, so a `defer(...)` outside a
+       *  version hook would reach a shell as a raw `${{ ... }}`. */
+      const deferred = interpolator.deferredPath(config);
+      if (deferred) {
+        throw new Error(
+          `"${deferred}" of ${pkg.name} uses defer(...), which is resolved only in ` +
+            `"version.before", "version.exec" and "version.after" - nothing evaluates it anywhere else.`,
+        );
+      }
+      return config;
+    };
 
     this.config = bake(this.rootPackage);
     for (const pkg of this.packages) pkg.config = bake(pkg);

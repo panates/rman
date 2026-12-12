@@ -38,9 +38,10 @@ Options of `VersionPlanService.getPlan`. The inherited fields select packages by
 <td>
 
 One of the root scheme's own `bumpNames` (applied to every group that has real changes) or a
- concrete version it recognizes (applied as the literal new version wherever something
- changed) - either way, this replaces auto-detection entirely. Omit to auto-detect the bump
- per group from conventional-commit subjects since each package's/group's last release tag.
+ concrete version it recognizes (the new version of every group with an eligible package,
+ changed or not) - either way, this replaces auto-detection entirely. Omit to auto-detect the
+ bump per group from conventional-commit subjects since each package's/group's last release
+ tag.
 
 </td>
 </tr>

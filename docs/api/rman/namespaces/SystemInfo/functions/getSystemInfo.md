@@ -11,6 +11,8 @@ function getSystemInfo(options?): Promise<SystemInfo>;
 ```
 
 What this machine is, in terms true of any repository: OS, CPU, memory, shell, Node, git.
+`options.envinfo` categories are merged over these. A binary that was asked for but is not
+installed is reported as `"Not Found"` rather than left out.
 
 ## Parameters
 

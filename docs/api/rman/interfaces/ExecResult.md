@@ -32,8 +32,8 @@ What [exec](../functions/exec.md) resolves with.
 </td>
 <td>
 
-The exit code. `null` when the child was ended by a signal, which is not treated as a
- failure.
+The exit code. A child ended by a signal gets `128 +` the signal's number (143 for
+ `SIGTERM`), as a shell reports it, and fails. A child that could not be spawned gets 1.
 
 </td>
 </tr>

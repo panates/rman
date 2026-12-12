@@ -31,6 +31,21 @@ describe('utils/exec', () => {
     expect(result.error).toBeInstanceOf(Error);
   });
 
+  /* A child ended by a signal resolved as a success, with `code` null - a step killed mid-run
+   * counted as passed. */
+  it('treats a child ended by a signal as a failure, with a numeric code', async () => {
+    await expect(exec('kill -TERM $$')).rejects.toThrow(/SIGTERM/);
+    const result = await exec('kill -TERM $$', { throwOnError: false });
+    expect(result.code).toBe(143);
+    expect(result.error?.message).toMatch(/SIGTERM/);
+  });
+
+  it('gives a spawn failure a numeric code', async () => {
+    const result = await exec('echo hi', { cwd: path.join(os.tmpdir(), 'rman-no-such-dir-xyz'), throwOnError: false });
+    expect(typeof result.code).toBe('number');
+    expect(result.error).toBeDefined();
+  });
+
   it('respects the cwd option', async () => {
     const dir = mkTmp();
     const result = await exec('pwd');

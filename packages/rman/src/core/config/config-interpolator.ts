@@ -170,8 +170,22 @@ export class ConfigInterpolator {
   /** Whether anything under `config` is waiting for {@link resolveDeferred} - `false` for every
    *  config that never writes `defer(...)`, so the second pass can be skipped. */
   hasDeferred(config: unknown): boolean {
-    if (!isPlainObject(config)) return false;
-    return (config as Record<symbol, unknown>)[DEFERRED] !== undefined;
+    return this._deferredMarks(config) !== undefined;
+  }
+
+  /**
+   * The key path of the first value under `config` that is waiting for {@link resolveDeferred},
+   * dotted (`run.deploy`, list indices dropped) - `undefined` when nothing is.
+   */
+  deferredPath(config: unknown): string | undefined {
+    const at: string[] = [];
+    let node = config;
+    for (let marks = this._deferredMarks(node); marks; marks = this._deferredMarks(node)) {
+      const key = Object.keys(marks)[0]!;
+      if (!Array.isArray(node)) at.push(key);
+      node = (node as Record<string, unknown>)[key];
+    }
+    return at.length ? at.join('.') : undefined;
   }
 
   /** The V8 context an expression is evaluated in - a clean scope holding only `scope`'s bindings. */
@@ -201,7 +215,19 @@ export class ConfigInterpolator {
       return this._callValueFn(value as (arg: unknown) => unknown, context, at);
     }
     if (typeof value === 'string') return this._interpolateString(value, context, at);
-    if (Array.isArray(value)) return value.map((item, i) => this._walk(item, scope, context, [...at, i], skip));
+    if (Array.isArray(value)) {
+      /** Marked per item, as an object is per key: a literal `${{` another item produced must not be
+       *  evaluated by pass two because one item beside it deferred. */
+      const deferredItems: Record<string, true> = {};
+      const result = value.map((item, i) => {
+        const before = this.deferCount;
+        const out = this._walk(item, scope, context, [...at, i], skip);
+        if (this.deferCount > before) deferredItems[i] = true;
+        return out;
+      });
+      this._markDeferred(result, deferredItems);
+      return result;
+    }
 
     if (value && typeof value === 'object') {
       const chain = (value as Record<symbol, unknown>)[PREVIOUS_VALUES] as Record<string, PreviousValue> | undefined;
@@ -486,7 +512,7 @@ export class ConfigInterpolator {
   /** Records which of `node`'s keys deferred, invisibly to anything but pass two. */
   /* **Non-enumerable**, like `ORIGINS` and `PREVIOUS_VALUES`: `expect`'s `toEqual` compares symbol
    * properties, and `js-yaml` and `JSON.stringify` would otherwise carry it into `rman config`. */
-  protected _markDeferred(node: Record<string, unknown>, keys: Record<string, true>): void {
+  protected _markDeferred(node: object, keys: Record<string, true>): void {
     if (!Object.keys(keys).length) return;
     Object.defineProperty(node, DEFERRED, { value: keys, enumerable: false, configurable: true });
   }
@@ -495,16 +521,22 @@ export class ConfigInterpolator {
    *  left exactly as it is. */
   protected _walkDeferred(value: unknown, context: vm.Context, at: Path): unknown {
     if (typeof value === 'string') return this._interpolateString(value, context, at);
-    if (Array.isArray(value)) return value.map((item, i) => this._walkDeferred(item, context, [...at, i]));
-    if (!isPlainObject(value)) return value;
-
-    const marks = (value as Record<symbol, unknown>)[DEFERRED] as Record<string, true> | undefined;
+    const marks = this._deferredMarks(value);
     if (!marks) return value;
-    const result: Record<string, unknown> = { ...value };
+    if (Array.isArray(value)) {
+      return value.map((item, i) => (marks[i] ? this._walkDeferred(item, context, [...at, i]) : item));
+    }
+    const result: Record<string, unknown> = { ...(value as Record<string, unknown>) };
     for (const key of Object.keys(marks)) {
-      result[key] = this._walkDeferred(value[key], context, [...at, key]);
+      result[key] = this._walkDeferred((value as Record<string, unknown>)[key], context, [...at, key]);
     }
     return result;
+  }
+
+  /** The keys (or list indices) of `node` that pass one marked as deferred, if any. */
+  protected _deferredMarks(node: unknown): Record<string, true> | undefined {
+    if (!Array.isArray(node) && !isPlainObject(node)) return undefined;
+    return (node as Record<symbol, unknown>)[DEFERRED] as Record<string, true> | undefined;
   }
 
   protected _withOrigin<T>(origin: string | undefined, body: () => T): T {

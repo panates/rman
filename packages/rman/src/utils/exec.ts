@@ -1,4 +1,5 @@
 import { spawn, type SpawnOptions } from 'node:child_process';
+import os from 'node:os';
 import type { RmanApplication } from '../core/application.js';
 import { BinPath } from './bin-path.js';
 import { trackChild } from './child-tracker.js';
@@ -40,8 +41,8 @@ export interface ExecOptions {
 
 /** What {@link exec} resolves with. */
 export interface ExecResult {
-  /** The exit code. `null` when the child was ended by a signal, which is not treated as a
-   *  failure. */
+  /** The exit code. A child ended by a signal gets `128 +` the signal's number (143 for
+   *  `SIGTERM`), as a shell reports it, and fails. A child that could not be spawned gets 1. */
   code?: number;
   /** Set when the command failed - a non-zero exit, or the shell could not be spawned. Only seen
    *  with `throwOnError: false`; otherwise the promise rejects with it. */
@@ -59,7 +60,8 @@ export interface ExecResult {
  * spawns with no shell - so an interpolated value holding a space stays one argument and one
  * holding `;` stays data.
  *
- * @throws Error `Command failed (<code>)` on a non-zero exit, or the spawn error, unless
+ * @throws Error `Command failed (<code>)` on a non-zero exit, `Command was killed by <signal>` when
+ *   a signal ended the child, or the spawn error, unless
  *   `throwOnError` is `false`.
  */
 /* **It takes no argv and the shell is not optional**, deliberately: an `argv`/`shell: false` pair
@@ -118,7 +120,7 @@ export async function exec(command: string, options?: ExecOptions): Promise<Exec
       processLines('', 'stderr', true);
       if (resolved) return;
       resolved = true;
-      result.code = err.code || 1;
+      result.code = typeof err?.errno === 'number' && err.errno > 0 ? err.errno : 1;
       result.error =
         typeof err === 'string'
           ? new Error(err)
@@ -128,13 +130,18 @@ export async function exec(command: string, options?: ExecOptions): Promise<Exec
       if (opts.throwOnError) return reject(result.error);
       resolve(result);
     });
-    child.on('close', (code?: number) => {
+    child.on('close', (code: number | null, signal: NodeJS.Signals | null) => {
       processLines('', 'stdout', true);
       processLines('', 'stderr', true);
       if (resolved) return;
       resolved = true;
-      result.code = code;
-      if (code) result.error = new Error(`Command failed (${code})`);
+      if (code === null && signal) {
+        result.code = 128 + (os.constants.signals[signal] ?? 0);
+        result.error = new Error(`Command was killed by ${signal}`);
+      } else {
+        result.code = code ?? 0;
+        if (code) result.error = new Error(`Command failed (${code})`);
+      }
       if (result.error && opts.throwOnError) return reject(result.error);
       resolve(result);
     });

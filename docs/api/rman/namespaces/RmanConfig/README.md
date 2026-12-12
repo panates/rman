@@ -16,11 +16,11 @@ package name, which has no such limit.
 
 ## Interfaces
 
-- [CommandConfig](interfaces/CommandConfig.md)
 - [CommandConfigs](interfaces/CommandConfigs.md)
 - [RunScriptOptions](interfaces/RunScriptOptions.md)
 - [RunScriptOptionsKeys](interfaces/RunScriptOptionsKeys.md)
-- [VarsMap](interfaces/VarsMap.md)
+- [~~CommandConfig~~](interfaces/CommandConfig.md)
+- [~~VarsMap~~](interfaces/VarsMap.md)
 
 ## Type Aliases
 

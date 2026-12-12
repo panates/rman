@@ -399,8 +399,11 @@ next(
 ): string;
 ```
 
-The version after `current`, given one of this scheme's own `bumpNames`. `preid` asks for a
- prerelease line (`--preid`), which a scheme without such a concept may ignore.
+`semver.inc` for a release. With `preid`: a version already on that identifier's line advances
+its counter (`1.3.0-beta.1` → `1.3.0-beta.2`); a prerelease on another identifier keeps its
+version when that version already holds `bump` (`2.19.0-alpha.2` → `2.19.0-beta.1`) and moves
+on when it does not (a `major` on it gives `3.0.0-beta.1`); a release starts a new line at
+`.1` (`1.2.3` with `minor` → `1.3.0-beta.1`).
 
 #### Parameters
 

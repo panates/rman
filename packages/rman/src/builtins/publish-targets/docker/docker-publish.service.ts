@@ -43,7 +43,8 @@ export class DockerPublishService extends Service {
    * Computes what `publish --target docker` *would* do. Unlike the npm side (opt-out via
    * `"private"`), the docker target is opt-in: only packages whose own (cascaded)
    * `.rmanrc "publish.target"` includes `"docker"` are candidates at all - everything else is left
-   * out of the plan entirely, not shown as `'skip'`.
+   * out of the plan entirely, not shown as `'skip'`. A package with `.rmanrc "publish.skip"` is
+   * left out the same way.
    *
    * A candidate missing the required `publish.docker.image` config is `'error'`. A candidate with
    * uncommitted local changes is `'error'` too, unless `options.ignoreDirty` downgrades it to
@@ -156,8 +157,8 @@ export class DockerPublishService extends Service {
    * identifier for a prerelease (none when the prerelease has no word, as in `2.0.0-1`), then every
    * `publish.docker.tags` entry. A calendar version counts as a release.
    *
-   * Updating the description needs the same DockerHub credentials. If it fails, the entry becomes
-   * `'error'` even though the image was pushed.
+   * Updating the description needs the same DockerHub credentials. If it fails, the entry stays
+   * published and a warning goes to stderr.
    *
    * @param plan - The entries from {@link DockerPublishService.getPlan}. Only `publish` entries are built.
    * @returns The plan's entries in the same order. A pushed entry carries `artifact` with the image
@@ -186,7 +187,11 @@ export class DockerPublishService extends Service {
       }
       try {
         const digest = await buildAndPush(repository, entry);
-        await updateDescription(entry);
+        /* The image is out once the push succeeds; a failed description update after it must not
+         * read as an unpublished image. */
+        await updateDescription(entry).catch((e: any) =>
+          console.error(`[${entry.package.name}] Pushed, but the DockerHub description was not updated: ${e.message}`),
+        );
         result.push(digest ? { ...entry, artifact: { ref: entry.image!, digest } } : entry);
       } catch (e: any) {
         result.push({ ...entry, status: 'error', reason: e.message });
@@ -199,8 +204,9 @@ export class DockerPublishService extends Service {
 const execFileAsync = promisify(execFile);
 
 /** `docker manifest inspect <image>:<tag>` - `false` for any failure (tag doesn't exist yet, no
- *  network, not logged in, ...), the same catch-everything shape every target's registry check has:
- *  "is this version out there" must never fail the run for a reason that is not an answer. */
+ *  network, not logged in, ...). Not every target's shape any more: npm and spm make a failed
+ *  lookup an `'error'` entry, and only cloudflare still reads one as "not published" - see
+ *  docs/decisions/publish.md. */
 async function defaultImageExists(image: string, tag: string): Promise<boolean> {
   try {
     await execFileAsync('docker', ['manifest', 'inspect', `${image}:${tag}`]);

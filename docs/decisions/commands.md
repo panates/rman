@@ -1,6 +1,6 @@
 # Commands: declaration, shadowing, shared flags, `.rman/*.mjs`
 
-Design decisions moved out of `CLAUDE.md`. Covers `registerCommand` / `declareCommand` / `defineCommand`, `shadowable`, `skip`, `--from-root`, `--scope /`, a repository's own commands.
+Design decisions moved out of `CLAUDE.md`. Covers `registerCommand` / `declareCommand` / `defineCommand`, `shadowable`, `skip`, `--from-root`, `--scope /`, `--platform`, `--deps` / `--dependents`, a repository's own commands, `import`.
 
 ## `build` and `test` may be shadowed; every other built-in may not
 
@@ -101,6 +101,21 @@ to whoever has the better answer for it.
     repository.rootPackage` answers `false` for one of the two objects that are both the root. It is
     `false` before `Repository.create` assigns `repository`, which is what keeps a bare
     `new Package(dir, app)` (the fixtures') usable.
+- **`--platform` takes names, not globs, and an unknown one is an error.** A platform's name is a
+  short identifier a plugin chose, so the set of valid values is known; a name no package in the
+  repository belongs to is a typo rman can see, and it is refused with a message listing the ones
+  that are there - the same call `publish --target` makes. A glob would put a typo back to a
+  silently empty result. Comma-split (unlike `--scope`, whose values are arbitrary glob text) and
+  case-insensitive. The known set is read off the packages, not off `app.platforms`: a registered
+  platform that claimed no directory is not in the repository.
+  - **`commandPlatforms` is a separate field, because a different party is speaking.** `--platform`
+    is the user's request, so a miss is an error; `CommandMetadata.platforms` is a fact about the
+    command (`clean` and `ci` are npm's), so a repository holding none of those technologies yields
+    `0 packages`, not an error. It is the hard limit and `--platform` narrows inside it.
+- **`--deps` and `--dependents` are unioned, not compounded.** Each expands the
+  `--scope`/`--ignore`-matched set along `Package.dependencies` (already the full transitive
+  closure), and the results are combined. Re-expanding one direction's additions through the other
+  tends to grow toward the whole repository on any well-connected graph.
 
 ## How a command is declared
 
@@ -125,9 +140,9 @@ const versionCommand = registerCommand(app => ({ command: COMMAND, config, handl
   `commands` instead, and `cli.ts` calls it once the repository exists.
 - **A factory of `app`, not the metadata**, because a command closes over the repository and over
   whatever the application carries (`publish` reads `app.publishTargets` to build its own options).
-  For a plugin that is also a necessity: `init` runs *inside* `Repository.create`, before any
-  package is known, so `app.repository` throws there. `cli.ts` runs a plugin's factory where the
-  built-ins' own run.
+  For a plugin that is also a necessity: `afterInitApplication` runs *inside* `Repository.create`,
+  before the repository is attached, so `app.repository` throws there. `cli.ts` runs a plugin's
+  factory where the built-ins' own run.
 - **`as const` on the `command` string is load-bearing twice**: the config key is derived from it
   (`'version'`), and so are the positional names checked against `positionals`.
 - **`ArgsOf` is annotated, never inferred.** Three ways were measured: via `ValidMeta<M>` it is
@@ -161,6 +176,16 @@ const versionCommand = registerCommand(app => ({ command: COMMAND, config, handl
   interface.ts` exported that name too and one package cannot export two. The two files are merged
   now and `RmanConfig` *is* exported; the flat names stay because they are the better ones for the
   job - a plugin author declaring a flag wants `CommandOption`, not the config it contributes to.
+- **`handler(args, context)` is the opposite order to `defineCommand`'s `(context, args)`, and the
+  reason is compatibility, not taste**: every declared command in existence was `handler(args)`, so
+  appending a parameter broke none of them and prepending one would have broken all.
+- **A `<required>` positional is required in `ArgsOf`; every option stays optional, even one with a
+  `default:`.** yargs refuses a call missing a required positional before the handler runs
+  (measured on `run` and `import`), so the type can promise it. An option's default is applied by
+  yargs only when the option is registered with yargs, which a `target: 'config'` option never is -
+  so narrowing on `default` needs two conditions, and with only the obvious one the type would claim
+  a key the runtime leaves `undefined`. rman declares one real option default (`config --json`),
+  read as `if (args.json)`, so the gain does not pay for the risk yet.
 
 **Three authoring forms exist, and only the first is the one to write:**
 
@@ -320,3 +345,16 @@ against it, which has already paid for itself twice (`runBin`, `logger`). Its me
     refused as having no default export, which it plainly had.
 - No matching file means no imports. Every `rman` invocation runs this, `info` included, so that
   has to stay true - it costs one glob now rather than one `existsSync`.
+
+## `import` replays history as patches
+
+[`src/services/import.service.ts`](../../packages/rman/src/services/import.service.ts)
+(`ImportService.importRepo`).
+
+- **`import` replays patches rather than merging**: every commit from the source's `HEAD` becomes a
+  `git format-patch --root` patch, its paths are rewritten under the new directory, and
+  `git am --3way` replays it, keeping authorship. That is what keeps `git blame` /
+  `git log --follow` working, unlike a copy and one "import" commit.
+- **`git subtree` would be a real merge**, at the cost of far less predictable behavior across git
+  versions - the reason this, like `lerna import`, avoids it. The known cost is the same as
+  lerna's: a merge commit or a binary-file rename in the source can trip a patch.

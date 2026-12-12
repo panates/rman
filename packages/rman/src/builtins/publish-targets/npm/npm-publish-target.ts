@@ -18,16 +18,17 @@ export const NPM_TARGET = 'npm';
  * The split is worth stating, because it is the whole point of the move: everything about
  * *publishing a repository* - which packages are candidates, dependency order, the plan/confirm/
  * apply shape, `--dry-run`, the JSON a CI gate reads - is the core's and always was. What is npm's
- * is this file: seven flags, one registry question, and one push. A Cargo or Maven target is the
+ * is this file: eight flags, one registry question, and one push. A Cargo or Maven target is the
  * same size.
  *
- * **`claims` is the other half, and it fixes a real bug.** The core used to default a package with
- * no `publish.target` to `['npm']`, which is a statement only an ecosystem can make - so a Cargo
- * package beside a Node one was reported by `rman list --json` as shipping to npm, and treated by
- * `publish` as an npm candidate. Asking `pkg.provider === 'node'` puts the answer where the
- * knowledge is: this plugin read that manifest, so this plugin is the one that can say so.
+ * **`platforms` is the other half, and it fixes a real bug.** The core used to default a package
+ * with no `publish.target` to `['npm']`, which is a statement only an ecosystem can make - so a
+ * Cargo package beside a Node one was reported by `rman list --json` as shipping to npm, and
+ * treated by `publish` as an npm candidate. `platforms: ['node']` (once a `claims` asking
+ * `pkg.provider === 'node'`) puts the answer where the knowledge is: this plugin read that
+ * manifest, so this plugin is the one that can say so.
  *
- * A class, like `NodePlugin` and `NodeManifestProvider`: a config declares it as
+ * A class, like `NodeManifestProvider`: a config declares it as
  * `publishTargets: [new NpmPublishTarget()]`, which is one shape for everything a plugin package
  * contributes rather than an object literal here and a class there.
  */

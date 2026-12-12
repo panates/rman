@@ -2,6 +2,11 @@
  * The `"workspace:"` dependency protocol - pnpm/yarn's spelling for "this dependency is a sibling in
  * this repository", which npm's own workspaces understand too. What `parseWorkspaceRange` returns
  * for such a range.
+ *
+ * `publish` replaces each such range in the manifest it generates in the build directory, as pnpm
+ * and yarn do in their own `publish`: `workspace:*` becomes the dependency's exact current version,
+ * `workspace:^` / `workspace:~` that operator plus the version, and an explicit range is published
+ * verbatim with the prefix stripped.
  */
 /* **The `node` built-in's, because it is a statement about a `package.json` dependency field.** It sat in
  * rman's core with a comment admitting it was only there because `publish` needed it from out here -

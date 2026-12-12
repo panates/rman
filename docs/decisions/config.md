@@ -351,6 +351,21 @@ below, and a `"[selector]"` narrows the audience.**
       Enumerable, it fired on the `{...}` spread inside `_repositoryScope` - so *every* command
       died building its scope (measured). Not a getter at all, it would hand back `undefined` and
       put an `app:undefined` somewhere plausible.
+  - **`defer(...)` is wired only into `version`'s hooks** (2026-12-11). It was written in
+    68c0e95 as the general answer - resolve the whole config at load and only the marked parts
+    later - with `resolveDeferred` as the second pass, but nothing ever called that pass: a
+    `defer` anywhere reached the shell as a raw `${{ ... }}` (measured on `version.after`).
+    `VersionService.resolveHook` now runs both passes on each hook, and `Repository` refuses a
+    loaded config that still holds a mark, naming the key - there is no second pass anywhere
+    else, so the alternative is the silent raw string.
+    - **Inside those hooks it changes nothing observable yet**: `DEFERRED_PATHS` already leaves
+      them for `version`, which binds `pkg.targetVersion` before pass one. `defer` earns its keep
+      only if the hooks leave `DEFERRED_PATHS` and are resolved at load like every other key -
+      then a typo there fails on `rman list` rather than mid-release. That is a breaking change
+      (`${{ pkg.targetVersion }}` without `defer` would fail at load) and was not made.
+    - **Marks are per key and per list item**, and pass two re-evaluates a marked *string* whole.
+      A list item beside a deferred one keeps a `${{ "${{" }}` escape intact (spec'd); one string
+      holding both a `defer` and that escape does not, since pass two cannot tell them apart.
   - **A failing expression throws with the config path *and the file*** -
     `Invalid expression in "version.commitMessage" (shared/base.yml)`. A config is merged from a
     directory's own four forms, an `extends` base, every `"[selector]"` block and one layer per
@@ -383,18 +398,32 @@ beside a `readDirConfig` in `config.ts`; both are `ConfigReader`'s methods now, 
 the gap below about a `.cjs` base loading differently from a `.cjs` config.
 
 - **`extends`** names configs merged *underneath* the file naming them (a package, a path, or a list
-  in declaration order). Resolved **per directory**, after that directory's own forms combine, so
-  the directory chain still layers on top unchanged. A bare name resolves through **that file's**
-  `node_modules` - `createRequire` must be based on the config file, not on rman's own location, or
-  it searches rman's dependencies instead of the repository's.
-  - Top level only. `extends` inside a `"[selector]"` block **throws**: the recursive type makes it
-    look valid and it would simply never resolve, and each form is checked against *its own* path so
-    the error names the file that holds it.
+  in declaration order). Resolved **per directory**, after that directory's one config file is
+  read, so the directory chain still layers on top unchanged. A bare name resolves through **that
+  file's** `node_modules` - `createRequire` must be based on the config file, not on rman's own
+  location, or it searches rman's dependencies instead of the repository's.
+  - Top level only. `extends` inside a `"[selector]"` block **throws**, for two reasons: the
+    recursive type makes it look valid and it would simply never resolve, and inheritance is a
+    statement about the config, not about the packages a selector names, so there is no audience for
+    it to narrow to. The error names the file that holds it.
   - **An inherited unmarked key behaves exactly like one written in that directory**: it reaches the
     directory's own package *and every package below it*. The rule doesn't bend for a base, in
     either direction - a shared config aiming at the root alone writes `"[/]"`, and one aiming at
     the packages writes `"[*]"`. (This bullet said the opposite until the selector redesign, and was
     measured wrong: a base declaring `group` unmarked resolves onto the root **and** `pkg-a`.)
+- **A CommonJS base used to vanish without a word.** Through 2.0.0-beta.2 a `.cjs` `extends` target
+  came back as an empty object under an ESM loader hook - and an empty object is a valid config, so
+  it contributed nothing and reported nothing. A base and a directory's own config now go through
+  one loader (`ConfigReader._loadConfigModule`).
+- **This is why `Repository.create()` is async.** A `.rmanrc.mjs`, or a `.rmanrc.js` under
+  `"type": "module"`, is genuinely ESM, and loading one needs a dynamic `import()`, which cannot
+  happen synchronously.
+- **An empty key keeps what it inherited** (`mergeConfig` skips `null`/`undefined`). YAML reads
+  `run:` with nothing after it as `null`, and replacing with it erased the inherited value whole:
+  measured on `abisena/syncbridge-iomt`, an empty `run:` under `"[*]"` wiped the shared preset's
+  entire `run` block and `rman build` answered `No package defines a "build" script.` Nothing in
+  rman uses `null` to unset a key, so there was no meaning to lose. (Also recorded in
+  `merge-config.ts`.)
 - **A bare `extends` package that cannot be found is a warning and a question, not a refusal**
   (`ConfigReader`'s `onMissingExtends`, `cli.ts`'s `confirmMissingPresets`). The case: a repository
   whose `node_modules` is not installed has its shared preset nowhere, and refusing to start left

@@ -101,10 +101,9 @@ export class RmanApplication {
   versionPlanner?: VersionPlanService;
 
   /**
-   * The application's logger, which services reach as `this.logger`. Its level is the
-   * constructor's `logLevel` (default `info`). rman does not change it afterwards: `--log-level` and
-   * the root's `logLevel` are read by each command, which builds its own `Logger`. Assign
-   * `logger.level` to change it.
+   * The application's logger, which services reach as `this.logger`. It starts at the
+   * constructor's `logLevel` (default `info`). The CLI then sets it to `--log-level`, else the
+   * root's `logLevel`, else leaves it. Assign `logger.level` to change it.
    */
   readonly logger: Logger;
 
@@ -144,7 +143,7 @@ export class RmanApplication {
    * The repository this application serves.
    *
    * @throws Error until a repository is attached - for example inside a plugin's
-   * `afterInitApplication`, which runs before any package is known.
+   * `afterInitApplication`, which runs before `Repository.create` attaches one.
    */
   /* **Not a constructor field, and that is forced by the order things happen in.** Configs and the
    * plugins they name are read while the packages are being found, so the application has to exist

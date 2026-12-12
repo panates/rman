@@ -11,8 +11,9 @@ packages, computing semantic version bumps from your commit history, publishing,
 importing external repos with history intact, and more - all driven by a single, cascading
 `.rmanrc`/`.rmanrc.yml` config.
 
-Every command is also available as a **programmatic API** - see [docs/rman.md](https://github.com/panates/rman/blob/main/docs/rman.md) if you
-want to call `rman`'s logic directly from a Node.js script instead of shelling out to the CLI.
+Every command is also available as a **programmatic API** - see the [guide](https://github.com/panates/rman/blob/main/docs/rman.md) and the
+[API reference](https://github.com/panates/rman/blob/main/docs/api/rman/README.md) if you want to call `rman`'s logic directly from a Node.js
+script instead of shelling out to the CLI.
 
 ## Table of contents
 
@@ -534,9 +535,11 @@ const plan = await VersionPlanService.getPlanner(repository.app).getPlan(reposit
 await repository.app.getService('version').applyPlan(plan, { changelog: true, push: true });
 ```
 
-Full reference, with detailed examples for every service (`VersionService`, `PublishService`,
-`ChangelogService`, `RunService`, `CiService`, `CleanService`, `ExecService`, `ListService`,
-`ImportService`, `SystemInfo`) and the `Repository`/`Package` core classes: **[docs/rman.md](https://github.com/panates/rman/blob/main/docs/rman.md)**.
+The guide, with worked examples for every service (`VersionService`, `ChangelogService`,
+`RunService`, `ExecService`, `ListService`, `ImportService`, `SystemInfo`, ...) and the
+`Repository`/`Package` core classes: **[docs/rman.md](https://github.com/panates/rman/blob/main/docs/rman.md)**. Every exported symbol, with its
+members, defaults and errors: **[docs/api](https://github.com/panates/rman/blob/main/docs/api/rman/README.md)**, generated from the source. The
+`.rmanrc` keys each command declares: **[docs/config-keys.md](https://github.com/panates/rman/blob/main/docs/config-keys.md)**.
 
 ## Node compatibility
 

@@ -10,7 +10,8 @@
 function targetsOf(app, pkg): PublishTarget[];
 ```
 
-Every registered target `pkg` ships to, in registration order.
+Every registered target `pkg` ships to, in registration order. Ask this (or `shipsTo`) rather
+ than reading `publish.target`, so a caller agrees with `publish` and `rman list`.
 
 ## Parameters
 

@@ -903,7 +903,9 @@ with the tag object.
 listTags(pattern): Promise<string[]>;
 ```
 
-Tag names matching the glob `pattern` (e.g. `"v*"`, `"pkg-a@*"`), newest version first.
+Tag names matching the glob `pattern` (e.g. `"v*"`, `"pkg-a@*"`), newest version first - by
+ semver over the part the pattern's `*` covers, so a release sorts above its own prereleases.
+ Tags whose version is not semver follow, in git's own version order.
 
 #### Parameters
 

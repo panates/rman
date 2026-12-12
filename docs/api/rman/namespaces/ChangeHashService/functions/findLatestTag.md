@@ -10,13 +10,14 @@
 function findLatestTag(git, pkg): Promise<string | undefined>;
 ```
 
-This package's most recent release tag - the `{name}`-bearing pattern looks up that package's
- *own* tags directly (newest by version sort); a repo-wide pattern instead finds the nearest tag
- HEAD actually descends from, since no single package "owns" that tag. `undefined` if never
- tagged at all (a fresh package, or one that's never been released). Where the pattern was
- derived and the package has no tag of its own yet, the repository's shared `v*` tag answers. Shared by `changelog`
- (reading the last-documented version) and `version` (finding the boundary a bump measures
- "since").
+This package's most recent release tag, without touching the network. A `{name}`-bearing
+ pattern lists that package's *own* tags (`git tag --list`) and takes the newest by semver, so
+ `pkg@2.0.0` wins over `pkg@2.0.0-beta.32`; a repo-wide pattern instead finds the nearest tag
+ HEAD actually descends from (`git describe`), since no single package "owns" that tag.
+ `undefined` if never tagged at all (a fresh package, or one that's never been released). Where
+ the pattern was derived and the package has no tag of its own yet, the repository's shared `v*`
+ tag answers. Shared by `changelog` (reading the last-documented version) and `version` (finding
+ the boundary a bump measures "since").
 
 ## Parameters
 

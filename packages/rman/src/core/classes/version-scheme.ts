@@ -25,7 +25,7 @@ export type ChangeKind = 'fix' | 'feature' | 'breaking';
  * "is this version on the registry yet", `"workspace:"` range rewriting all assume versions that
  * can be ordered and incremented. This is the seam for an ecosystem that numbers differently (PEP
  * 440, a date-based scheme, a build counter), and it is a *meaning* seam rather than a storage one:
- * `Plugin`'s manifest members answers "where is the version written", this answers "what does the next one
+ * `ManifestProvider` answers "where is the version written", this answers "what does the next one
  * look like".
  *
  * **`bumpNames` and `bumpFor` are the interesting part.** `fix:` → patch, `feat:` → minor,
@@ -184,6 +184,13 @@ export class SemverScheme extends VersionScheme {
     return semver.compare(a, b);
   }
 
+  /**
+   * `semver.inc` for a release. With `preid`: a version already on that identifier's line advances
+   * its counter (`1.3.0-beta.1` → `1.3.0-beta.2`); a prerelease on another identifier keeps its
+   * version when that version already holds `bump` (`2.19.0-alpha.2` → `2.19.0-beta.1`) and moves
+   * on when it does not (a `major` on it gives `3.0.0-beta.1`); a release starts a new line at
+   * `.1` (`1.2.3` with `minor` → `1.3.0-beta.1`).
+   */
   next(current: string, bump: string, options?: { preid?: string }): string {
     const releaseType = bump as semver.ReleaseType;
     const preid = options?.preid;

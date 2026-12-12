@@ -225,7 +225,9 @@ export class GitHelper {
     return commits;
   }
 
-  /** Tag names matching the glob `pattern` (e.g. `"v*"`, `"pkg-a@*"`), newest version first. */
+  /** Tag names matching the glob `pattern` (e.g. `"v*"`, `"pkg-a@*"`), newest version first - by
+   *  semver over the part the pattern's `*` covers, so a release sorts above its own prereleases.
+   *  Tags whose version is not semver follow, in git's own version order. */
   async listTags(pattern: string): Promise<string[]> {
     try {
       const { stdout } = await execFileAsync('git', ['tag', '--list', pattern, '--sort=-v:refname'], {

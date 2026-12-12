@@ -16,11 +16,11 @@ import { groupKeyOf, groupNameOf } from './version-group.js';
 export const CALENDAR_VERSION_PATTERN = /^\d{4}\.\d{1,2}\.\d{1,2}-\d+$/;
 
 /** `.rmanrc version.releaseTagPattern` (root-level) - the tag naming the repository's own release,
- *  as opposed to the per-package/group tags `changelog.tagPattern` names. Deliberately a **separate**
- *  pattern with a non-`v` default: `findLatestTag` resolves a repo-wide package pattern with
- *  `git describe --match`, so a release tag that also matched `v*` would be picked up as some
- *  package's own last release - corrupting both its changelog boundary and the version its entry is
- *  headed with. */
+ *  as opposed to the per-package/group tags `changelog.tagPattern` names. Default `release-*`. */
+/* Deliberately a **separate** pattern with a non-`v` default: `findLatestTag` resolves a repo-wide
+ * package pattern with `git describe --match`, so a release tag that also matched `v*` would be
+ * picked up as some package's own last release - corrupting both its changelog boundary and the
+ * version its entry is headed with. */
 export function releaseTagPattern(root: Package): string {
   const cfg = root.config?.version?.releaseTagPattern;
   return typeof cfg === 'string' && cfg ? cfg : DEFAULT_RELEASE_TAG_PATTERN;

@@ -28,8 +28,8 @@ sources and are **not** interchangeable. Before touching a command, establish wh
 Every command asking A calls this; no command reimplements its own tag lookup. In order, first match
 wins:
 
-1. **An explicit `from`** (anything but `"npm"`) is returned as-is and applies identically to every
-   package. No detection runs at all.
+1. **An explicit `from`** (anything but `auto`, `ChangeHashService.AUTO`) is returned as-is and
+   applies identically to every package. No detection runs at all.
 2. **The package's own latest release tag** (`findLatestTag`), pattern from `.rmanrc
    "changelog.tagPattern"`:
    - Pattern contains `{name}` (e.g. `{name}@*`, independent versioning) → `git tag --list`, highest
@@ -60,10 +60,20 @@ wins:
      also the test seam - register a provider that answers from a file instead of stubbing a
      network call, which exercises the real path (measured: `changed since v0.9.0` with an answer,
      `unreleased commits` without).
+   - **The registry step can only find something under a repo-wide pattern.** It maps the published
+     version onto a tag name with `expandTag` and uses it only if that tag exists. Under a `{name}`
+     pattern, `findLatestTag` has already listed every tag the pattern matches, ancestry or not - so
+     a tag `expandTag` produces either was found there already or does not exist. Under a repo-wide
+     pattern (`v*`), `findLatestTag` asks `git describe`, which follows HEAD's ancestry, and a
+     release tag HEAD does not descend from (one cut on a release branch) is exactly what the
+     registry step recovers. `detect`'s TSDoc used to describe the step as the onboarding case
+     ("real release history but no rman-created tags"), which it cannot be: tags matching the
+     pattern would have been found by the first step, and tags not matching it are not what
+     `expandTag` names.
 4. **`catchUpFile` (a changelog file), if given and present** → the result is merge-based with that
    file's own last-modifying commit, **widening** the boundary backwards. Purpose: if the changelog
    stalled at 1.1.0 while 1.5.0 shipped, the versions in between aren't silently skipped. With no
-   tag, the file's commit is used alone.
+   tag the file is not consulted: there is nothing to widen, and the result is `undefined`.
 5. **Nothing matched → `undefined`** → nothing has ever been released, so callers treat the whole
    history as unreleased (`listAllCommits`). `version` and `changelog` agree here deliberately -
    "not yet pushed" would read as empty the moment a first release is pushed, and for a repo with
