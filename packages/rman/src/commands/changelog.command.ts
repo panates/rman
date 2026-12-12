@@ -108,7 +108,7 @@ const config = {
       "The release tag naming scheme each package's changelog boundary is detected from - " +
       '"{name}" is replaced with the package name (e.g. "{name}@*" for independent versioning). ' +
       'Default: "v*" (one repo-wide tag, resolved through git describe) while the repository has one ' +
-      'version line, "{name}@*" once it has several.',
+      'version line, "{name}@*" once it has several. The repository root always keeps "v*".',
     type: 'string',
   },
   /**

@@ -1464,6 +1464,9 @@ repository has, the same way the root's own version is (see
 | one | `v*` | `v1.2.3`, shared by every package |
 | several | `{name}@*` | `pkg-a@1.2.3`, one per package |
 
+The repository root is the exception: it keeps `v*` whatever the count, because it is never a
+member of a group.
+
 A pattern without `{name}` is resolved with `git describe --match` - the nearest tag HEAD descends
 from, whichever package it belongs to - which is right only while every package releases together.
 Each group member still gets its own tag at the group's shared version, so every package is findable
