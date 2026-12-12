@@ -719,6 +719,12 @@ The rules worth knowing while writing one:
 - **`pkg.targetVersion`** - the version a `version` run is about to write - can only be read inside
   `version.before`/`.exec`/`.after`. Those hooks are left unevaluated when the config loads and
   evaluated by `version` itself; naming it anywhere else fails when the repository loads.
+- **`defer(...)`** inside an expression leaves its argument for a second pass:
+  `${{ 'v' + defer(pkg.targetVersion) }}` resolves the rest first, then the deferred part. It is
+  accepted only in `version.before`/`.exec`/`.after`, where both passes run with
+  `pkg.targetVersion` bound, so today it gives the same result as writing the argument directly.
+  Anywhere else it fails when the repository loads, naming the key. A `${{ "${{" }}` escape must
+  not share one string with a `defer`: the second pass would evaluate it too.
 - `git` is read only if an expression asks, then remembered for the whole run. All four members are
   `undefined` outside a checkout.
 - Unrelated to this: a **changelog template file's** `{{package}}`/`{{version}}` placeholders are

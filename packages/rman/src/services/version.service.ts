@@ -6,6 +6,7 @@ import { Service } from '../core/classes/service.js';
 import { ConfigInterpolator } from '../core/config/config-interpolator.js';
 import { Manifest } from '../core/interfaces/manifest.js';
 import type { RunStepValue } from '../core/interfaces/run-step.js';
+import type { ConfigScope } from '../interfaces/config-scope.interface.js';
 import { GitHelper } from '../utils/git.js';
 import { ROOT_SELECTOR } from '../utils/package-filter.js';
 import { isCalendarVersion, releasesPerGroup, repositoryReleaseTag } from '../utils/release-version.js';
@@ -143,9 +144,7 @@ export class VersionService extends Service {
           VERSION_LIFECYCLE,
           slot,
           RunService.normalizeScriptValue(
-            /** `at`: the path is what tells a step function from a value one, and this is a fragment -
-             *  without it a function here was called while the hook was being prepared. */
-            interpolator.interpolate({ config: pkg.config?.version?.[slot], scope, at: ['version', slot] }),
+            this.resolveHook(interpolator, pkg.config?.version?.[slot], slot, scope),
             `version.${slot}`,
             /** A version hook runs for one package around its own version write - there is no
              *  package graph here to wait on, so `topo` is refused rather than silently ignored. */
@@ -387,6 +386,28 @@ export class VersionService extends Service {
       }
     }
     return { entries: plan, updated: bumped, commits, tags: tagged, pushed };
+  }
+
+  /**
+   * Evaluates one `version.<slot>` hook against `scope`, which binds `pkg.targetVersion`: the first
+   * pass resolves the hook, and a second resolves what `defer(...)` in it left for later.
+   */
+  /* **Wrapped in `{ [slot]: value }` before either pass.** The marks pass one leaves for pass two
+   * live on the object or list holding a deferred value, so a hook that is a bare string has
+   * nowhere to carry one - and `resolveDeferred` handed a bare string interpolates it outright,
+   * which would evaluate a second time the literal `${{` a `${{ "${{" }}` escape produced.
+   *
+   * `at` is what tells a step function from a value one: without it a function here was called
+   * while the hook was being prepared. */
+  protected resolveHook(
+    interpolator: ConfigInterpolator,
+    value: unknown,
+    slot: 'before' | 'exec' | 'after',
+    scope: ConfigScope,
+  ): unknown {
+    const pass1 = interpolator.interpolate({ config: { [slot]: value }, scope, at: ['version'] });
+    if (!interpolator.hasDeferred(pass1)) return pass1[slot];
+    return interpolator.resolveDeferred({ config: pass1, scope, at: ['version'] })[slot];
   }
 }
 

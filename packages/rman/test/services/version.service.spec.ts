@@ -1480,6 +1480,52 @@ describe('services/version', () => {
       await expect(createRepository(dir)).rejects.toThrow(/targetVersion is only available while "version"/);
     });
 
+    describe('defer(...) in a version hook', () => {
+      /** A repository whose `pkg-a` has `version.after` set to what `after` builds; each step writes
+       *  one line to a log, single-quoted so the shell leaves a `${{` alone. */
+      function deferRepo(after: (line: (text: string) => string) => unknown): { dir: string; log: () => string[] } {
+        const { dir } = fixtureWithOrigin();
+        const file = path.join(dir, 'hook.log');
+        const line = (text: string) => `echo '${text}' >> ${JSON.stringify(file)}`;
+        writeJson(dir, 'packages/a/package.json', {
+          name: 'pkg-a',
+          version: '1.0.0',
+          rman: { version: { after: after(line) } },
+        });
+        commitAll(dir, 'chore: add a hook');
+        return { dir, log: () => fs.readFileSync(file, 'utf-8').trim().split('\n') };
+      }
+
+      it('resolves the deferred part on the second pass, and the rest on the first', async () => {
+        const probe = deferRepo(line => line("${{ 'v' + defer(pkg.targetVersion) + ' of ' + pkg.name }}"));
+        const repo = await createRepository(probe.dir);
+        await service('version').applyPlan(await planner().getPlan(repo));
+        expect(probe.log()).toEqual(['v1.1.0 of pkg-a']);
+      });
+
+      /**
+       * **A list item is marked on its own.** A literal `${{` another item produces - the documented
+       * `${{ "${{" }}` escape - is not evaluated again by the second pass.
+       */
+      it('in a list of steps, leaves an item nothing deferred exactly as pass one made it', async () => {
+        const probe = deferRepo(line => [line('to ${{ defer(pkg.targetVersion) }}'), line('lit:${{ "${{" }}x}}')]);
+        const repo = await createRepository(probe.dir);
+        await service('version').applyPlan(await planner().getPlan(repo));
+        expect(probe.log()).toEqual(['to 1.1.0', 'lit:${{x}}']);
+      });
+
+      it('outside a version hook, fails the config load naming the key', async () => {
+        const { dir } = fixtureWithOrigin();
+        writeJson(dir, 'packages/a/package.json', {
+          name: 'pkg-a',
+          version: '1.0.0',
+          rman: { run: { deploy: 'echo ${{ defer(pkg.targetVersion) }}' } },
+        });
+        commitAll(dir, 'chore: misplace it');
+        await expect(createRepository(dir)).rejects.toThrow(/"run\.deploy".*defer/s);
+      });
+    });
+
     it('a package with no Dockerfile at all is unaffected', async () => {
       const { dir } = fixtureWithOrigin();
       const repo = await createRepository(dir);

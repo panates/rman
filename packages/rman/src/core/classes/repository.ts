@@ -322,12 +322,23 @@ export class Repository extends Package {
    * reads its own hooks straight off it and interpolates them once `pkg.targetVersion` exists. */
   protected async _resolveConfigs(): Promise<void> {
     const interpolator = new ConfigInterpolator();
-    const bake = (pkg: Package): ResolvedConfig =>
-      interpolator.interpolate({
+    const bake = (pkg: Package): ResolvedConfig => {
+      const config = interpolator.interpolate({
         config: pkg.rawConfig,
         scope: this.configScope(pkg),
         skip: DEFERRED_PATHS,
       }) as ResolvedConfig;
+      /** Loudly: nothing runs a second pass over the loaded config, so a `defer(...)` outside a
+       *  version hook would reach a shell as a raw `${{ ... }}`. */
+      const deferred = interpolator.deferredPath(config);
+      if (deferred) {
+        throw new Error(
+          `"${deferred}" of ${pkg.name} uses defer(...), which is resolved only in ` +
+            `"version.before", "version.exec" and "version.after" - nothing evaluates it anywhere else.`,
+        );
+      }
+      return config;
+    };
 
     this.config = bake(this.rootPackage);
     for (const pkg of this.packages) pkg.config = bake(pkg);
