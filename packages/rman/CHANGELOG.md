@@ -1,6 +1,31 @@
 # Changelog
 
-<!-- rman:documented-up-to ae70a50422cc1b3a9a335198772b207eca45f0bc -->
+<!-- rman:documented-up-to ac1cdc28630467312796ddf1ff51d54479b453f5 -->
+
+## v2.50.0 (2026-12-12)
+
+### ✨ Features
+
+- **config:** resolve defer(...) in version hooks, refuse it anywhere else (1c2f520)
+
+### 🐛 Bug Fixes
+
+- **cli:** set app.logger's level from --log-level or the root's logLevel (e4836e2)
+- **exec:** a child ended by a signal fails, and code is always a number (515edf0)
+- **copy-assets:** hand tsc the tsconfig path it resolved (9aa2faa)
+- **version:** applyPlan refuses a plan with an error entry (779a26c)
+- **docker:** a failed description update after the push only warns (9e18186)
+- **config:** a function in a publish hook's step object is a step, not a value (a5aa3d6)
+
+### 📚 Documentation
+
+- root if conditions, deprecate CommandConfig and VarsMap, stale names (7cd239c)
+- generate the config keys commands declare into docs/config-keys.md (146f739)
+- rman.md becomes a guide; the reference is docs/api (030caba)
+- **copy-assets:** the example step awaits copyAssets instead of returning it (2a53e36)
+- **changelog:** the repository root always keeps the v* tag pattern (107ed66)
+
+---
 
 ## v2.49.3 (2026-12-11)
 
