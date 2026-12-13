@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to ac1cdc28630467312796ddf1ff51d54479b453f5 -->
+<!-- rman:documented-up-to 34d66c6f5df6af4b785da89612257087779f0261 -->
+
+## v2.51.0 (2026-12-13)
+
+### ✨ Features
+
+- **docker:** create a missing Docker Hub repository private before the push (87eec73)
+
+### 🧹 Chores
+
+- **deps:** rimraf 6.1.5, @panates/tsconfig 3.1.0, fast-tokenizer 1.10.4 (17e43fa)
+
+---
 
 ## v2.50.0 (2026-12-12)
 
