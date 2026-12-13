@@ -240,6 +240,25 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
   off it with the E401 fix below and spm's was written without it (a failed lookup there is an
   `'error'` entry), and `github-release` deliberately differs - only a 404 from GitHub means "not
   released" (`GithubReleaseService`'s release lookup).
+- **`publish` creates a missing Docker Hub repository itself, private by default**
+  (`ensureHubRepository`). `docker push` to a repository that does not exist creates it **public**,
+  and that is how private products ended up on Docker Hub. So before the push the repository is
+  looked up (`GET /v2/namespaces/{ns}/repositories/{name}`) and, on a 404, created with
+  `is_private` from `publish.docker.private` (default `true`).
+  - **It fails closed**, unlike the registry check above: when the repository can be neither read
+    nor created - a token without the scope to create one, an outage - the package is `'error'`
+    and nothing is built, because the push would otherwise create it public. A 4xx from the create
+    is read once more before it fails, for two jobs racing to create the same repository.
+  - **An existing repository's visibility is never changed**: making a public image private breaks
+    whoever pulls it, which is not a release's call. The repositories already public stay so until
+    someone changes them on Docker Hub.
+  - **Only Docker Hub images**: a first segment with a `.` or `:`, or `localhost`, names another
+    registry (`docker.io/` excepted), and no Hub API is asked. `updateDescription` uses the same
+    test; it used to take `ghcr.io` for a Docker Hub namespace.
+  - Auth is `POST /v2/auth/token` (`identifier`/`secret`, a Bearer token): `/v2/users/login` is
+    deprecated, and the legacy `/v2/repositories/...` paths refuse organization access tokens.
+    `updateDescription` still uses both, unchanged. Which personal access token scope Docker Hub
+    wants for a create is not documented; a token that lacks it shows up as the `'error'` above.
 - **A failed DockerHub description update after a push only warns** (9e18186). The image is on the
   registry once the push succeeds; turning the entry into `'error'` then reported an image as
   unpublished when it was out.

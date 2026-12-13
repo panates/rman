@@ -87,6 +87,10 @@ A `buildArgs` value of exactly `"$NAME"` is replaced with `process.env.NAME`, or
 when it is not set. A `secrets` value of `"$NAME"` reads the variable at build time and fails the
 package when it is not set.
 
+An image on Docker Hub needs its repository there before the push. A missing one is created
+first, private unless `publish.docker.private` is `false`; an existing one is left as it is. When
+the repository can be neither found nor created, the package fails before anything is built.
+
 Each image is pushed as `<image>:<version>`, then `latest` for a release or the prerelease
 identifier for a prerelease (none when the prerelease has no word, as in `2.0.0-1`), then every
 `publish.docker.tags` entry. A calendar version counts as a release.

@@ -33,7 +33,7 @@
 </td>
 <td>
 
-[`ConfigValue`](../type-aliases/ConfigValue.md)\<`"public"` \| `"private"`\>
+[`ConfigValue`](../type-aliases/ConfigValue.md)\<`"private"` \| `"public"`\>
 
 </td>
 <td>

@@ -2485,6 +2485,35 @@ DockerHub image name/repository - bare (e.g. `"my-app"`) to be prefixed with
 <tr>
 <td>
 
+`config.publish.docker.private?`
+
+</td>
+<td>
+
+`public`
+
+</td>
+<td>
+
+`boolean`
+
+</td>
+<td>
+
+`undefined`
+
+</td>
+<td>
+
+Whether the Docker Hub repository is created private. Default `true`. Read only when the
+repository does not exist yet: `publish` creates it before the first push, and never changes the
+visibility of one that exists. Ignored for an image on another registry.
+
+</td>
+</tr>
+<tr>
+<td>
+
 `config.publish.docker.readme?`
 
 </td>
@@ -2933,7 +2962,7 @@ Values for `${{ vars.* }}` to read, for this node and everything under it.
 </td>
 <td>
 
-`"public"` \| `"private"`
+`"private"` \| `"public"`
 
 </td>
 <td>

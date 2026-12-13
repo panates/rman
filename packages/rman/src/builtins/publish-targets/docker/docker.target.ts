@@ -64,6 +64,14 @@ export interface DockerPublishOptionsKeys extends PublishFilesKeys, PublishHookK
   cache?: ConfigValue<{ from?: string | string[]; to?: string | string[] }>;
   /** `docker buildx build --label` entries - labels on the image beside the Dockerfile's own. */
   labels?: ConfigValue<Record<string, string>>;
+  /**
+   * Whether the Docker Hub repository is created private. Default `true`. Read only when the
+   * repository does not exist yet: `publish` creates it before the first push, and never changes the
+   * visibility of one that exists. Ignored for an image on another registry.
+   */
+  /* **Created by `publish`, not by the push**: `docker push` to a missing repository creates it
+   * public, and that is how private products ended up on Docker Hub. See docs/decisions/publish.md. */
+  private?: ConfigValue<boolean>;
 }
 
 /**

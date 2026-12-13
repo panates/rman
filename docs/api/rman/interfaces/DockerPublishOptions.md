@@ -230,6 +230,25 @@ DockerHub image name/repository - bare (e.g. `"my-app"`) to be prefixed with
 <tr>
 <td>
 
+<a id="property-private"></a> `private?`
+
+</td>
+<td>
+
+[`ConfigValue`](../type-aliases/ConfigValue.md)\<`boolean`\>
+
+</td>
+<td>
+
+Whether the Docker Hub repository is created private. Default `true`. Read only when the
+repository does not exist yet: `publish` creates it before the first push, and never changes the
+visibility of one that exists. Ignored for an image on another registry.
+
+</td>
+</tr>
+<tr>
+<td>
+
 <a id="property-readme"></a> `readme?`
 
 </td>

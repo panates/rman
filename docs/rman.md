@@ -1213,6 +1213,7 @@ table below holds the rest. Every key is typed in [`RmanConfig`](api/rman/interf
 | `publish.docker.target` | `string` | none | `--target` - the stage of a multi-stage Dockerfile. |
 | `publish.docker.cache` | `{ from?, to? }` | none | `--cache-from` / `--cache-to`, each a string or a list. |
 | `publish.docker.labels` | `Record<string, string>` | `{}` | `--label` entries. |
+| `publish.docker.private` | `boolean` | `true` | Docker Hub only: whether `publish` creates a missing repository private. Read only when the repository does not exist yet - an existing one keeps its visibility. A repository that can be neither found nor created fails the package before the build, since the push would create it public. |
 | `publish.<target>.files` | `Record<string, string>` | none | Every target. Destination -> source, both relative to the package: copied in just before that target publishes it, and put back afterwards - what a destination held is moved aside into `.git/rman/publish-files` and moved back. A missing source fails the plan. |
 | `publish.cloudflare.kind` | `'pages' \| 'workers'` | none (required once `"cloudflare"` is a target) | A Pages project (`wrangler pages deploy`) or a Worker (`wrangler deploy`). |
 | `publish.cloudflare.project` | `string` | none (required for `pages`) | The Pages project. |
