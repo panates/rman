@@ -248,6 +248,34 @@ describe('services/docker-publish', () => {
      */
     useLocalBin();
 
+    /**
+     * **Docker Hub's API, answered here**: every case below runs `ensureHubRepository`, and without
+     * this stub it would ask the real hub.docker.com. `hub.repos` is what exists, `hub.calls` what was
+     * asked, `hub.createStatus` what a create answers.
+     */
+    const originalFetch = globalThis.fetch;
+    let hub: { repos: Set<string>; calls: { method: string; url: string; body?: any }[]; createStatus: number };
+    beforeEach(() => {
+      hub = { repos: new Set(['myorg/pkg-a']), calls: [], createStatus: 201 };
+      globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+        const method = init.method ?? 'GET';
+        const body = init.body ? JSON.parse(String(init.body)) : undefined;
+        hub.calls.push({ method, url, body });
+        const reply = (status: number, json: unknown = {}) => ({ ok: status < 300, status, json: async () => json });
+        if (url.endsWith('/auth/token')) return reply(200, { access_token: 'tok' });
+        const m = /\/namespaces\/([^/]+)\/repositories(?:\/(.+))?$/.exec(url);
+        if (m && method === 'GET') return reply(hub.repos.has(`${m[1]}/${m[2]}`) ? 200 : 404);
+        if (m && method === 'POST') {
+          if (hub.createStatus < 300) hub.repos.add(`${m[1]}/${body.name}`);
+          return reply(hub.createStatus, { message: 'denied' });
+        }
+        return reply(200, { token: 'jwt' });
+      }) as any;
+    });
+    afterEach(() => {
+      globalThis.fetch = originalFetch;
+    });
+
     function stubDockerBin(dir: string): { logFile: string } {
       const binDir = path.join(dir, 'local-bin');
       fs.mkdirSync(binDir, { recursive: true });
@@ -334,10 +362,12 @@ describe('services/docker-publish', () => {
     /* A failed description update after a successful push marked the entry 'error', so a re-run
      * found the image already there and a pipeline read a published image as a failure. */
     it('keeps a pushed entry published when the description update fails, and warns', async () => {
-      const originalFetch = globalThis.fetch;
       const originalError = console.error;
       const warnings: string[] = [];
-      globalThis.fetch = (async () => ({ ok: false, status: 503, json: async () => ({}) })) as any;
+      const hubFetch = globalThis.fetch;
+      /** Docker Hub answers the repository check, then fails the description's own login. */
+      globalThis.fetch = (async (url: string, init?: RequestInit) =>
+        url.includes('/users/login') ? { ok: false, status: 503, json: async () => ({}) } : hubFetch(url, init)) as any;
       console.error = (...a: unknown[]) => void warnings.push(a.join(' '));
       try {
         const dir = tmp();
@@ -359,9 +389,68 @@ describe('services/docker-publish', () => {
         expect(result!.artifact?.ref).toBe('myorg/pkg-a');
         expect(warnings.join('\n')).toMatch(/description/i);
       } finally {
-        globalThis.fetch = originalFetch;
         console.error = originalError;
       }
+    });
+
+    describe('the Docker Hub repository', () => {
+      const creates = () => hub.calls.filter(c => c.method === 'POST' && c.url.includes('/repositories'));
+
+      it('creates a missing repository private before the push', async () => {
+        hub.repos.clear();
+        const { result, build } = await buildWith('1.0.0', {});
+        expect(result.status).toBe('publish');
+        expect(build).toBeDefined();
+        expect(creates().map(c => [c.url, c.body.name, c.body.is_private])).toEqual([
+          ['https://hub.docker.com/v2/namespaces/myorg/repositories', 'pkg-a', true],
+        ]);
+      });
+
+      it('creates it public only when "publish.docker.private" is false', async () => {
+        hub.repos.clear();
+        await buildWith('1.0.0', { private: false });
+        expect(creates().map(c => c.body.is_private)).toEqual([false]);
+      });
+
+      it('leaves an existing repository alone', async () => {
+        const { result } = await buildWith('1.0.0', {});
+        expect(result.status).toBe('publish');
+        expect(creates()).toEqual([]);
+        expect(hub.calls.some(c => c.method === 'PATCH')).toBe(false);
+      });
+
+      it('fails the package without building when the repository cannot be created', async () => {
+        hub.repos.clear();
+        hub.createStatus = 403;
+        const { result, build } = await buildWith('1.0.0', {});
+        expect(result.status).toBe('error');
+        expect(result.reason).toMatch(/Could not create the Docker Hub repository myorg\/pkg-a \(403: denied\)/);
+        expect(build).toBeUndefined();
+      });
+
+      it('fails the package without building when Docker Hub cannot say whether it exists', async () => {
+        const hubFetch = globalThis.fetch;
+        globalThis.fetch = (async (url: string, init?: RequestInit) =>
+          url.includes('/namespaces/')
+            ? { ok: false, status: 500, json: async () => ({}) }
+            : hubFetch(url, init)) as any;
+        const { result, build } = await buildWith('1.0.0', {});
+        expect(result.status).toBe('error');
+        expect(build).toBeUndefined();
+      });
+
+      it('does not ask Docker Hub for an image on another registry', async () => {
+        const { result, build } = await buildWith('1.0.0', { image: 'ghcr.io/myorg/pkg-a' });
+        expect(result.status).toBe('publish');
+        expect(build).toContain('-t ghcr.io/myorg/pkg-a:1.0.0');
+        expect(hub.calls).toEqual([]);
+      });
+
+      it('reads "docker.io/<namespace>/<name>" as a Docker Hub image', async () => {
+        hub.repos.clear();
+        await buildWith('1.0.0', { image: 'docker.io/myorg/pkg-a' });
+        expect(creates().map(c => c.body.name)).toEqual(['pkg-a']);
+      });
     });
 
     /** The digest comes from buildx's own metadata for the push, so a deploy can pin what this

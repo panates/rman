@@ -27,7 +27,7 @@ The access and registry one package publishes with.
 </td>
 <td>
 
-`"public"` \| `"private"`
+`"private"` \| `"public"`
 
 </td>
 <td>

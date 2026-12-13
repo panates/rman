@@ -39,6 +39,10 @@ export const DOCKER_TARGET = 'docker';
 /* A service class - see `ListService` for the shape and `Service` for the three measured
  * consequences a namespace had. `repository` left the signature because the application carries it. */
 export class DockerPublishService extends Service {
+  /** The Docker Hub API token of the running `applyPlan`, asked for once and shared by its
+   *  packages. */
+  private _hubToken?: Promise<string>;
+
   /**
    * Computes what `publish --target docker` *would* do. Unlike the npm side (opt-out via
    * `"private"`), the docker target is opt-in: only packages whose own (cascaded)
@@ -153,6 +157,10 @@ export class DockerPublishService extends Service {
    * when it is not set. A `secrets` value of `"$NAME"` reads the variable at build time and fails the
    * package when it is not set.
    *
+   * An image on Docker Hub needs its repository there before the push. A missing one is created
+   * first, private unless `publish.docker.private` is `false`; an existing one is left as it is. When
+   * the repository can be neither found nor created, the package fails before anything is built.
+   *
    * Each image is pushed as `<image>:<version>`, then `latest` for a release or the prerelease
    * identifier for a prerelease (none when the prerelease has no word, as in `2.0.0-1`), then every
    * `publish.docker.tags` entry. A calendar version counts as a release.
@@ -179,6 +187,7 @@ export class DockerPublishService extends Service {
       throwOnError: false,
     });
 
+    this._hubToken = undefined;
     const result: DockerPublishService.Entry[] = [];
     for (const entry of plan) {
       if (entry.status !== 'publish') {
@@ -186,10 +195,11 @@ export class DockerPublishService extends Service {
         continue;
       }
       try {
+        await this.ensureHubRepository(entry);
         const digest = await buildAndPush(repository, entry);
         /* The image is out once the push succeeds; a failed description update after it must not
          * read as an unpublished image. */
-        await updateDescription(entry).catch((e: any) =>
+        await this.updateDescription(entry).catch((e: any) =>
           console.error(`[${entry.package.name}] Pushed, but the DockerHub description was not updated: ${e.message}`),
         );
         result.push(digest ? { ...entry, artifact: { ref: entry.image!, digest } } : entry);
@@ -199,7 +209,127 @@ export class DockerPublishService extends Service {
     }
     return result;
   }
+
+  /**
+   * Makes sure the Docker Hub repository of `entry.image` exists before the push: creates it when it
+   * is missing, private unless the package's `publish.docker.private` is `false`. An existing
+   * repository is not touched. Does nothing for an image on another registry.
+   *
+   * @throws Error when the repository can be neither read nor created.
+   */
+  /* **Fails closed.** Whatever stops this - a token without the scope to create a repository, a
+   * network error, a Docker Hub outage - has to stop the push too, because the push would then
+   * create the repository itself, and `docker push` creates it public. That is the leak this step
+   * exists for: private products were published on Docker Hub that way.
+   *
+   * **The visibility of an existing repository is never changed.** Turning a public image private
+   * breaks whoever pulls it, and that is not a decision a release should make.
+   *
+   * A 4xx from the create is read again before it fails the package: two jobs releasing the same
+   * image at once both see a 404, and the second create loses to the first. */
+  protected async ensureHubRepository(entry: DockerPublishService.Entry): Promise<void> {
+    const repo = this.hubRepositoryOf(entry.image!);
+    if (!repo) return;
+    const isPrivate = entry.package.config.publish?.docker?.private !== false;
+    const url = `${HUB_API}/namespaces/${repo.namespace}/repositories`;
+    const headers = { Authorization: `Bearer ${await this.hubToken()}`, 'Content-Type': 'application/json' };
+    const exists = async (): Promise<boolean> => {
+      const res = await fetch(`${url}/${repo.name}`, { headers });
+      if (res.ok) return true;
+      if (res.status === 404) return false;
+      throw new Error(`Docker Hub did not say whether ${entry.image} exists (${res.status}), so it was not pushed`);
+    };
+    if (await exists()) return;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        namespace: repo.namespace,
+        name: repo.name,
+        registry: 'docker.io',
+        is_private: isPrivate,
+        description: entry.package.manifest.raw.description ?? '',
+      }),
+    });
+    if (res.ok) {
+      console.error(
+        `[${entry.package.name}] Created the ${isPrivate ? 'private' : 'public'} repository ${entry.image}`,
+      );
+      return;
+    }
+    if (res.status < 500 && (await exists().catch(() => false))) return;
+    throw new Error(
+      `Could not create the Docker Hub repository ${entry.image} (${res.status}${await errorMessage(res)}), so it ` +
+        'was not pushed - a push would create it public. The DOCKERHUB_PASSWORD token needs the scope to ' +
+        'create repositories, or create the repository on Docker Hub first.',
+    );
+  }
+
+  /**
+   * The Docker Hub namespace and repository name of `image`, or `undefined` when the image is on
+   * another registry (`ghcr.io/...`, `localhost:5000/...`).
+   */
+  /* Docker's own rule: the first segment names a registry when it has a `.` or a `:` or is
+   * `localhost`; otherwise the image is on Docker Hub. */
+  protected hubRepositoryOf(image: string): { namespace: string; name: string } | undefined {
+    const parts = image.split('/');
+    if (parts.length > 1 && (/[.:]/.test(parts[0]!) || parts[0] === 'localhost')) {
+      if (parts[0] !== 'docker.io' && parts[0] !== 'index.docker.io') return;
+      parts.shift();
+    }
+    if (parts.length < 2) return;
+    return { namespace: parts[0]!, name: parts.slice(1).join('/') };
+  }
+
+  /** A Docker Hub API token for `DOCKERHUB_USERNAME` / `DOCKERHUB_PASSWORD`, asked for once per
+   *  `applyPlan`. */
+  protected hubToken(): Promise<string> {
+    this._hubToken ??= (async () => {
+      const res = await fetch(`${HUB_API}/auth/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: process.env.DOCKERHUB_USERNAME, secret: process.env.DOCKERHUB_PASSWORD }),
+      });
+      if (!res.ok) throw new Error(`Docker Hub API login failed (${res.status})`);
+      const { access_token: token } = await res.json();
+      if (typeof token !== 'string' || !token) throw new Error('Docker Hub API login returned no token');
+      return token;
+    })();
+    /* A failed login is not kept: the next package asks again rather than inheriting the failure. */
+    this._hubToken.catch(() => (this._hubToken = undefined));
+    return this._hubToken;
+  }
+
+  /** Sets the Docker Hub repository's description from the package's `publish.docker.readme` file
+   *  (default `DOCKER_README.md`), when the file exists and the image is on Docker Hub. */
+  protected async updateDescription(entry: DockerPublishService.Entry): Promise<void> {
+    const pkg = entry.package;
+    const docker = pkg.config.publish!.docker!;
+    const readmeFile = path.join(pkg.dirname, docker.readme || 'DOCKER_README.md');
+    const repo = this.hubRepositoryOf(entry.image!);
+    if (!repo || !fs.existsSync(readmeFile)) return;
+
+    const username = process.env.DOCKERHUB_USERNAME;
+    const password = process.env.DOCKERHUB_PASSWORD;
+    const loginRes = await fetch('https://hub.docker.com/v2/users/login/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!loginRes.ok) throw new Error(`DockerHub login (for description update) failed: ${loginRes.status}`);
+    const { token } = await loginRes.json();
+
+    const readme = fs.readFileSync(readmeFile, 'utf-8');
+    const res = await fetch(`https://hub.docker.com/v2/repositories/${repo.namespace}/${repo.name}/`, {
+      method: 'PATCH',
+      headers: { Authorization: `JWT ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: pkg.manifest.raw.description, full_description: readme }),
+    });
+    if (!res.ok) throw new Error(`DockerHub description update failed: ${res.status}`);
+  }
 }
+
+const HUB_API = 'https://hub.docker.com/v2';
 
 const execFileAsync = promisify(execFile);
 
@@ -366,32 +496,14 @@ function failureLines(lines: string[]): string {
   return picked.length ? ':\n' + picked.map(l => `    ${l}`).join('\n') : '';
 }
 
-async function updateDescription(entry: DockerPublishService.Entry): Promise<void> {
-  const pkg = entry.package;
-  const docker = pkg.config.publish!.docker!;
-  const readmeFile = path.join(pkg.dirname, docker.readme || 'DOCKER_README.md');
-  if (!fs.existsSync(readmeFile)) return;
-
-  const username = process.env.DOCKERHUB_USERNAME;
-  const password = process.env.DOCKERHUB_PASSWORD;
-  const loginRes = await fetch('https://hub.docker.com/v2/users/login/', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
-  if (!loginRes.ok) throw new Error(`DockerHub login (for description update) failed: ${loginRes.status}`);
-  const { token } = await loginRes.json();
-
-  const slashIdx = entry.image!.indexOf('/');
-  const namespace = entry.image!.slice(0, slashIdx);
-  const imageName = entry.image!.slice(slashIdx + 1);
-  const readme = fs.readFileSync(readmeFile, 'utf-8');
-  const res = await fetch(`https://hub.docker.com/v2/repositories/${namespace}/${imageName}/`, {
-    method: 'PATCH',
-    headers: { Authorization: `JWT ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ description: pkg.manifest.raw.description, full_description: readme }),
-  });
-  if (!res.ok) throw new Error(`DockerHub description update failed: ${res.status}`);
+/** `: <message>` from a Docker Hub error body, or nothing when it has none. */
+async function errorMessage(res: Response): Promise<string> {
+  try {
+    const body = await res.json();
+    return typeof body?.message === 'string' && body.message ? `: ${body.message}` : '';
+  } catch {
+    return '';
+  }
 }
 
 /** Types used by {@link DockerPublishService}. */

@@ -31,7 +31,7 @@ Options of [SpmPublishService.getPlan](../../../classes/SpmPublishService.md#get
 </td>
 <td>
 
-`"public"` \| `"private"`
+`"private"` \| `"public"`
 
 </td>
 <td>
