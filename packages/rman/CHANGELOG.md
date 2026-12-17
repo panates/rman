@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 34d66c6f5df6af4b785da89612257087779f0261 -->
+<!-- rman:documented-up-to 9fd21ca22ed6db6b808e5870af662bf2b59cb109 -->
+
+## v2.52.0 (2026-12-17)
+
+### ✨ Features
+
+- **version:** move sibling ranges in syncbridge-manifest.json with package.json's (dca1539)
+
+---
 
 ## v2.51.0 (2026-12-13)
 
