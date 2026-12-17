@@ -511,6 +511,116 @@ describe('plugins/node: version.dependentRanges keep', () => {
   });
 });
 
+/**
+ * **`syncbridge-manifest.json`'s ranges move with the `package.json` ones.** Reported by
+ * `abisena/syncbridge-iomt`: a major of `@abisena/iomt-common` left its dependents' manifests at
+ * `^1.0.0` - their `package.json` said `"*"`, so nothing was rewritten - and `spm build` refused the
+ * workspace's 2.0.0 after the release had tagged every package.
+ */
+describe('plugins/node: version and syncbridge-manifest.json', () => {
+  useNodeEcosystem();
+
+  const dirs: string[] = [];
+  after(() => {
+    for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
+  });
+
+  function git(cwd: string, ...args: string[]): void {
+    execFileSync('git', args, { cwd, stdio: 'pipe' });
+  }
+
+  function writeJson(dir: string, rel: string, value: unknown): void {
+    const file = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(value, undefined, 2) + '\n');
+  }
+
+  const readJson = (dir: string, rel: string) => JSON.parse(fs.readFileSync(path.join(dir, rel), 'utf-8'));
+  const entryOf = (plan: VersionPlanService.Entry[], name: string) => plan.find(e => e.package.name === name)!;
+
+  /** syncbridge-iomt's shape: `ext` takes `common` as `"*"` in `package.json` and as a range in its
+   *  `syncbridge-manifest.json`. */
+  function fixture(config: Record<string, unknown>, manifestRange = '^1.1.0'): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rman-node-sbmanifest-'));
+    dirs.push(dir);
+    writeJson(dir, 'package.json', { name: 'root', private: true, workspaces: ['packages/*'] });
+    fs.writeFileSync(path.join(dir, '.rmanrc'), JSON.stringify({ group: false, ...config }));
+    writeJson(dir, 'packages/common/package.json', { name: 'common', version: '1.1.0' });
+    writeJson(dir, 'packages/ext/package.json', { name: 'ext', version: '1.0.0', dependencies: { common: '*' } });
+    writeJson(dir, 'packages/ext/syncbridge-manifest.json', {
+      dependencies: { common: manifestRange, '@syncbridge/builtins': '^2.2.1' },
+    });
+    git(dir, 'init');
+    git(dir, 'config', 'user.email', 'test@example.com');
+    git(dir, 'config', 'user.name', 'Test');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-m', 'init');
+    git(dir, 'tag', 'common@1.1.0');
+    git(dir, 'tag', 'ext@1.0.0');
+    return dir;
+  }
+
+  function commit(dir: string, subject: string): void {
+    fs.appendFileSync(path.join(dir, 'packages/common/x.txt'), subject);
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-m', subject);
+  }
+
+  const clean = (dir: string) => execFileSync('git', ['status', '--porcelain'], { cwd: dir }).toString().trim();
+
+  it('moves a kept range the new version is outside of, and commits the file', async () => {
+    const dir = fixture({ version: { dependentRanges: 'keep' } });
+    commit(dir, 'feat!: breaking');
+    const repo = await createRepository(dir);
+    const plan = await planner().getPlan(repo);
+
+    const ext = entryOf(plan, 'ext');
+    expect(ext.status).toBe('bump');
+    expect(ext.reason).toContain('range moved: common "^1.1.0" -> "^2.0.0"');
+
+    await service('version').applyPlan(plan);
+    expect(readJson(dir, 'packages/ext/syncbridge-manifest.json').dependencies).toEqual({
+      common: '^2.0.0',
+      '@syncbridge/builtins': '^2.2.1',
+    });
+    expect(clean(dir)).toBe('');
+  });
+
+  it('leaves a kept range that accepts the new version, and the dependent with it', async () => {
+    const dir = fixture({ version: { dependentRanges: 'keep' } });
+    commit(dir, 'feat: something new');
+    const repo = await createRepository(dir);
+    const plan = await planner().getPlan(repo);
+    expect(entryOf(plan, 'ext').status).toBe('no-change');
+
+    await service('version').applyPlan(plan);
+    expect(readJson(dir, 'packages/ext/syncbridge-manifest.json').dependencies.common).toBe('^1.1.0');
+  });
+
+  it("rewrites the range under the default, as package.json's", async () => {
+    const dir = fixture({});
+    commit(dir, 'feat!: breaking');
+    const repo = await createRepository(dir);
+    const plan = await planner().getPlan(repo);
+    expect(entryOf(plan, 'ext').status).toBe('bump');
+
+    await service('version').applyPlan(plan);
+    expect(readJson(dir, 'packages/ext/syncbridge-manifest.json').dependencies.common).toBe('^2.0.0');
+    expect(clean(dir)).toBe('');
+  });
+
+  it('refuses a kept range it cannot move, naming the file', async () => {
+    const dir = fixture({ version: { dependentRanges: 'keep' } }, '^1.1.0 || ^1.5.0');
+    commit(dir, 'feat!: breaking');
+    const repo = await createRepository(dir);
+    const plan = await planner().getPlan(repo);
+
+    const ext = entryOf(plan, 'ext');
+    expect(ext.status).toBe('error');
+    expect(ext.reason).toContain('syncbridge-manifest.json "common": "^1.1.0 || ^1.5.0" does not accept 2.0.0');
+  });
+});
+
 describe('plugins/node: NodeManifestProvider.referencesTo', () => {
   const provider = new NodeManifestProvider();
   const refs = (range: string, version: string) =>

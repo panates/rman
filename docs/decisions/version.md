@@ -120,6 +120,20 @@ Design decisions moved out of `CLAUDE.md`. Covers `VersionPlanService`, `Version
     only while the range accepts its version, and otherwise install it from the registry.
   - The cost, stated: a dependent that bundles its dependency keeps shipping the older code until
     it is released itself. Not the default for that reason.
+- **A `syncbridge-manifest.json` beside a `package.json` carries sibling ranges too**
+  (`NodeManifestProvider.rangeFiles`), reported by `abisena/syncbridge-iomt`: a major of
+  `@abisena/iomt-common` rewrote nothing, because its dependents' `package.json` said `"*"`, so their
+  manifests kept `^1.0.0`; `spm build` refused the workspace's 2.0.0 in the release's Build step,
+  after every package was tagged, and nothing was published.
+  - **In the node provider, as references with the file's name as the field**, so `rewrite`, `keep`,
+    the plan's `range moved` / `error` reasons and the `publish.skip` path all reach it without a
+    second code path; `write` returns the file so it rides the manifest's commit. Not in the spm
+    target: the target only runs at publish time, which is too late, and the range is the same
+    promise as the `package.json` one, made to another tool.
+  - **Not "what is spm's stays in spm" broken**: rman reads one `dependencies` object, which the
+    `deps` updater already did (`pinFiles`). Running `spm pack` before `version` was the reporter's
+    other idea, and cannot see the conflict - it exists only once the versions moved.
+  - Only for siblings `package.json` already names: the graph's edges still come from `package.json`.
 - **The bump *names* belong to the version scheme, not to rman** (`VersionScheme.bumpNames`,
   smallest first). `patch`/`minor`/`major` are semver's words for how a *number* moves, and a
   `major.minor.build.revision` scheme has four sizes and no `patch` - so `rman version <bump>`
