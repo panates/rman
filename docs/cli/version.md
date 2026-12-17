@@ -616,6 +616,14 @@ published" from "published by something else".
 explicit `workspace:<range>` (e.g. `workspace:^1.0.0`) is bumped the same way a plain range would
 be.
 
+**A `syncbridge-manifest.json` beside a `package.json` is a dependent's range too.** Its
+`dependencies` entry on a bumped sibling is rewritten (or, under `keep`, judged and moved) exactly
+as a `package.json` range is, and the file rides the same release commit; a refusal names the file
+in place of the field (`syncbridge-manifest.json "common": "^1.1.0 || ^1.5.0" does not accept
+2.0.0`). A sibling's new major would otherwise leave it asking for the old one, and `spm build`
+refuse the package after the release was tagged. Its ranges on host modules outside the repository
+are not touched here - see [`deps`](deps.md).
+
 ### Keeping hand-written ranges (`.rmanrc "version.dependentRanges"`)
 
 `rewrite`, the default, is what the paragraph above describes: a sibling's new version is written
