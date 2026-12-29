@@ -1,6 +1,18 @@
 # Changelog
 
-<!-- rman:documented-up-to 9fd21ca22ed6db6b808e5870af662bf2b59cb109 -->
+<!-- rman:documented-up-to 46afc95cc25290ac42d5be3ee02229d4f49239fe -->
+
+## v2.52.1 (2026-12-29)
+
+### 🐛 Bug Fixes
+
+- **version:** keep the base version on a permanent prerelease line (f88fbf3)
+
+### 🧹 Chores
+
+- **deps:** dpdm 5.0.0, typescript-eslint 8.79.0, js-yaml 5.6.2 and patch updates (3165b09)
+
+---
 
 ## v2.52.0 (2026-12-17)
 
