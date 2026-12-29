@@ -84,7 +84,8 @@ a partial failure converges.
   always starts after its own previous tag. In both cases a monorepo's root starts after the
   newest previous tag among the packages the release covers.
 - The root's section holds the commits that belong to no single package: those touching only
-  files outside every package, and those touching more than half of the packages.
+  files outside every package, and those touching more than half of the packages. A commit
+  another section of the same body carries is not repeated in it.
 - The release is named after its tag. `githubRelease.draft` sets the draft flag.
   `githubRelease.prerelease` sets the prerelease flag; unset, it is whether the version is a
   prerelease (never for a calendar version).

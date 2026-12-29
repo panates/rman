@@ -175,7 +175,8 @@ export class GithubReleaseService extends Service {
    *   always starts after its own previous tag. In both cases a monorepo's root starts after the
    *   newest previous tag among the packages the release covers.
    * - The root's section holds the commits that belong to no single package: those touching only
-   *   files outside every package, and those touching more than half of the packages.
+   *   files outside every package, and those touching more than half of the packages. A commit
+   *   another section of the same body carries is not repeated in it.
    * - The release is named after its tag. `githubRelease.draft` sets the draft flag.
    *   `githubRelease.prerelease` sets the prerelease flag; unset, it is whether the version is a
    *   prerelease (never for a calendar version).
@@ -246,20 +247,11 @@ export class GithubReleaseService extends Service {
     const firstCommit = await git.rootCommit();
     if (!previousRelease && !firstCommit) return '';
 
-    const sections: string[] = [];
-    const packages = [...new Set([...repository.getPackages(), root])];
-    for (const pkg of packages) {
-      const from = previousRelease ?? (await this.notesBoundary(git, pkg, packages, releaseTag)) ?? firstCommit;
-      const entries = await repository.app.getService('changelog').getEntries({
-        from,
-        fromRoot: true,
-        includeSkipped: true,
-        scope: this.changelogScope(pkg),
-        version: pkg.version,
-      });
-      for (const entry of entries) sections.push(entry.content.trim());
-    }
-    return sections.join('\n\n');
+    const packages = [...repository.getPackages(), root];
+    return this.packageSections(
+      packages,
+      async pkg => previousRelease ?? (await this.notesBoundary(git, pkg, packages, releaseTag)) ?? firstCommit,
+    );
   }
 
   /**
@@ -357,17 +349,45 @@ export class GithubReleaseService extends Service {
     const git = new GitHelper({ cwd: this.repository.dirname });
     const firstCommit = await git.rootCommit();
     if (!firstCommit) return '';
+    return this.packageSections(
+      packages,
+      async pkg => (await this.notesBoundary(git, pkg, packages, tag)) ?? firstCommit,
+    );
+  }
+
+  /**
+   * The changelog sections of `packages` as one text, each package once and the root last.
+   * `boundaryOf` gives the ref a package's section starts after. The root's section leaves out the
+   * commits another section already carries.
+   */
+  /* **The root last, without what the others said.** A commit touching a package and a root file
+   * (`docs/`, a workflow) belongs to both, which is right for changelog files - each is read on its
+   * own - and a repetition in one body. Until the root's section was written at all (#98) nobody
+   * could see it; rman's own v2.52.2 then carried its one commit in two identical sections.
+   *
+   * **By the commits written, not by who owns them** (`Entry.commits`): a package may ignore a type
+   * the root does not, and a commit owned by a package of another group is in another release's
+   * body. Going by ownership would leave both out of this one entirely. */
+  protected async packageSections(
+    packages: readonly Package[],
+    boundaryOf: (pkg: Package) => Promise<string | undefined>,
+  ): Promise<string> {
+    const members = [...new Set(packages)];
+    const written = new Set<string>();
     const sections: string[] = [];
-    for (const pkg of new Set(packages)) {
-      const from = (await this.notesBoundary(git, pkg, packages, tag)) ?? firstCommit;
+    for (const pkg of [...members.filter(p => !p.isRoot), ...members.filter(p => p.isRoot)]) {
       const entries = await this.repository.app.getService('changelog').getEntries({
-        from,
+        from: await boundaryOf(pkg),
         fromRoot: true,
         includeSkipped: true,
         scope: this.changelogScope(pkg),
         version: pkg.version,
+        omitCommits: pkg.isRoot ? written : undefined,
       });
-      for (const entry of entries) sections.push(entry.content.trim());
+      for (const entry of entries) {
+        sections.push(entry.content.trim());
+        for (const sha of entry.commits) written.add(sha);
+      }
     }
     return sections.join('\n\n');
   }
