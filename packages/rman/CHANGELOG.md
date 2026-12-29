@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 0bd485fab65e9bba948e736e11c13b3bbdc4b87b -->
+<!-- rman:documented-up-to de45b15c4d9ab163d56c9c59a2565efc34a1b5e5 -->
+
+## v2.52.3 (2026-12-29)
+
+### 🐛 Bug Fixes
+
+- **github-release:** do not repeat a package's commit in the root section (422866f)
+
+---
 
 ## v2.52.2 (2026-12-29)
 
