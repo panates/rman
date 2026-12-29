@@ -74,7 +74,10 @@ Notes come from [`changelog`](changelog.md) itself: one entry per package, each 
 package never tagged covers its whole history. Each entry is headed the
 way `changelog` heads one - by the release tag that closes it, which under independent versioning
 is the package's own (`pkg-a@1.3.0`), so a repo whose packages sit on different version lines still
-reads correctly. A package with nothing in that range contributes nothing, which is also how one
+reads correctly. A monorepo's root has a section too, holding the commits that belong to no single package: those
+touching only files outside every package, and those touching at least three packages and more than
+half of them. With no previous repository release it starts after the newest of the packages'
+previous tags. A package with nothing in that range contributes nothing, which is also how one
 that didn't ship this time is left out, with no ancestry arithmetic needed. The boundary is
 deliberately not the usual auto-detection, which would resolve to the very tag being released and
 correctly find nothing new.
@@ -100,7 +103,7 @@ A monorepo whose version groups release on their own can set `githubRelease.perG
   root's own notes and assets. Every other group's release is created with GitHub's
   `make_latest: false`. With a single group, that group is followed and `latest` is not needed.
 - **Notes and assets are the group's own**: one changelog section per package in the group, each
-  bounded by that package's previous tag, and the `assets` of those packages only. A package that
+  bounded by that package's previous tag (the root's by the newest of them), and the `assets` of those packages only. A package that
   takes no version (`version.skip`, `publish.skip`) belongs to no group, so it has no section and
   no assets here - unlike the repository-wide release, which carries every package.
 - **A group whose tag is not here yet is `skip`** - a line not released under its pattern so far -

@@ -419,6 +419,21 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
   - There is no useful repository that releases its code and wants no record of it. Making it
     configurable only means some repos silently stop having one - which is exactly what a consumer
     of the CI workflow experienced when it *was* opt-in.
+- **The root's section is asked for as `/`, never by name** (`changelogScope`, #98, 2026-12-29). A
+  name selects no root in a monorepo, so `scope: root.name` returned no entries and no error, and
+  every commit owned by the root alone was missing from the body: root files only, or more than half
+  of the packages. panates/sqb v6.11.3 lost its main fix that way (13 of 18 packages) while
+  `CHANGELOG.md` had it. `VersionService` already did this for its own changelog calls.
+  - **The root then needed a boundary of its own** (`notesBoundary`). With no earlier repository
+    release, a root on a calendar version has no previous tag, so its section went back to the first
+    commit - hidden until then, as the section was never written. It starts after the newest of the
+    packages' previous tags instead, and so does the root of a followed group tagged under a pattern
+    other than the root's.
+  - Measured on clones, before and after: sqb v6.11.3 gains one section (`eab3632` and the
+    dependency commit), rx-peacox-ui's first calendar release goes from 3,652 to 4,765 characters
+    and its latest from 133 to 215; every other section is unchanged.
+  - Left alone: the root's heading on a calendar version is `v2026.12.2-751` while the tag is
+    `release-2026.12.2-751`. `CHANGELOG.md` has the same heading, so the two agree.
 - **One release per group is a shape, not a gate** (`githubRelease.perGroup`, 2026-12-07; the
   reasoning is in [release-detection.md](release-detection.md#the-one-configured-exception-githubreleasepergroup)).
   Every group still gets its record. Decisions made for it:

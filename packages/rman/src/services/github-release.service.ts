@@ -4,6 +4,7 @@ import fastGlob from 'fast-glob';
 import { Package } from '../core/classes/package.js';
 import { Service } from '../core/classes/service.js';
 import { dirtyReason, GitHelper } from '../utils/git.js';
+import { ROOT_SELECTOR } from '../utils/package-filter.js';
 import {
   followedGroupKey,
   groupReleaseTag,
@@ -171,7 +172,10 @@ export class GithubReleaseService extends Service {
    * - Only `'publish'` entries are acted on; the others come back unchanged.
    * - Notes start after the previous repository release. Without one, each package starts after
    *   its own previous tag, or at the first commit when it has none. Under `perGroup` each package
-   *   always starts after its own previous tag.
+   *   always starts after its own previous tag. In both cases a monorepo's root starts after the
+   *   newest previous tag among the packages the release covers.
+   * - The root's section holds the commits that belong to no single package: those touching only
+   *   files outside every package, and those touching more than half of the packages.
    * - The release is named after its tag. `githubRelease.draft` sets the draft flag.
    *   `githubRelease.prerelease` sets the prerelease flag; unset, it is whether the version is a
    *   prerelease (never for a calendar version).
@@ -243,13 +247,14 @@ export class GithubReleaseService extends Service {
     if (!previousRelease && !firstCommit) return '';
 
     const sections: string[] = [];
-    for (const pkg of new Set([...repository.getPackages(), root])) {
-      const from = previousRelease ?? (await this.previousPackageTag(git, pkg, releaseTag)) ?? firstCommit;
+    const packages = [...new Set([...repository.getPackages(), root])];
+    for (const pkg of packages) {
+      const from = previousRelease ?? (await this.notesBoundary(git, pkg, packages, releaseTag)) ?? firstCommit;
       const entries = await repository.app.getService('changelog').getEntries({
         from,
         fromRoot: true,
         includeSkipped: true,
-        scope: pkg.name,
+        scope: this.changelogScope(pkg),
         version: pkg.version,
       });
       for (const entry of entries) sections.push(entry.content.trim());
@@ -342,7 +347,7 @@ export class GithubReleaseService extends Service {
 
   /**
    * The body of one group's release: a changelog section per package in `packages` (the group's,
-   * and the root with the followed group), each bounded by its own previous tag before `tag`.
+   * and the root with the followed group), each starting after its `notesBoundary` before `tag`.
    */
   /* Each package's own previous tag rather than a previous *release* tag: under per-group releases
    * the group's tag is the release tag, and `previousPackageTag` steps back from it for every
@@ -354,17 +359,54 @@ export class GithubReleaseService extends Service {
     if (!firstCommit) return '';
     const sections: string[] = [];
     for (const pkg of new Set(packages)) {
-      const from = (await this.previousPackageTag(git, pkg, tag)) ?? firstCommit;
+      const from = (await this.notesBoundary(git, pkg, packages, tag)) ?? firstCommit;
       const entries = await this.repository.app.getService('changelog').getEntries({
         from,
         fromRoot: true,
         includeSkipped: true,
-        scope: pkg.name,
+        scope: this.changelogScope(pkg),
         version: pkg.version,
       });
       for (const entry of entries) sections.push(entry.content.trim());
     }
     return sections.join('\n\n');
+  }
+
+  /** The `scope` that selects `pkg`, and only it, in a `ChangelogService.getEntries` call. */
+  /* **The root is addressed structurally, never by name.** A name selects no root in a monorepo, so
+   * asking for it by name returned no entries and no error, and every commit owned by the root
+   * alone was missing from the release body. Reported from panates/sqb v6.11.3 (#98): its main fix
+   * touched 13 of 18 packages, so it was the root's, while `CHANGELOG.md` had it.
+   *
+   * `selector` rather than `name` for the others: it is what a scope is matched against. */
+  protected changelogScope(pkg: Package): string {
+    return pkg.isRoot ? ROOT_SELECTOR : pkg.selector;
+  }
+
+  /**
+   * The tag `pkg`'s notes start after when no earlier repository release bounds them: its own
+   * previous tag, or for the repository root the newest previous tag among `packages`. `undefined`
+   * when there is none.
+   */
+  /* **The root often has no tag of its own.** On a calendar version its tag is the repository
+   * release's, and under per-group releases the followed group may be tagged under another pattern
+   * than the root's `v*`. Its own previous tag alone then fell back to the first commit, or to a
+   * `v*` left from before the repository split its versions - the whole root history in one body,
+   * which is what GitHub refused with 422 for the packages (see `previousPackageTag`). The newest
+   * tag the others start after is where the last release before this one ended. */
+  protected async notesBoundary(
+    git: GitHelper,
+    pkg: Package,
+    packages: readonly Package[],
+    releaseTag: string,
+  ): Promise<string | undefined> {
+    if (!pkg.isRoot) return this.previousPackageTag(git, pkg, releaseTag);
+    let newest: string | undefined;
+    for (const candidate of new Set([pkg, ...packages])) {
+      const tag = await this.previousPackageTag(git, candidate, releaseTag);
+      if (tag && (!newest || (await git.isAncestor(newest, tag)))) newest = tag;
+    }
+    return newest;
   }
 
   /**

@@ -329,6 +329,67 @@ describe('services/github-release', () => {
       expect(body).not.toContain('ancient bug in a');
     });
 
+    /**
+     * **The root's own section.** Its entries were asked for by name, which selects no root in a
+     * monorepo, so a commit owned by the root alone was in no section. panates/sqb v6.11.3 lost its
+     * main fix that way: the commit touched 13 of 18 packages.
+     */
+    describe('the root section of a monorepo', () => {
+      function commit(dir: string, files: string[], message: string) {
+        for (const file of files) fs.appendFileSync(path.join(dir, file), 'x');
+        git(dir, 'add', '-A');
+        git(dir, 'commit', '-q', '-m', message);
+      }
+
+      async function notes(dir: string, tag: string): Promise<string> {
+        const repo = await createRepository(dir);
+        return new Notes(repo.app).read(tag);
+      }
+
+      it('carries a commit that touches only root files', async () => {
+        const dir = fixture();
+        commit(dir, ['x.txt'], 'fix: a root-only bug');
+        commit(dir, ['packages/a/x.txt'], 'fix: a bug in a');
+        git(dir, 'tag', 'v1.2.1');
+        const body = await notes(dir, 'v1.2.1');
+        expect(body.split('a root-only bug').length).toBe(2);
+        expect(body.split('a bug in a').length).toBe(2);
+        expect(headings(body)).toBe(2);
+      });
+
+      it('carries a commit that touches more than half of the packages, once', async () => {
+        const dir = fixture();
+        writeJson(dir, 'packages/c/package.json', { name: 'pkg-c', version: '1.2.0' });
+        commit(dir, ['packages/a/x.txt', 'packages/b/x.txt', 'packages/c/x.txt'], 'fix: a broad bug');
+        git(dir, 'tag', 'v1.2.1');
+        const body = await notes(dir, 'v1.2.1');
+        expect(body.split('a broad bug').length).toBe(2);
+        expect(headings(body)).toBe(1);
+      });
+
+      it("adds no section when no commit is the root's", async () => {
+        const dir = fixture();
+        commit(dir, ['packages/a/x.txt'], 'fix: a bug in a');
+        git(dir, 'tag', 'v1.2.1');
+        expect(headings(await notes(dir, 'v1.2.1'))).toBe(1);
+      });
+
+      it('does not carry the whole root history into a first repository release', async () => {
+        const dir = fixture({ rootVersion: '2026.12.1-900', rootRman: { group: false }, tagged: false });
+        commit(dir, ['x.txt'], 'fix: ancient root bug');
+        git(dir, 'tag', 'pkg-a@1.1.0');
+        git(dir, 'tag', 'pkg-b@1.1.0');
+        commit(dir, ['x.txt'], 'fix: recent root bug');
+        commit(dir, ['packages/a/x.txt'], 'fix: recent bug in a');
+        git(dir, 'tag', 'pkg-a@1.2.0');
+        commit(dir, ['x.txt'], 'chore: sync root version');
+        git(dir, 'tag', 'release-2026.12.1-900');
+        const body = await notes(dir, 'release-2026.12.1-900');
+        expect(body).toContain('recent root bug');
+        expect(body).not.toContain('ancient root bug');
+      });
+    });
+
     describe('a body over the limit', () => {
       class Small extends Notes {
         protected readonly bodyLimit = 200;
@@ -554,6 +615,31 @@ describe('services/github-release', () => {
       expect(none[0]!.reason).toContain("no group's release tag exists here");
     });
 
+    it("bounds the root by the followed group's previous tag when the root has none of its own", async () => {
+      class Notes extends GithubReleaseService {
+        constructor(app: RmanApplication) {
+          super(app);
+        }
+        read(tag: string, packages: readonly Package[]): Promise<string> {
+          return this.groupReleaseNotes(tag, packages);
+        }
+      }
+      const dir = twoLines({ githubRelease: { perGroup: true, latest: 'gateway' } });
+      git(dir, 'tag', '-d', 'v3.0.0');
+      commit(dir, 'x.txt', 'fix: ancient root bug');
+      commit(dir, 'packages/g/x.txt', 'fix: ancient gateway bug');
+      git(dir, 'tag', 'gateway-v1.0.1');
+      commit(dir, 'x.txt', 'fix: recent root bug');
+      commit(dir, 'packages/g/x.txt', 'fix: recent gateway bug');
+      git(dir, 'tag', 'gateway-v1.0.2');
+      const repo = await createRepository(dir);
+      const gateway = repo.packages.find(p => p.name === 'gateway')!;
+      const body = await new Notes(repo.app).read('gateway-v1.0.2', [gateway, repo.rootPackage]);
+      expect(body).toContain('recent root bug');
+      expect(body).toContain('recent gateway bug');
+      expect(body).not.toContain('ancient');
+    });
+
     it("creates each group's release from its own packages, and only the followed one as Latest", async () => {
       const sent: { tag: string; fields: GithubReleaseService.ReleaseFields; assets: string[] }[] = [];
       class Capture extends GithubReleaseService {
@@ -571,6 +657,7 @@ describe('services/github-release', () => {
 
       const dir = twoLines();
       commit(dir, 'packages/a/x.txt', 'feat: driver feature');
+      commit(dir, 'x.txt', 'fix: a root-only bug');
       commit(dir, 'packages/g/x.txt', 'fix: gateway fix');
       await version(dir);
       const repo = await createRepository(dir);
@@ -582,11 +669,13 @@ describe('services/github-release', () => {
       expect(driver).toMatchObject({ tag: 'v3.1.0', assets: ['pkg-a', 'root'] });
       expect(driver!.fields.make_latest).toBeUndefined();
       expect(driver!.fields.body).toContain('driver feature');
+      expect(driver!.fields.body).toContain('a root-only bug');
       expect(driver!.fields.body).not.toContain('gateway fix');
       expect(gateway).toMatchObject({ tag: 'gateway-v1.0.1', assets: ['gateway'] });
       expect(gateway!.fields.make_latest).toBe('false');
       expect(gateway!.fields.body).toContain('gateway fix');
       expect(gateway!.fields.body).not.toContain('driver feature');
+      expect(gateway!.fields.body).not.toContain('a root-only bug');
     });
   });
 });
