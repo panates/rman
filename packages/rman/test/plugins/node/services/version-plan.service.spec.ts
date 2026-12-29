@@ -160,6 +160,69 @@ describe('plugins/node/NodeVersionPlanService cascade', () => {
       expect(statusOf(plan, 'pkg-base')).toEqual({ status: 'bump', to: '1.0.1' });
     });
 
+    /**
+     * A `<upstream version>-rev.N` line names the upstream release it wraps, so a bare version on the
+     * registry must not move its base (panates/rman#84).
+     */
+    describe('on a line publish.npm.latestPrereleases lists', () => {
+      const REV = { group: false, version: { preid: 'rev' }, publish: { npm: { latestPrereleases: ['rev'] } } };
+
+      async function planRev(config: unknown, published: string[]) {
+        npmRegistry.set('pkg-solo', published);
+        const dir = fixture(config);
+        writeJson(dir, 'packages/solo/package.json', { name: 'pkg-solo', version: '26.4.2-rev.1' });
+        git(dir, 'commit', '-am', 'chore: rev line');
+        git(dir, 'tag', 'pkg-solo@26.4.2-rev.1');
+        fs.writeFileSync(path.join(dir, 'packages/solo/x.txt'), 'x');
+        git(dir, 'add', '-A');
+        git(dir, 'commit', '-m', 'fix: a bug in pkg-solo');
+        const repository = await createRepository(dir);
+        return statusOf(await planner().getPlan(repository), 'pkg-solo');
+      }
+
+      it('bumps the prerelease under a higher bare release', async () => {
+        expect(await planRev(REV, ['26.4.2-rev.1', '26.4.2'])).toEqual({ status: 'bump', to: '26.4.2-rev.2' });
+      });
+
+      it('still plans past a prerelease that is taken', async () => {
+        const published = ['26.4.2-rev.1', '26.4.2-rev.2', '26.4.2-rev.3', '26.4.2'];
+        expect(await planRev(REV, published)).toEqual({ status: 'bump', to: '26.4.2-rev.4' });
+      });
+
+      it('ignores the same line on another base version', async () => {
+        expect(await planRev(REV, ['26.4.2-rev.1', '26.4.2', '26.4.3-rev.1'])).toEqual({
+          status: 'bump',
+          to: '26.4.2-rev.2',
+        });
+      });
+
+      it('moves past the bare release when the identifier is not listed', async () => {
+        const config = { group: false, version: { preid: 'rev' } };
+        expect(await planRev(config, ['26.4.2-rev.1', '26.4.2'])).toEqual({ status: 'bump', to: '26.4.3-rev.1' });
+      });
+
+      it('holds for a package bumped only because its dependency moved', async () => {
+        npmRegistry.set('pkg-dep', ['26.4.2-rev.1', '26.4.2']);
+        const dir = fixture(REV);
+        writeJson(dir, 'packages/dep/package.json', {
+          name: 'pkg-dep',
+          version: '26.4.2-rev.1',
+          dependencies: { 'pkg-base': '^1.0.0' },
+        });
+        git(dir, 'commit', '-am', 'chore: rev line');
+        for (const tag of ['pkg-dep@26.4.2-rev.1', 'pkg-base@1.0.0', 'pkg-solo@1.0.0']) git(dir, 'tag', tag);
+        fs.writeFileSync(path.join(dir, 'packages/base/x.txt'), 'x');
+        git(dir, 'add', '-A');
+        git(dir, 'commit', '-m', 'fix: a bug in pkg-base');
+        const repository = await createRepository(dir);
+        const plan = await planner().getPlan(repository);
+        expect(plan.find(e => e.package.name === 'pkg-dep')).toMatchObject({
+          to: '26.4.2-rev.2',
+          reason: expect.stringContaining('depends on pkg-base'),
+        });
+      });
+    });
+
     /** It can no more see what is taken than what is published, so it must not guess either. */
     it('fails when the registry gives no answer', async () => {
       npmRegistry.set('pkg-base', new NpmViewError('pkg-base', 'E401', '401 Unauthorized'));

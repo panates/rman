@@ -1,4 +1,6 @@
+import semver from 'semver';
 import type { Package } from '../../../../core/classes/package.js';
+import type { VersionScheme } from '../../../../core/classes/version-scheme.js';
 import { skipReasonFor, targetsOf } from '../../../../core/interfaces/publish-target.js';
 import { ChangeHashService } from '../../../../services/change-hash.service.js';
 import { VersionPlanService } from '../../../../services/version-plan.service.js';
@@ -6,6 +8,7 @@ import type { GitHelper } from '../../../../utils/git.js';
 import { NPM_TARGET } from '../../../publish-targets/npm/npm-publish-target.js';
 import { type NpmPackageView, npmViewPackage } from '../../../publish-targets/npm/npm-view.js';
 import { PublishService } from './publish.service.js';
+
 /**
  * How a release is planned for an npm repository: npm's answers to the two decisions
  * `VersionPlanService` leaves abstract, `detectBoundary` and `cascade`.
@@ -89,6 +92,44 @@ export class NodeVersionPlanService extends VersionPlanService {
     const target = targetsOf(pkg.repository.app, pkg).find(t => t.name === NPM_TARGET);
     if (!target || skipReasonFor(pkg, target)) return [];
     return (await this.registryView(pkg))?.versions ?? [];
+  }
+
+  /**
+   * The base's answer, except on a line whose prereleases are its releases: when every member's
+   * `publish.npm.latestPrereleases` lists `preid`, only that line's own prereleases of the planned
+   * base version count. `4.13.3-rev.9` is planned over a published `4.13.3`.
+   */
+  /* On such a line the base version is the wrapped upstream module's, so moving past a bare
+   * `26.4.2` to `26.4.3-rev.1` names an upstream release that does not exist
+   * (panates/rman#84). The bare version is higher in semver, but it does not take `26.4.2-rev.2`.
+   *
+   * **The same base version only**, not the whole line: a wrong `26.4.3-rev.1` already published
+   * would otherwise pull every later release back onto its base, after the version was corrected by
+   * hand. */
+  protected registryCeiling(
+    members: readonly Package[],
+    scheme: VersionScheme,
+    preid: string | undefined,
+    published: ReadonlyMap<string, readonly string[]>,
+    planned: string,
+  ): string | undefined {
+    const permanent =
+      !!preid &&
+      members.every(m => {
+        const listed = m.config.publish?.npm?.latestPrereleases;
+        return Array.isArray(listed) && listed.includes(preid);
+      });
+    if (!permanent) return super.registryCeiling(members, scheme, preid, published, planned);
+    const base = this.baseVersion(planned);
+    const competing = members
+      .flatMap(m => published.get(m.name) ?? [])
+      .filter(v => scheme.isValid(v) && scheme.prereleaseId(v) === preid && this.baseVersion(v) === base);
+    return scheme.highestVersion(competing);
+  }
+
+  /** `major.minor.patch` of a version - `4.13.3` for `4.13.3-rev.9`. */
+  protected baseVersion(version: string): string {
+    return `${semver.major(version)}.${semver.minor(version)}.${semver.patch(version)}`;
   }
 
   /** `npm view` of `pkg`, asked of the registry its publish uses. */

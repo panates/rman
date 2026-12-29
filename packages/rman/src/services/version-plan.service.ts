@@ -728,7 +728,7 @@ export abstract class VersionPlanService {
        *  resolves; the `!` is for the type. */
       bump = scheme.highestBump(changed.map(m => changeByPackage.get(m.name)!.bump!))!;
       to = scheme.next(current, bump, { preid });
-      const taken = this.registryCeiling(members, scheme, preid, published);
+      const taken = this.registryCeiling(members, scheme, preid, published, to);
       if (taken && scheme.compare(taken, to) >= 0) {
         const planned = to;
         to = scheme.next(taken, bump, { preid });
@@ -820,21 +820,20 @@ export abstract class VersionPlanService {
         if (this.rangeVerdict(pkg, source.package, source.to!)) continue;
 
         /** The group always contains `pkg` itself, so there is always at least one version here -
-         *  the fallback is for the type, not for a case that can happen. */
+         *  the `!` below is for the type, not for a case that can happen. */
         const groupMembers = packages.filter(p => entries.get(p.name)!.groupKey === entry.groupKey);
         const groupPreid = preid ?? this.declaredPreid(groupMembers, entry.group ?? entry.groupKey);
+        const scheme = pkg.versionScheme;
+        const bump = scheme.smallestBump();
+        const current = scheme.highestVersion(groupMembers.map(p => entries.get(p.name)!.to ?? p.version))!;
+        const planned = scheme.next(current, bump, { preid: groupPreid });
         /** The registry's highest counts as part of the ceiling, as it does in `computeGroupPlan`. */
-        const groupCeiling =
-          pkg.versionScheme.highestVersion(
-            [
-              ...groupMembers.map(p => entries.get(p.name)!.to ?? p.version),
-              this.registryCeiling(groupMembers, pkg.versionScheme, groupPreid, published),
-            ].filter((v): v is string => !!v),
-          ) ?? pkg.version;
+        const taken = this.registryCeiling(groupMembers, scheme, groupPreid, published, planned);
+        const groupCeiling = taken ? scheme.highestVersion([current, taken])! : current;
         const next: VersionPlanService.Entry = {
           ...entry,
           status: 'bump',
-          to: pkg.versionScheme.next(groupCeiling, pkg.versionScheme.smallestBump(), { preid: groupPreid }),
+          to: scheme.next(groupCeiling, bump, { preid: groupPreid }),
           reason: `depends on ${source.package.name}@${source.to}`,
         };
         entries.set(pkg.name, next);
@@ -847,6 +846,9 @@ export abstract class VersionPlanService {
    * The highest version any of `members` already has on its registry, among those a bump on this
    * line could land on - releases, and prereleases under `preid` when there is one - or `undefined`
    * when there are none.
+   *
+   * @param planned - The version the commits alone ask for. Unused here; an override may count only
+   *   the published versions that compete with it.
    */
   /* **Why a computed version is checked against the registry at all.** Reported from peacox-ui: the
    * last tag was `@panates-prv/peacox-ui@0.9.24` and breaking commits since planned 1.0.0 for both
@@ -865,7 +867,9 @@ export abstract class VersionPlanService {
     scheme: VersionScheme,
     preid: string | undefined,
     published: ReadonlyMap<string, readonly string[]>,
+    planned: string,
   ): string | undefined {
+    void planned;
     const onLine = members
       .flatMap(m => published.get(m.name) ?? [])
       .filter(v => scheme.isValid(v) && (!scheme.isPrerelease(v) || (!!preid && scheme.prereleaseId(v) === preid)));

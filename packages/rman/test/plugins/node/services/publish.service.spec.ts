@@ -346,10 +346,11 @@ describe('services/publish', () => {
           return createRepository(dir);
         }
 
-        it('publishes a listed identifier with no tag, so npm puts it on latest', async () => {
+        /** npm 11 refuses a prerelease with no `--tag`, so the tag is named rather than left out. */
+        it('publishes a listed identifier to latest, by name', async () => {
           const repo = await listed('4.13.3-rev.9');
           const plan = await PublishService.getPlan(repo, {}, registry({ 'pkg-a': '4.13.3-rev.8' }));
-          expect(entryFor(plan, 'pkg-a')).toMatchObject({ status: 'publish', distTag: undefined });
+          expect(entryFor(plan, 'pkg-a')).toMatchObject({ status: 'publish', distTag: 'latest' });
         });
 
         it('accepts --tag latest for it', async () => {

@@ -100,6 +100,11 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
     it is likelier confused than deliberate (bare `npm publish --tag latest` is the escape hatch) -
     and a prerelease whose identifier is numeric (`2.0.0-1`), where a dist-tag called `1` would be
     invented rather than read.
+  - **A line `latestPrereleases` lists gets `--tag latest` by name, not npm's default.** Measured with
+    npm 11.12.1 `publish --dry-run` on `@browsery/i18next@26.4.2-rev.2`: with no tag npm refuses a
+    prerelease ("You must specify a tag using --tag"), and its source refuses the implicit `latest`
+    for any version below the highest release; `--tag latest` passes. pnpm 12's dry run passes both
+    ways, which is why node-browsery never saw it.
   - **`VersionScheme.prereleaseId` is where the identifier comes from**, beside `isPrerelease`:
     implemented (not abstract) returning `undefined`, overridden by `SemverScheme`. Both questions
     are the scheme's, so the npm target never reaches for `semver` directly.

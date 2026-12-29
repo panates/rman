@@ -255,7 +255,10 @@ version is actually out there. A package can need no version bump and still be u
 package the npm target would publish is looked up, and a group whose planned version is already
 taken - an untagged publish, say - is planned past the registry's highest instead, with the reason
 saying so (`registry has 1.0.0, so 1.0.0 -> 2.0.0`). Releases count; prereleases count only on the
-`--preid` line being planned. A registry that cannot be read (no token, no network) fails the plan
+`--preid` line being planned. On a [permanent prerelease line](#a-permanent-prerelease-line) - every
+package of the group lists the identifier in `publish.npm.latestPrereleases` - only that line's
+prereleases of the same base version count: with `26.4.2` and `26.4.2-rev.1` published, the next is
+`26.4.2-rev.2`. A registry that cannot be read (no token, no network) fails the plan
 rather than picking a number blind. An explicit `rman version <v>` is not checked.
 
 ## What it reports once applied
