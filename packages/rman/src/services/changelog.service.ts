@@ -270,14 +270,17 @@ export class ChangelogService extends Service {
         if (await isBelowStartingPoint(git, pkg, segment, floor, floorIndex)) continue;
         /** A commit belongs to a group when it belongs to **any** of its members - one line for a
          *  commit touching two of them, which is the whole reason a group shares a file. */
-        const ownCommits = dropVersionBumps(segment.commits).filter(c =>
-          [...this.commitOwners(c, dirsAt(c), scopes)].some(owner => owns.has(owner)),
+        const ignoredTypes = ignoreTypesConfig(pkg);
+        const ownCommits = dropVersionBumps(segment.commits).filter(
+          c =>
+            !options.omitCommits?.has(c.sha) &&
+            !hasIgnoredType(c, ignoredTypes) &&
+            [...this.commitOwners(c, dirsAt(c), scopes)].some(owner => owns.has(owner)),
         );
-        if (!ownCommits.length) continue;
-        const sections = groupCommits(ownCommits, ignoreTypesConfig(pkg), titles, order, withCommitHash(pkg, options));
         // every commit could have been dropped by ignoreTypes - skip this package's entry entirely
         // rather than rendering a heading with nothing real underneath it.
-        if (!sections.length) continue;
+        if (!ownCommits.length) continue;
+        const sections = groupCommits(ownCommits, titles, order, withCommitHash(pkg, options));
 
         const { version, content } = await renderEntry(
           repository,
@@ -298,6 +301,7 @@ export class ChangelogService extends Service {
            *  segment that is the release commit itself, so everything up to and including the
            *  release is documented and nothing after it is claimed. */
           documentedUpTo: segment.commits[segment.commits.length - 1]!.sha,
+          commits: ownCommits.map(c => c.sha),
           sections,
           ...legacyBuckets(sections, titles),
           content,
@@ -443,6 +447,12 @@ function ignoreTypesConfig(pkg: Package): Set<string> {
   return new Set(Array.isArray(v) ? v.map(t => String(t).toLowerCase()) : []);
 }
 
+/** Whether `commit` parses as a Conventional Commit of one of `ignored`'s types. */
+function hasIgnoredType(commit: CommitInfo, ignored: Set<string>): boolean {
+  const parsed = ConventionalCommitsService.parseSubject(commit.subject);
+  return !!parsed && ignored.has(parsed.type);
+}
+
 /**
  * **The headings, and the order they come out in** - `.rmanrc changelog.titles`, merged **per key**
  * over the defaults rather than replacing them.
@@ -496,7 +506,6 @@ function resolveTitles(pkg: Package): Map<string, string> {
  */
 function groupCommits(
   commits: CommitInfo[],
-  ignoreTypes: Set<string>,
   titles: Map<string, string>,
   order: string[],
   commitHash: boolean,
@@ -523,7 +532,6 @@ function groupCommits(
       continue;
     }
     const { type, scope, description } = parsed;
-    if (ignoreTypes.has(type)) continue;
     push(titleFor(type), scope ? `**${scope}:** ${description}` : description, sha);
   }
 
@@ -1411,6 +1419,9 @@ export namespace ChangelogService {
      *  together. `.rmanrc changelog.groupBy` (read off the root) when omitted, and `'package'` when
      *  neither says. See `changelogGroupBy` and `partitionTargets`. */
     groupBy?: 'package' | 'group';
+    /** Full shas of commits to leave out of every entry, for a caller that already shows them
+     *  elsewhere - see `Entry.commits`. */
+    omitCommits?: ReadonlySet<string>;
     /** Where this run reports what it is doing, so a caller can draw a panel. Left out, nothing is
      *  reported and nothing is printed - see `Progress`. */
     progress?: Progress;
@@ -1471,6 +1482,9 @@ export namespace ChangelogService {
     /** The last commit this entry covers. `generateToFile` writes it into the file as the marker
      *  the next run starts from - see `Entry.filePath`. */
     documentedUpTo: string;
+    /** Full shas of the commits this entry documents, oldest first. A commit whose message repeats
+     *  an earlier one's is listed here even though the entry writes that message once. */
+    commits: string[];
     /** Every section this entry renders, in the order it renders them - the heading a repository
      *  chose through `.rmanrc changelog.titles`, and the lines under it. */
     sections: { title: string; lines: string[] }[];

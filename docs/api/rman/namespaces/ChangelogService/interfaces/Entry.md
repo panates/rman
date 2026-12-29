@@ -23,6 +23,24 @@ One package's (root included) generated changelog entry - what `getEntries`/`gen
 <tr>
 <td>
 
+<a id="property-commits"></a> `commits`
+
+</td>
+<td>
+
+`string`[]
+
+</td>
+<td>
+
+Full shas of the commits this entry documents, oldest first. A commit whose message repeats
+ an earlier one's is listed here even though the entry writes that message once.
+
+</td>
+</tr>
+<tr>
+<td>
+
 <a id="property-content"></a> `content`
 
 </td>

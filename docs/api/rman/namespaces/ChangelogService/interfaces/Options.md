@@ -224,6 +224,24 @@ A package with `.rmanrc "publish.skip"` is excluded by default - little point ch
 <tr>
 <td>
 
+<a id="property-omitcommits"></a> `omitCommits?`
+
+</td>
+<td>
+
+`ReadonlySet`\<`string`\>
+
+</td>
+<td>
+
+Full shas of commits to leave out of every entry, for a caller that already shows them
+ elsewhere - see `Entry.commits`.
+
+</td>
+</tr>
+<tr>
+<td>
+
 <a id="property-platform"></a> `platform?`
 
 </td>

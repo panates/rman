@@ -432,6 +432,13 @@ Design decisions moved out of `CLAUDE.md`. Covers Publish targets (npm, docker, 
   - Measured on clones, before and after: sqb v6.11.3 gains one section (`eab3632` and the
     dependency commit), rx-peacox-ui's first calendar release goes from 3,652 to 4,765 characters
     and its latest from 133 to 215; every other section is unchanged.
+  - **The root's section leaves out what another section of the body carries** (`packageSections`,
+    2026-12-29). A commit touching a package and a root file belongs to both; in one body that is a
+    repetition, and v2.52.2's own release showed its one commit in two identical sections. Decided by
+    the commits the other sections wrote (`ChangelogService.Entry.commits`, passed back as
+    `omitCommits`), not by ownership: a type one package ignores, or a package released in another
+    group's body, would otherwise be in no section here. `CHANGELOG.md` files are unchanged - each is
+    read on its own.
   - Left alone: the root's heading on a calendar version is `v2026.12.2-751` while the tag is
     `release-2026.12.2-751`. `CHANGELOG.md` has the same heading, so the two agree.
 - **One release per group is a shape, not a gate** (`githubRelease.perGroup`, 2026-12-07; the

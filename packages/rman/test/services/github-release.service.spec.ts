@@ -367,6 +367,40 @@ describe('services/github-release', () => {
         expect(headings(body)).toBe(1);
       });
 
+      /** rman v2.52.2's own body: its one commit touched `packages/rman` and `docs/`, and the body
+       *  carried the same section twice. */
+      it("leaves out a commit a package's section already carries", async () => {
+        const dir = fixture();
+        commit(dir, ['packages/a/x.txt', 'docs.txt'], 'fix: a bug in a, documented');
+        git(dir, 'tag', 'v1.2.1');
+        const body = await notes(dir, 'v1.2.1');
+        expect(body.split('a bug in a, documented').length).toBe(2);
+        expect(headings(body)).toBe(1);
+      });
+
+      it("keeps the root's own commits beside one a package's section carries", async () => {
+        const dir = fixture();
+        commit(dir, ['packages/a/x.txt', 'docs.txt'], 'fix: a bug in a, documented');
+        commit(dir, ['x.txt'], 'fix: a root-only bug');
+        git(dir, 'tag', 'v1.2.1');
+        const body = await notes(dir, 'v1.2.1');
+        expect(body.split('a bug in a, documented').length).toBe(2);
+        expect(body.split('a root-only bug').length).toBe(2);
+        expect(headings(body)).toBe(2);
+      });
+
+      it("keeps a commit whose type the package's own section ignores", async () => {
+        const dir = fixture();
+        writeJson(dir, 'packages/a/package.json', {
+          name: 'pkg-a',
+          version: '1.2.0',
+          rman: { changelog: { ignoreTypes: ['chore'] } },
+        });
+        commit(dir, ['docs.txt'], 'chore: move the docs');
+        git(dir, 'tag', 'v1.2.1');
+        expect((await notes(dir, 'v1.2.1')).split('move the docs').length).toBe(2);
+      });
+
       it("adds no section when no commit is the root's", async () => {
         const dir = fixture();
         commit(dir, ['packages/a/x.txt'], 'fix: a bug in a');
@@ -659,6 +693,8 @@ describe('services/github-release', () => {
       commit(dir, 'packages/a/x.txt', 'feat: driver feature');
       commit(dir, 'x.txt', 'fix: a root-only bug');
       commit(dir, 'packages/g/x.txt', 'fix: gateway fix');
+      fs.appendFileSync(path.join(dir, 'packages/g/x.txt'), 'x');
+      commit(dir, 'x.txt', 'fix: a shared bug');
       await version(dir);
       const repo = await createRepository(dir);
       const capture = new Capture(repo.app);
@@ -676,6 +712,9 @@ describe('services/github-release', () => {
       expect(gateway!.fields.body).toContain('gateway fix');
       expect(gateway!.fields.body).not.toContain('driver feature');
       expect(gateway!.fields.body).not.toContain('a root-only bug');
+      // Another group's section is in another release, so the followed one still carries its root part.
+      expect(driver!.fields.body!.split('a shared bug').length).toBe(2);
+      expect(gateway!.fields.body).toContain('a shared bug');
     });
   });
 });
