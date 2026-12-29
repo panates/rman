@@ -1,6 +1,14 @@
 # Changelog
 
-<!-- rman:documented-up-to 46afc95cc25290ac42d5be3ee02229d4f49239fe -->
+<!-- rman:documented-up-to 0bd485fab65e9bba948e736e11c13b3bbdc4b87b -->
+
+## v2.52.2 (2026-12-29)
+
+### 🐛 Bug Fixes
+
+- **github-release:** write the root package's section in a monorepo (5cc450e)
+
+---
 
 ## v2.52.1 (2026-12-29)
 
