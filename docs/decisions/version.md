@@ -348,6 +348,14 @@ Design decisions moved out of `CLAUDE.md`. Covers `VersionPlanService`, `Version
 - **Releases always count, other prerelease lines never do.** A `1.1.0-beta.0` counted against a
   stable patch would turn `1.0.1` into `1.1.0`; a stable `1.0.0` ignored under `--preid beta` would
   plan `1.0.0-beta.0` below a release that exists. Prereleases of the run's own `preid` count.
+- **On a permanent prerelease line only the same base version counts**
+  (`NodeVersionPlanService.registryCeiling`, panates/rman#84). node-browsery's `26.4.2-rev.2` was
+  planned as `26.4.3-rev.1` because a bare `26.4.2` was on npm - an upstream release that does not
+  exist. The switch is `publish.npm.latestPrereleases` listing the preid for every member of the
+  group: it already says "these are releases", where `version.preid` alone may be a preview line.
+  The line's prereleases of another base do not count either, or the wrong `26.4.3-rev.1` would pull
+  the version back after it is corrected by hand. Semver still sorts `26.4.2-rev.2` below `26.4.2`,
+  so `^26.4.2` does not take it; that is the cost of having published the bare version.
 - **A registry that gives no answer fails the plan** (`NpmViewError`), for the same reason `publish`'s
   does: a plan that cannot see what is taken must not pick a number as though it could. Only
   packages the npm target would publish are asked - private, `publish.skip` and other targets

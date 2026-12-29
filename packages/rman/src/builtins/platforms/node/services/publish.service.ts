@@ -799,8 +799,10 @@ function retiredDirectoryKey(pkg: Package): boolean {
  * checks; they agree deliberately.
  */
 function distTagFor(pkg: Package, tag: string | undefined): { tag?: string; error?: string } {
-  const isPreview =
-    !isCalendarVersion(pkg.version) && pkg.versionScheme.isPrerelease(pkg.version) && !releasesAsLatest(pkg);
+  /** **Named, not left to npm's default**: npm 11 refuses a prerelease published with no `--tag`, and
+   *  any version below the highest release (`26.4.2-rev.2` under a bare `26.4.2`). */
+  if (releasesAsLatest(pkg)) return { tag: tag ?? 'latest' };
+  const isPreview = !isCalendarVersion(pkg.version) && pkg.versionScheme.isPrerelease(pkg.version);
   if (!isPreview) return { tag };
   if (tag) {
     if (tag !== 'latest') return { tag };
