@@ -81,7 +81,10 @@ a partial failure converges.
 - Only `'publish'` entries are acted on; the others come back unchanged.
 - Notes start after the previous repository release. Without one, each package starts after
   its own previous tag, or at the first commit when it has none. Under `perGroup` each package
-  always starts after its own previous tag.
+  always starts after its own previous tag. In both cases a monorepo's root starts after the
+  newest previous tag among the packages the release covers.
+- The root's section holds the commits that belong to no single package: those touching only
+  files outside every package, and those touching more than half of the packages.
 - The release is named after its tag. `githubRelease.draft` sets the draft flag.
   `githubRelease.prerelease` sets the prerelease flag; unset, it is whether the version is a
   prerelease (never for a calendar version).
